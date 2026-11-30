@@ -1,7 +1,7 @@
 import { Fragment } from 'react'
 import { db } from '@/lib/db'
 import { formatModels, fullModel, toModelIds } from '@/lib/modelo'
-import { nombreEnsamble } from '@/lib/linea-pedido'
+import { nombreEnsambleInterno, nombreInterno, tieneTraduccionEnsamble, tieneTraduccionPieza } from '@/lib/nombres'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import DeleteButton from '@/components/DeleteButton'
@@ -61,7 +61,7 @@ export default async function EnsambleDetailPage({
   const tarifaMaritimaCargada = parseFloat(cfg.cbm_rate_usd ?? '') > 0
 
   const modelIds = toModelIds(ensamble.compatibleModels)
-  const nombre = nombreEnsamble(ensamble)
+  const nombre = nombreEnsambleInterno(ensamble)
 
   // Group components by groupName
   const groups = new Map<string, typeof ensamble.componentes>()
@@ -89,6 +89,7 @@ export default async function EnsambleDetailPage({
     bajajCode: p.bajajCode,
     nameEs: p.nameEs,
     nameEn: p.nameEn,
+    etiquetas: p.etiquetas,
     models: toModelIds(p.compatibleModels),
     weightGrams: p.weightGrams,
     // Las dimensiones viajan junto al peso: por mar el volumen es lo que se factura, así
@@ -112,8 +113,8 @@ export default async function EnsambleDetailPage({
             <span className="text-sm text-gray-600 truncate">{nombre}</span>
           </div>
           <h1 className="text-2xl font-bold text-gray-900 text-balance break-words">{nombre}</h1>
-          {ensamble.nameEn && ensamble.nameEn !== nombre && (
-            <p className="text-sm text-gray-500 mt-0.5">{ensamble.nameEn}</p>
+          {tieneTraduccionEnsamble(ensamble) && (
+            <p className="text-sm text-gray-500 mt-0.5">{ensamble.nameEs}</p>
           )}
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -255,10 +256,12 @@ export default async function EnsambleDetailPage({
                               href={`/products/${c.id}`}
                               className={`font-medium hover:text-blue-600 ${c.discontinuedAt ? 'text-gray-500 line-through' : 'text-gray-900'}`}
                             >
-                              {c.nameEs}
+                              {nombreInterno(c)}
                             </Link>
                             <ChipDescontinuada activo={c.discontinuedAt != null} />
-                            {c.nameEn && <span className="block text-xs text-gray-500">{c.nameEn}</span>}
+                            {tieneTraduccionPieza(c) && (
+                              <span className="block text-xs text-gray-500">{c.nameEs}</span>
+                            )}
                           </td>
                           <td className="px-2 py-2 font-mono text-xs text-gray-500">{c.bajajCode ?? '—'}</td>
                           <td className={`px-2 py-2 text-right font-mono ${lineWeight == null ? 'text-red-600' : 'text-gray-700'}`}>
@@ -286,7 +289,7 @@ export default async function EnsambleDetailPage({
                               />
                               <DeleteButton
                                 action={removeComponent.bind(null, id, comp.id)}
-                                confirmMessage={`¿Quitar "${c.nameEs}" de este ensamble?`}
+                                confirmMessage={`¿Quitar "${nombreInterno(c)}" de este ensamble?`}
                                 label="Quitar"
                                 pendingLabel="Quitando…"
                               />

@@ -5,6 +5,7 @@ import { useFormStatus } from 'react-dom'
 import { updateMeasures } from '@/app/(pages)/products/[id]/measure-actions'
 import type { MeasuresResult } from '@/lib/measures'
 import { MEASURES_PROMPT } from '@/lib/prompts'
+import { coincideNombre } from '@/lib/nombres'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Cargador de peso y medidas con IA, trabajado DE A UN ENSAMBLE.
@@ -24,6 +25,7 @@ export interface PiezaMedible {
   bajajCode: string | null
   nameEs: string
   nameEn?: string | null
+  etiquetas?: string | null
   compatibleModels?: string | null
   quantity: number
   weightGrams: number | null
@@ -104,8 +106,7 @@ export default function MedidasIA({
   const q = buscar.trim().toLowerCase()
   const coincide = (p: PiezaMedible) =>
     (p.bajajCode ?? '').toLowerCase().includes(q) ||
-    p.nameEs.toLowerCase().includes(q) ||
-    (p.nameEn ?? '').toLowerCase().includes(q)
+    coincideNombre(p, buscar)
 
   // Cada grupo con su conteo de faltantes, para poder ir tachándolos a medida que se cargan.
   const resumen = useMemo(

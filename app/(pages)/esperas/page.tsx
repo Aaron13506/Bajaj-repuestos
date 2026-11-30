@@ -4,6 +4,7 @@ import DeleteButton from '@/components/DeleteButton'
 import { avisoEspera } from '@/components/ListaEspera'
 import { quitarEspera } from '../clientes/actions'
 import { enlaceWhatsApp, telefonoIntl } from '@/lib/utils'
+import { coincideNombre, nombreCliente, nombreInterno, tieneTraduccionPieza } from '@/lib/nombres'
 
 export const metadata = { title: 'Lista de espera' }
 
@@ -20,20 +21,25 @@ export default async function EsperasPage({ searchParams }: { searchParams: Prom
     select: {
       id: true, nota: true, createdAt: true,
       cliente: { select: { id: true, nombre: true, telefono: true } },
-      product: { select: { id: true, nameEs: true, bajajCode: true, altSku: true, stock: true } },
+      product: { select: { id: true, nameEs: true, nameEn: true, etiquetas: true, bajajCode: true, altSku: true, stock: true } },
     },
     orderBy: { createdAt: 'asc' },
   })
 
   const filas = esperas
-    .map(e => ({ ...e, llego: e.product.stock > 0, pieza: e.product.bajajCode ? `${e.product.nameEs} (${e.product.bajajCode})` : e.product.nameEs }))
+    .map(e => {
+      const nomCliente = nombreCliente(e.product)
+      return { ...e, llego: e.product.stock > 0, pieza: e.product.bajajCode ? `${nomCliente} (${e.product.bajajCode})` : nomCliente }
+    })
     // Lo que llegó primero; dentro de cada grupo, el que preguntó antes.
     .sort((a, b) => Number(b.llego) - Number(a.llego))
   const porAvisar = filas.filter(f => f.llego)
   const t = q.toLowerCase()
   const visibles = filas.filter(f =>
     (!soloLlego || f.llego) &&
-    (!t || [f.cliente.nombre, f.product.nameEs, f.product.bajajCode ?? '', f.product.altSku ?? '', f.nota ?? ''].some(s => s.toLowerCase().includes(t))))
+    (!t ||
+      coincideNombre(f.product, q) ||
+      [f.cliente.nombre, f.product.bajajCode ?? '', f.product.altSku ?? '', f.nota ?? ''].some(s => s.toLowerCase().includes(t))))
   const filtrado = q !== '' || soloLlego
 
   return (
@@ -138,9 +144,12 @@ export default async function EsperasPage({ searchParams }: { searchParams: Prom
                         </td>
                         <td className="px-4 py-3 min-w-56">
                           <Link href={`/products/${f.product.id}`} className="text-gray-900 hover:text-blue-700 hover:underline break-words">
-                            {f.product.nameEs}
+                            {nombreInterno(f.product)}
                           </Link>
                           {f.product.bajajCode && <span className="ml-1.5 font-mono text-xs text-gray-500">{f.product.bajajCode}</span>}
+                          {tieneTraduccionPieza(f.product) && (
+                            <p className="text-xs text-gray-500 break-words">{f.product.nameEs}</p>
+                          )}
                           {f.nota && <p className="text-xs text-gray-500 mt-0.5 max-w-md line-clamp-2 break-words text-pretty" title={f.nota}>{f.nota}</p>}
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap"><Estado stock={f.product.stock} /></td>
@@ -163,9 +172,12 @@ export default async function EsperasPage({ searchParams }: { searchParams: Prom
                       {f.cliente.nombre}
                     </Link>
                     <Link href={`/products/${f.product.id}`} className="block text-sm text-gray-700 break-words">
-                      {f.product.nameEs}
+                      {nombreInterno(f.product)}
                       {f.product.bajajCode && <span className="ml-1.5 font-mono text-xs text-gray-500">{f.product.bajajCode}</span>}
                     </Link>
+                    {tieneTraduccionPieza(f.product) && (
+                      <p className="text-xs text-gray-500 break-words">{f.product.nameEs}</p>
+                    )}
                     {f.nota && <p className="text-sm text-gray-500 break-words text-pretty">{f.nota}</p>}
                     <div className="border-t border-gray-100 pt-2"><Acciones f={f} /></div>
                   </li>

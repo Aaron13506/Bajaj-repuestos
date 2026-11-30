@@ -15,6 +15,7 @@ import {
 } from '@/app/(pages)/presupuestos/builder-actions'
 import { compararNombre } from '@/lib/utils'
 import { claveLinea } from '@/lib/linea-pedido'
+import { coincideNombre, nombreInterno, tieneTraduccionPieza } from '@/lib/nombres'
 import { etiquetaPieza } from '@/lib/incidencias'
 import { esRedireccion } from '@/lib/redireccion'
 import type { ActionResult } from '@/lib/action-result'
@@ -23,6 +24,7 @@ import type { Via } from '@/lib/express'
 interface Product {
   id: number
   nameEs: string
+  nameEn?: string | null
   bajajCode: string | null
   price: number
   imageUrl?: string | null
@@ -47,6 +49,7 @@ interface AssemblyComponent {
 interface Assembly {
   id: number
   nameEs: string
+  nameEn?: string | null
   imageUrl?: string | null
   models: readonly MotoModelId[]
 }
@@ -69,6 +72,7 @@ interface CartItem {
   productId: number | null
   ensambleId: number | null
   nameEs: string
+  nameEn?: string | null
   bajajCode: string | null
   unitPrice: number
   quantity: number
@@ -261,12 +265,11 @@ export default function PresupuestoBuilder({
   // El texto matchea contra el nombre del ensamble, y contra el SKU de cualquiera de sus
   // piezas (pieceMatches).
   const filteredAssemblies = useMemo(() => {
-    const q = asmSearch.trim().toLowerCase()
+    const q = asmSearch.trim()
     return assemblies.filter(a => {
       if (modelFilter && !a.models.includes(modelFilter as MotoModelId)) return false
       if (!q) return true
-      return a.nameEs.toLowerCase().includes(q)
-        || pieceMatches.has(a.id)
+      return coincideNombre(a, q) || pieceMatches.has(a.id)
     })
   }, [assemblies, modelFilter, asmSearch, pieceMatches])
 
@@ -340,7 +343,7 @@ export default function PresupuestoBuilder({
     // React corre después y más de una vez).
     const avisados = [...byChild.values()].flatMap(({ comp }) => {
       const en = cart.find(c => c.ensambleId == null && c.productId === comp.product.id)
-      return en?.restriccion ? [en.nameEs] : []
+      return en?.restriccion ? [nombreInterno(en)] : []
     })
     setCart(prev => {
       const next = [...prev]
@@ -356,6 +359,7 @@ export default function PresupuestoBuilder({
             productId: comp.product.id,
             ensambleId: null,
             nameEs: comp.product.nameEs,
+            nameEn: comp.product.nameEn,
             bajajCode: comp.product.bajajCode,
             unitPrice: comp.product.price,
             quantity: qty,
@@ -402,6 +406,7 @@ export default function PresupuestoBuilder({
         productId: null,
         ensambleId: selectedAssembly.id,
         nameEs: selectedAssembly.nameEs,
+        nameEn: selectedAssembly.nameEn,
         bajajCode: null,
         unitPrice: piecesPriceSum,
         quantity: 1,
@@ -478,6 +483,7 @@ export default function PresupuestoBuilder({
         productId: product.id,
         ensambleId: null,
         nameEs: product.nameEs,
+        nameEn: product.nameEn,
         bajajCode: product.bajajCode,
         unitPrice: product.price,
         quantity: 1,
@@ -491,7 +497,7 @@ export default function PresupuestoBuilder({
   // El carrito se guarda en el orden en que se fue armando, pero se muestra y se
   // graba alfabéticamente: es como se lee después en el presupuesto y en el PDF.
   const sortedCart = useMemo(
-    () => [...cart].sort((a, b) => compararNombre(a.nameEs, b.nameEs)),
+    () => [...cart].sort((a, b) => compararNombre(nombreInterno(a), nombreInterno(b))),
     [cart],
   )
 
@@ -932,7 +938,7 @@ export default function PresupuestoBuilder({
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={a.imageUrl}
-                        alt={a.nameEs}
+                        alt={nombreInterno(a)}
                         loading="lazy"
                         className="w-10 h-10 object-contain rounded border border-gray-100 bg-white shrink-0"
                       />
@@ -940,7 +946,10 @@ export default function PresupuestoBuilder({
                       <div className="w-10 h-10 rounded border border-gray-100 bg-gray-50 shrink-0" />
                     )}
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-gray-900 truncate">{a.nameEs}</p>
+                      <p className="text-sm font-medium text-gray-900 truncate">{nombreInterno(a)}</p>
+                      {tieneTraduccionPieza(a) && (
+                        <p className="text-xs text-gray-500 truncate">{a.nameEs}</p>
+                      )}
                       <p className="text-xs text-gray-500 truncate">{formatModels(a.models)}</p>
                       {/* Por qué apareció: el SKU buscado es de una pieza de adentro,
                           no del ensamble. Sin esto la fila parece no tener relación. */}
@@ -967,11 +976,14 @@ export default function PresupuestoBuilder({
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={selectedAssembly.imageUrl}
-                      alt={selectedAssembly.nameEs}
+                      alt={nombreInterno(selectedAssembly)}
                       className="w-16 h-16 object-contain rounded-lg border border-gray-100 bg-white shrink-0"
                     />
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-gray-900 truncate">{selectedAssembly.nameEs}</p>
+                      <p className="text-sm font-semibold text-gray-900 truncate">{nombreInterno(selectedAssembly)}</p>
+                      {tieneTraduccionPieza(selectedAssembly) && (
+                        <p className="text-xs text-gray-500 truncate">{selectedAssembly.nameEs}</p>
+                      )}
                     </div>
                   </div>
                 )}
@@ -1019,7 +1031,7 @@ export default function PresupuestoBuilder({
                               />
                               <span className="flex-1 min-w-0">
                                 <span className={`text-sm ${nls ? 'text-gray-500 line-through' : 'text-gray-900'}`}>
-                                  {comp.product.nameEs}
+                                  {nombreInterno(comp.product)}
                                 </span>
                                 <ChipDescontinuada activo={nls} />
                                 {comp.product.bajajCode && (
@@ -1057,6 +1069,9 @@ export default function PresupuestoBuilder({
                                 ) : (
                                   <span className="ml-2 text-[10px] text-gray-500">solo esta moto</span>
                                 ))}
+                                {tieneTraduccionPieza(comp.product) && (
+                                  <span className="block text-xs text-gray-500 truncate">{comp.product.nameEs}</span>
+                                )}
                                 {compatShown && (
                                   <span className="block mt-0.5 text-[11px] text-amber-700/80 leading-snug">
                                     también: {formatModels(compat!.extras)}
@@ -1074,7 +1089,7 @@ export default function PresupuestoBuilder({
                                   }))
                                 }
                                 onClick={e => e.stopPropagation()}
-                                aria-label={`Cantidad de ${comp.product.nameEs}`}
+                                aria-label={`Cantidad de ${nombreInterno(comp.product)}`}
                                 disabled={!checked[comp.id] || bloqueada}
                                 className="w-14 border border-gray-200 rounded px-2 py-0.5 text-sm text-center disabled:opacity-40"
                               />
@@ -1154,9 +1169,12 @@ export default function PresupuestoBuilder({
                       )}
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium truncate">
-                          <span className={p.descontinuada ? 'text-gray-500 line-through' : 'text-gray-900'}>{p.nameEs}</span>
+                          <span className={p.descontinuada ? 'text-gray-500 line-through' : 'text-gray-900'}>{nombreInterno(p)}</span>
                           <ChipDescontinuada activo={p.descontinuada} />
                         </p>
+                        {tieneTraduccionPieza(p) && (
+                          <p className="text-xs text-gray-500 truncate">{p.nameEs}</p>
+                        )}
                         <p className="text-xs text-gray-500 truncate">
                           {p.bajajCode && <span className="font-mono">{p.bajajCode}</span>}
                           {p.bajajCode && (p.models?.length ?? 0) > 0 && ' · '}
@@ -1223,13 +1241,13 @@ export default function PresupuestoBuilder({
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
                             src={item.imageUrl}
-                            alt={item.nameEs}
+                            alt={nombreInterno(item)}
                             className="w-10 h-10 object-contain rounded border border-gray-100 bg-white shrink-0"
                           />
                         )}
                         <div className="flex-1 min-w-0">
                           <p className={`text-sm font-medium truncate ${item.descontinuada ? 'text-gray-500 line-through' : 'text-gray-900'}`}>
-                            {item.nameEs}
+                            {nombreInterno(item)}
                             <ChipDescontinuada activo={item.descontinuada} />
                             <StockBadge productId={item.productId} posiciones={posiciones} className="ml-2" />
                             {item.bundleItems && (
@@ -1238,6 +1256,9 @@ export default function PresupuestoBuilder({
                               </span>
                             )}
                           </p>
+                          {tieneTraduccionPieza(item) && (
+                            <p className="text-xs text-gray-500 truncate">{item.nameEs}</p>
+                          )}
                           {(item.bajajCode || modelo) && (
                             <div className="flex items-center gap-1.5 min-w-0">
                               {item.bajajCode && (
@@ -1319,7 +1340,7 @@ export default function PresupuestoBuilder({
                           disabled={item.restriccion?.puedeQuitar === false}
                           value={item.quantity}
                           onChange={e => updateCartQty(claveLinea(item), parseInt(e.target.value) || 1)}
-                          aria-label={item.bundleItems ? `Cantidad de conjuntos de ${item.nameEs}` : `Cantidad de ${item.nameEs}`}
+                          aria-label={item.bundleItems ? `Cantidad de conjuntos de ${nombreInterno(item)}` : `Cantidad de ${nombreInterno(item)}`}
                           title={item.bundleItems ? 'Cantidad de conjuntos (multiplica cada pieza del desglose)' : undefined}
                           className="w-14 border border-gray-200 rounded px-2 py-0.5 text-sm text-center shrink-0 disabled:bg-gray-50 disabled:text-gray-400"
                         />
@@ -1334,7 +1355,7 @@ export default function PresupuestoBuilder({
                                 value={item.unitPrice}
                                 disabled={item.restriccion?.puedeCambiarPrecio === false}
                                 onChange={e => updateCartPrice(claveLinea(item), parseFloat(e.target.value))}
-                                aria-label={`Precio por set de ${item.nameEs}`}
+                                aria-label={`Precio por set de ${nombreInterno(item)}`}
                                 className="w-20 border border-gray-200 rounded px-2 py-0.5 text-sm text-right font-mono disabled:bg-gray-50 disabled:text-gray-400"
                                 title="Precio del conjunto (por set)"
                               />
@@ -1356,7 +1377,7 @@ export default function PresupuestoBuilder({
                           disabled={item.restriccion?.puedeQuitar === false}
                           className="-m-1 p-1 rounded text-gray-500 hover:text-red-600 hover:bg-red-50 transition-colors shrink-0 disabled:opacity-30 disabled:hover:text-gray-500 disabled:hover:bg-transparent disabled:cursor-not-allowed"
                           title={item.restriccion?.puedeQuitar === false ? 'Ya se entregó: no se puede quitar' : 'Quitar'}
-                          aria-label={`Quitar ${item.nameEs}`}
+                          aria-label={`Quitar ${nombreInterno(item)}`}
                         >
                           <svg aria-hidden="true" className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />

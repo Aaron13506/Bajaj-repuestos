@@ -9,6 +9,7 @@ import PresupuestoBuilder from '@/components/PresupuestoBuilder'
 import { updatePresupuesto } from '../../actions'
 import { type BundlePiece } from '@/lib/bundle'
 import { cabeceraDeLinea, nombreEnsamble } from '@/lib/linea-pedido'
+import { nombreEnsambleInterno } from '@/lib/nombres'
 import { posicionesParaArmador } from '@/lib/inventario'
 import { cajasExpressAbiertas } from '@/lib/express-pedido'
 import { permisoDeLinea, permisoSinCliente } from '@/lib/pedido-edicion'
@@ -28,7 +29,7 @@ export default async function EditPresupuestoPage({ params }: { params: Promise<
           include: {
             product: {
               select: {
-                id: true, nameEs: true, bajajCode: true, imageUrl: true,
+                id: true, nameEs: true, nameEn: true, bajajCode: true, imageUrl: true,
                 compatibleModels: true, discontinuedAt: true,
               },
             },
@@ -43,7 +44,7 @@ export default async function EditPresupuestoPage({ params }: { params: Promise<
     // Solo headers de ensamble; los componentes se cargan on-demand al seleccionar uno.
     db.ensamble.findMany({
       select: { id: true, nameEs: true, nameEn: true, imageUrl: true, compatibleModels: true },
-      orderBy: [{ nameEs: 'asc' }, { compatibleModels: 'asc' }],
+      orderBy: [{ nameEn: 'asc' }, { compatibleModels: 'asc' }],
     }),
     db.cliente.findMany({
       orderBy: { nombre: 'asc' },
@@ -70,6 +71,7 @@ export default async function EditPresupuestoPage({ params }: { params: Promise<
       productId: item.productId,
       ensambleId: item.ensambleId,
       nameEs: cab.nameEs,
+      nameEn: cab.nameEn,
       bajajCode: cab.bajajCode,
       unitPrice: parseFloat(item.salePrice.toString()),
       quantity: item.quantity,
@@ -96,6 +98,7 @@ export default async function EditPresupuestoPage({ params }: { params: Promise<
   const assembliesForClient = assemblies.map(a => ({
     id: a.id,
     nameEs: nombreEnsamble(a),
+    nameEn: nombreEnsambleInterno(a),
     imageUrl: a.imageUrl,
     models: toModelIds(a.compatibleModels),
   }))

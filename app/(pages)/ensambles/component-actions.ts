@@ -3,25 +3,26 @@
 import { db } from '@/lib/db'
 import { revalidatePath } from 'next/cache'
 import { fallo, ok, type ActionResult } from '@/lib/action-result'
-import { nombreEnsamble } from '@/lib/linea-pedido'
 import { codigoContiene } from '@/lib/alt-sku'
+import { nombreContiene, nombreEnsambleInterno, nombreInterno, productoNombreContiene } from '@/lib/nombres'
 
 // Búsqueda de piezas para el selector de "agregar componente", server-side, en vez de mandar
 // los ~4.2k productos con cada ficha.
 export async function buscarPiezas(term: string) {
   const q = term.trim()
   if (q.length < 2) return []
-  return db.product.findMany({
+  const rows = await db.product.findMany({
     where: {
       OR: [
-        { nameEs: { contains: q, mode: 'insensitive' } },
+        ...productoNombreContiene(q),
         ...codigoContiene(q),
       ],
     },
-    select: { id: true, nameEs: true, bajajCode: true },
+    select: { id: true, nameEs: true, nameEn: true, bajajCode: true },
     take: 20,
-    orderBy: { nameEs: 'asc' },
+    orderBy: [{ nameEn: 'asc' }, { nameEs: 'asc' }],
   })
+  return rows.map(p => ({ id: p.id, nameEs: nombreInterno(p), bajajCode: p.bajajCode }))
 }
 
 // Búsqueda de ensambles para el selector de "agregar a un ensamble". Se muestra la moto junto
@@ -32,16 +33,15 @@ export async function buscarEnsambles(term: string) {
   const filas = await db.ensamble.findMany({
     where: {
       OR: [
-        { nameEs: { contains: q, mode: 'insensitive' } },
-        { nameEn: { contains: q, mode: 'insensitive' } },
+        ...nombreContiene(q),
         { compatibleModels: { contains: q, mode: 'insensitive' } },
       ],
     },
     select: { id: true, nameEs: true, nameEn: true, compatibleModels: true },
     take: 20,
-    orderBy: [{ nameEs: 'asc' }, { compatibleModels: 'asc' }],
+    orderBy: [{ nameEn: 'asc' }, { compatibleModels: 'asc' }],
   })
-  return filas.map(e => ({ id: e.id, nameEs: nombreEnsamble(e), compatibleModels: e.compatibleModels }))
+  return filas.map(e => ({ id: e.id, nameEs: nombreEnsambleInterno(e), compatibleModels: e.compatibleModels }))
 }
 
 // Sin chequeo de ciclos: un ensamble solo contiene piezas y una pieza nunca contiene nada,

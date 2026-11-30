@@ -52,14 +52,18 @@ export function piezasDeLinea(linea: LineaStock, resolver: ResolverPieza): { pie
 
 // Un código o nombre que aparece en más de un producto
 // queda sin resolver: elegir uno sería sumar stock a una pieza que quizá no es.
-export function construirResolver(productos: { id: number; bajajCode: string | null; nameEs: string }[]): ResolverPieza {
+export function construirResolver(productos: { id: number; bajajCode: string | null; nameEs: string; nameEn?: string | null }[]): ResolverPieza {
   const unico = <K>(pares: [K, number][]) => {
     const m = new Map<K, number | null>()
     for (const [k, id] of pares) m.set(k, m.has(k) && m.get(k) !== id ? null : id)
     return m
   }
   const porCodigo = unico(productos.flatMap(p => (p.bajajCode ? [[p.bajajCode, p.id] as [string, number]] : [])))
-  const porNombre = unico(productos.map(p => [p.nameEs, p.id] as [string, number]))
+  const porNombre = unico(productos.flatMap(p => {
+    const out: [string, number][] = [[p.nameEs, p.id]]
+    if (p.nameEn && p.nameEn !== p.nameEs) out.push([p.nameEn, p.id])
+    return out
+  }))
   return bp => (bp.bajajCode ? porCodigo.get(bp.bajajCode) ?? null : porNombre.get(bp.nameEs) ?? null)
 }
 

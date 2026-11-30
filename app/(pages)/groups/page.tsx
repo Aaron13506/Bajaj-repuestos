@@ -4,7 +4,7 @@ import { getCatalogFilters, whereModel } from '@/lib/catalog'
 import { formatModels, toModelIds } from '@/lib/modelo'
 import CatalogFilters from '@/components/CatalogFilters'
 import { toInt } from '@/lib/parse'
-import { nombreEnsamble } from '@/lib/linea-pedido'
+import { nombreEnsambleInterno, nombreInterno, tieneTraduccionEnsamble, tieneTraduccionPieza } from '@/lib/nombres'
 import { codigoContiene } from '@/lib/alt-sku'
 
 export const metadata = { title: 'Ensambles' }
@@ -29,7 +29,15 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
   const where = {
     AND: [
       whereModel(model),
-      category ? { nameEs: { equals: category, mode: 'insensitive' as const } } : {},
+      category
+        ? {
+            OR: [
+              { nameEn: { equals: category, mode: 'insensitive' as const } },
+              { nameEn: { startsWith: `${category} |`, mode: 'insensitive' as const } },
+              { nameEs: { equals: category, mode: 'insensitive' as const } },
+            ],
+          }
+        : {},
       search
         ? {
             OR: [
@@ -42,6 +50,7 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
                       OR: [
                         { nameEs: { contains: search, mode: 'insensitive' as const } },
                         { nameEn: { contains: search, mode: 'insensitive' as const } },
+                        { etiquetas: { contains: search, mode: 'insensitive' as const } },
                         ...codigoContiene(search),
                       ],
                     },
@@ -59,10 +68,10 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
       where,
       skip: (page - 1) * limit,
       take: limit,
-      orderBy: [{ nameEs: 'asc' }, { id: 'asc' }],
+      orderBy: [{ nameEn: 'asc' }, { id: 'asc' }],
       include: {
         componentes: {
-          include: { product: { select: { id: true, nameEs: true, bajajCode: true, price: true } } },
+          include: { product: { select: { id: true, nameEs: true, nameEn: true, bajajCode: true, price: true } } },
           orderBy: [{ groupName: 'asc' }, { sortOrder: 'asc' }, { id: 'asc' }],
         },
       },
@@ -143,10 +152,13 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
                     )}
                     <div className="min-w-0">
                       <Link href={`/ensambles/${group.id}`} className="font-semibold text-gray-900 hover:text-blue-600">
-                        {nombreEnsamble(group)}
+                        {nombreEnsambleInterno(group)}
                       </Link>
                       {toModelIds(group.compatibleModels).length > 0 && (
                         <span className="ml-2 text-xs font-medium text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">{formatModels(toModelIds(group.compatibleModels))}</span>
+                      )}
+                      {tieneTraduccionEnsamble(group) && (
+                        <p className="text-xs text-gray-500 truncate">{group.nameEs}</p>
                       )}
                     </div>
                   </div>
@@ -172,9 +184,12 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
                             <div key={comp.id} className="flex items-center justify-between text-sm">
                               <div className="flex items-center gap-2 min-w-0">
                                 <span className="text-gray-500 text-xs w-5 text-right shrink-0">{comp.quantity}×</span>
-                                <Link href={`/products/${comp.product.id}`} title={comp.product.nameEs} className="text-gray-800 hover:text-blue-600 truncate">
-                                  {comp.product.nameEs}
+                                <Link href={`/products/${comp.product.id}`} title={nombreInterno(comp.product)} className="text-gray-800 hover:text-blue-600 truncate">
+                                  {nombreInterno(comp.product)}
                                 </Link>
+                                {tieneTraduccionPieza(comp.product) && (
+                                  <span className="text-xs text-gray-500 truncate">· {comp.product.nameEs}</span>
+                                )}
                                 {comp.product.bajajCode && (
                                   <span className="text-xs font-mono text-gray-500 shrink-0">{comp.product.bajajCode}</span>
                                 )}

@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { db } from '@/lib/db'
-import { nombreEnsamble } from '@/lib/linea-pedido'
+import { nombreEnsambleInterno, nombreInterno } from '@/lib/nombres'
 import DeleteButton from '@/components/DeleteButton'
 import PendingButton from '@/components/PendingButton'
 import FormConResultado from '@/components/FormConResultado'
@@ -50,7 +50,7 @@ export default async function EnvioMaritimo({ envioId }: { envioId: number }) {
           include: {
             product: {
               select: {
-                id: true, nameEs: true, nameEn: true, bajajCode: true, compatibleModels: true,
+                id: true, nameEs: true, nameEn: true, etiquetas: true, bajajCode: true, compatibleModels: true,
                 weightGrams: true, dimL: true, dimA: true, dimH: true, priceInr: true,
                 discontinuedAt: true, medidoAt: true, ubicacion: true,
               },
@@ -103,7 +103,11 @@ export default async function EnvioMaritimo({ envioId }: { envioId: number }) {
       ])
     : [[], {} as PosicionesStock]
   const assemblies: AssemblyOption[] = headersEnsamble.map(a => ({
-    id: a.id, nameEs: nombreEnsamble(a), imageUrl: a.imageUrl, compatibleModels: a.compatibleModels,
+    id: a.id,
+    nameEs: a.nameEs ?? nombreEnsambleInterno(a),
+    nameEn: nombreEnsambleInterno(a),
+    imageUrl: a.imageUrl,
+    compatibleModels: a.compatibleModels,
   }))
   const models = sortModels(modelosDistintos(assemblies.map(a => a.compatibleModels)))
 
@@ -133,7 +137,7 @@ export default async function EnvioMaritimo({ envioId }: { envioId: number }) {
     return {
       id: l.id,
       productId: l.productId,
-      nameEs: l.product.nameEs,
+      nameEs: nombreInterno(l.product),
       bajajCode: l.product.bajajCode,
       altCode: alternos.get(l.productId) ?? null,
       ubicacion: l.product.ubicacion,
@@ -224,7 +228,7 @@ export default async function EnvioMaritimo({ envioId }: { envioId: number }) {
   // sola: buscarla ahí es indistinguible de que falte.
   const ensambles = new Map<string, { nombre: string; hijos: Set<number> }>()
   for (const e of enlaces) {
-    const nombre = nombreEnsamble(e.ensamble)
+    const nombre = nombreEnsambleInterno(e.ensamble)
     const clave = nombre.toLowerCase()
     const g = ensambles.get(clave) ?? { nombre, hijos: new Set<number>() }
     g.hijos.add(e.productId)   // la misma pieza puede venir repetida: una por subgrupo del ensamble
@@ -247,6 +251,7 @@ export default async function EnvioMaritimo({ envioId }: { envioId: number }) {
     bajajCode: l.product.bajajCode,
     nameEs: l.product.nameEs,
     nameEn: l.product.nameEn,
+    etiquetas: l.product.etiquetas,
     compatibleModels: l.product.compatibleModels,
     quantity: l.quantity,
     weightGrams: l.product.weightGrams,
@@ -286,12 +291,12 @@ export default async function EnvioMaritimo({ envioId }: { envioId: number }) {
     envio.lineas.map(l => ({
       productId: l.productId,
       bajajCode: l.product.bajajCode,
-      nameEs: l.product.nameEs,
+      nameEs: nombreInterno(l.product),
       quantity: l.quantity,
     })),
     enlaces.map(e => ({
       ensambleId: e.ensambleId,
-      ensambleNombre: nombreEnsamble(e.ensamble),
+      ensambleNombre: nombreEnsambleInterno(e.ensamble),
       ensambleModelos: e.ensamble.compatibleModels,
       ensambleUrl: e.ensamble.sourceUrl,
       productId: e.productId,

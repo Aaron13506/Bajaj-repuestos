@@ -4,6 +4,7 @@ import Miniatura from '@/components/Miniatura'
 import { resumenInventario, type FilaInventario } from '@/lib/inventario'
 import { agruparPorEnsamble, margenAPrecioDeHoy, SE_PIERDE } from '@/lib/inventario-vista'
 import { MOTO_MODELS, formatModels, modelById, toModelIds, type MotoFamily } from '@/lib/modelo'
+import { coincideNombre, nombreInterno, tieneTraduccionPieza } from '@/lib/nombres'
 
 export const metadata = { title: 'Inventario' }
 
@@ -88,14 +89,15 @@ export default async function InventarioPage({ searchParams }: Props) {
     (!e.moto || f.familias.has(e.moto)) &&
     (!e.pierde || SE_PIERDE(f.margenUsd)) &&
     (!termino ||
-      [f.nameEs, f.bajajCode ?? '', f.compatibleModels ?? '', ...f.ensambles.flatMap(x => [x.nombre, x.subgrupo])]
+      coincideNombre(f, e.q) ||
+      [f.bajajCode ?? '', f.compatibleModels ?? '', ...f.ensambles.flatMap(x => [x.nombre, x.subgrupo])]
         .some(s => s.toLowerCase().includes(termino)))
 
   // Lo que más plata representa arriba.
   const visibles = filas.filter(pasa).sort((a, b) =>
     (b.costoUsd ?? 0) - (a.costoUsd ?? 0) ||
     b.aqui + b.caminoAereo + b.caminoMaritimo - (a.aqui + a.caminoAereo + a.caminoMaritimo) ||
-    a.nameEs.localeCompare(b.nameEs))
+    nombreInterno(a).localeCompare(nombreInterno(b)))
 
   // Los conteos de cada filtro, sobre lo que ya filtra el lugar (aquí / en camino / envío).
   const contarVer = (v: Ver) => filas.filter(f => v === 'aqui' ? f.aqui !== 0 : v === 'camino' ? f.caminoAereo + f.caminoMaritimo > 0 : true).length
@@ -382,8 +384,11 @@ function PorPieza({ filas }: { filas: Fila[] }) {
                       <Miniatura src={f.ensambles[0]?.imageUrl ?? null} />
                       <div className="min-w-0">
                         <Link href={`/products/${f.productId}`} className="font-medium text-gray-900 hover:text-blue-700 hover:underline break-words">
-                          {f.nameEs}
+                          {nombreInterno(f)}
                         </Link>
+                        {tieneTraduccionPieza(f) && (
+                          <p className="text-xs text-gray-500 break-words">{f.nameEs}</p>
+                        )}
                         <DondeVa f={f} />
                         <p className="text-xs text-gray-600 break-words">
                           {motosDe(f) || 'sin moto cargada'}
@@ -423,7 +428,10 @@ function PorPieza({ filas }: { filas: Fila[] }) {
           <li key={f.productId} className="px-4 py-3 flex gap-3">
             <Miniatura src={f.ensambles[0]?.imageUrl ?? null} />
             <div className="min-w-0 flex-1">
-              <Link href={`/products/${f.productId}`} className="text-sm font-medium text-gray-900 hover:underline break-words">{f.nameEs}</Link>
+              <Link href={`/products/${f.productId}`} className="text-sm font-medium text-gray-900 hover:underline break-words">{nombreInterno(f)}</Link>
+              {tieneTraduccionPieza(f) && (
+                <p className="text-xs text-gray-500 break-words">{f.nameEs}</p>
+              )}
               <DondeVa f={f} />
               <p className="text-xs text-gray-600 break-words">
                 {motosDe(f) || 'sin moto cargada'} · <span className="font-mono text-gray-500">{f.bajajCode ?? 'sin SKU'}</span>
@@ -460,7 +468,9 @@ function PorEnsamble({ filas, abiertos, termino, moto }: { filas: Fila[]; abiert
     : filas
   // Buscando, quedan los ensambles cuyo nombre coincide o que tienen una pieza que coincide por
   // sí misma; si no, buscar "Headlamp Fairing" traería los 33 despieces de cada tornillo.
-  const propia = (f: Fila) => [f.nameEs, f.bajajCode ?? '', f.compatibleModels ?? ''].some(s => s.toLowerCase().includes(termino))
+  const propia = (f: Fila) =>
+    coincideNombre(f, termino) ||
+    [f.bajajCode ?? '', f.compatibleModels ?? ''].some(s => s.toLowerCase().includes(termino))
   const grupos = agruparPorEnsamble(deLaMoto).filter(g =>
     !termino || (g.nombre ?? '').toLowerCase().includes(termino) ||
     g.piezas.some(p => propia(p.fila) || p.subgrupo.toLowerCase().includes(termino)))
@@ -479,7 +489,7 @@ function PorEnsamble({ filas, abiertos, termino, moto }: { filas: Fila[]; abiert
           const nombre = g.nombre ?? 'Sin ensamble'
           // Buscando por una pieza, se dice cuál de las de adentro coincidió.
           const coincide = termino && !nombre.toLowerCase().includes(termino)
-            ? g.piezas.find(p => [p.fila.nameEs, p.fila.bajajCode ?? ''].some(s => s.toLowerCase().includes(termino)))?.fila
+            ? g.piezas.find(p => coincideNombre(p.fila, termino) || (p.fila.bajajCode ?? '').toLowerCase().includes(termino))?.fila
             : null
           const subgrupos = new Map<string, Fila[]>()
           for (const p of g.piezas) subgrupos.set(p.subgrupo, [...(subgrupos.get(p.subgrupo) ?? []), p.fila])
@@ -496,7 +506,7 @@ function PorEnsamble({ filas, abiertos, termino, moto }: { filas: Fila[]; abiert
                     </span>
                     {coincide && (
                       <span className="block text-xs text-amber-800 break-words">
-                        contiene <span className="font-mono">{coincide.bajajCode}</span> · {coincide.nameEs}
+                        contiene <span className="font-mono">{coincide.bajajCode}</span> · {nombreInterno(coincide)}
                       </span>
                     )}
                     <span className="mt-1 flex flex-wrap items-center gap-1.5">
@@ -535,9 +545,12 @@ function PiezaEnEnsamble({ f, ensamble }: { f: Fila; ensamble: string | null }) 
   return (
     <li className="py-2 flex flex-wrap items-center gap-x-3 gap-y-1">
       <div className="min-w-0 flex-1 basis-56">
-        <Link href={`/products/${f.productId}`} className="text-sm font-medium text-gray-900 hover:underline break-words">{f.nameEs}</Link>
+        <Link href={`/products/${f.productId}`} className="text-sm font-medium text-gray-900 hover:underline break-words">{nombreInterno(f)}</Link>
         <span className="ms-1 text-xs font-mono text-gray-500">{f.bajajCode ?? 'sin SKU'}</span>
         <span className="text-xs"><Estante f={f} /></span>
+        {tieneTraduccionPieza(f) && (
+          <span className="block text-xs text-gray-500 break-words">{f.nameEs}</span>
+        )}
         <span className="block text-xs text-gray-500 break-words">{motosDe(f) || 'sin moto cargada'}{tambien}</span>
         <CajasDe f={f} />
       </div>

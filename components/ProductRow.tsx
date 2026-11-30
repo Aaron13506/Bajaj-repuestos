@@ -8,6 +8,7 @@ import ChipDescontinuada from '@/components/ChipDescontinuada'
 import IndicadorMedido from '@/components/IndicadorMedido'
 import { calcLanded, type ConfigMap } from '@/lib/calc'
 import { formatModels } from '@/lib/modelo'
+import { nombreInterno, tieneTraduccionPieza } from '@/lib/nombres'
 import { costHeaders } from '@/lib/cost-columns'
 import { tarifaKgReferencia, verPorKiloEnCatalogo } from '@/lib/reenvio'
 import { deleteProduct } from '@/app/(pages)/products/actions'
@@ -258,10 +259,10 @@ export default function ProductRow({ product, cfg, activeSupplierId }: { product
             )}
             <Link
               href={`/products/${d.id}`}
-              title={d.nameEs}
+              title={nombreInterno(d)}
               className={`hover:text-blue-600 transition-colors truncate ${d.descontinuada ? 'text-gray-500 line-through' : ''}`}
             >
-              {d.nameEs}
+              {nombreInterno(d)}
             </Link>
             <ChipDescontinuada activo={d.descontinuada} />
             {canExpand && (
@@ -275,8 +276,8 @@ export default function ProductRow({ product, cfg, activeSupplierId }: { product
               </button>
             )}
           </span>
-          {d.nameEn && (
-            <span className="block text-xs font-normal text-gray-500 truncate" title={d.nameEn}>{d.nameEn}</span>
+          {tieneTraduccionPieza(d) && (
+            <span className="block text-xs font-normal text-gray-500 truncate" title={d.nameEs}>{d.nameEs}</span>
           )}
           {errorGuardado && (
             <span role="alert" className="block text-xs font-normal text-red-600 whitespace-normal">
@@ -334,7 +335,7 @@ export default function ProductRow({ product, cfg, activeSupplierId }: { product
               onOptimistic={v => { setOptimistic(v); if (v) setErrorGuardado(null) }}
               onError={setErrorGuardado}
             />
-            <DeleteButton action={deleteProduct.bind(null, product.id)} confirmMessage={`¿Eliminar "${product.nameEs}"?`} />
+            <DeleteButton action={deleteProduct.bind(null, product.id)} confirmMessage={`¿Eliminar "${nombreInterno(product)}"?`} />
           </div>
         </td>
       </tr>

@@ -5,6 +5,7 @@ import Miniatura from '@/components/Miniatura'
 import { useEnviarAccion } from '@/components/useEnviarAccion'
 import type { ActionResult } from '@/lib/action-result'
 import { ALL_MODELS, formatModels, shortModel, type MotoModelId } from '@/lib/modelo'
+import { coincideNombre, nombreInterno, tieneTraduccionPieza } from '@/lib/nombres'
 import { getAssemblyComponents, searchAssembliesByPiece, searchProducts } from '@/app/(pages)/presupuestos/builder-actions'
 
 // Anotar una espera: se elige la pieza como en Ventas o en el armador de presupuestos (moto,
@@ -14,6 +15,7 @@ import { getAssemblyComponents, searchAssembliesByPiece, searchProducts } from '
 interface Ensamble {
   id: number
   nameEs: string
+  nameEn?: string | null
   imageUrl: string | null
   models: readonly MotoModelId[]
 }
@@ -21,6 +23,7 @@ interface Ensamble {
 // Las variantes por moto de un mismo ensamble van juntas en una fila, como en Ventas.
 interface Fila {
   nombre: string
+  nombreEs: string | null
   ids: number[]
   imageUrl: string | null
   models: MotoModelId[]
@@ -30,6 +33,7 @@ interface Fila {
 interface Pieza {
   id: number
   nameEs: string
+  nameEn?: string | null
   bajajCode: string | null
   imageUrl: string | null
   models: readonly MotoModelId[]
@@ -99,17 +103,24 @@ export default function EsperaForm({ action, clientes, ensambles }: Props) {
   // Sin moto ni búsqueda no se listan los ~1500 ensambles: no se recorren a mano.
   const filas = useMemo(() => {
     if (!modelFilter && !activo) return []
-    const q = termino.toLowerCase()
     const porNombre = new Map<string, Fila>()
     for (const a of ensambles) {
       if (modelFilter && !a.models.includes(modelFilter as MotoModelId)) continue
-      if (q && !a.nameEs.toLowerCase().includes(q) && !coincidencias.has(a.id)) continue
-      const f = porNombre.get(a.nameEs) ?? { nombre: a.nameEs, ids: [], imageUrl: null, models: [] }
+      if (termino && !coincideNombre(a, termino) && !coincidencias.has(a.id)) continue
+      const clave = nombreInterno(a)
+      const f = porNombre.get(clave) ?? {
+        nombre: clave,
+        nombreEs: tieneTraduccionPieza(a) ? a.nameEs : null,
+        ids: [],
+        imageUrl: null,
+        models: [],
+      }
+      if (!f.nombreEs && tieneTraduccionPieza(a)) f.nombreEs = a.nameEs
       f.ids.push(a.id)
       f.imageUrl ??= a.imageUrl
       f.models = [...new Set([...f.models, ...a.models])]
       f.match ??= coincidencias.get(a.id)
-      porNombre.set(a.nameEs, f)
+      porNombre.set(clave, f)
     }
     return [...porNombre.values()].sort((x, y) => x.nombre.localeCompare(y.nombre))
   }, [ensambles, modelFilter, activo, termino, coincidencias])
@@ -134,7 +145,7 @@ export default function EsperaForm({ action, clientes, ensambles }: Props) {
           const id = `${c.groupName}|${c.product.id}`
           return !vistos.has(id) && !!vistos.add(id)
         })
-      if (varias) comps.sort((a, b) => a.product.nameEs.localeCompare(b.product.nameEs))
+      if (varias) comps.sort((a, b) => nombreInterno(a.product).localeCompare(nombreInterno(b.product)))
       setCompCache(prev => ({ ...prev, [k]: comps }))
     } catch {
       setErrorPiezas(true)
@@ -226,7 +237,8 @@ export default function EsperaForm({ action, clientes, ensambles }: Props) {
                     <li key={p.id} className="flex items-center gap-3 px-3 py-2.5">
                       <Miniatura src={p.imageUrl} />
                       <div className="flex-1 min-w-0">
-                        <p className={`text-sm font-medium break-words ${p.descontinuada ? 'text-gray-500 line-through' : 'text-gray-900'}`}>{p.nameEs}</p>
+                        <p className={`text-sm font-medium break-words ${p.descontinuada ? 'text-gray-500 line-through' : 'text-gray-900'}`}>{nombreInterno(p)}</p>
+                        {tieneTraduccionPieza(p) && <p className="text-xs text-gray-500 break-words">{p.nameEs}</p>}
                         <p className="text-xs text-gray-500 break-words">
                           {p.bajajCode && <span className="font-mono">{p.bajajCode}</span>}
                           {p.models.length > 0 && <> · {formatModels(p.models)}</>}
@@ -265,6 +277,7 @@ export default function EsperaForm({ action, clientes, ensambles }: Props) {
                         <Miniatura src={a.imageUrl} />
                         <span className="flex-1 min-w-0">
                           <span className="block text-sm font-semibold text-gray-900 break-words">{a.nombre}</span>
+                          {a.nombreEs && <span className="block text-xs text-gray-500 break-words">{a.nombreEs}</span>}
                           <span className="block text-xs text-gray-500 truncate">{formatModels(a.models)}</span>
                           {a.match && (
                             <span className="block text-xs text-amber-800 truncate">
@@ -303,10 +316,13 @@ export default function EsperaForm({ action, clientes, ensambles }: Props) {
                                           className="size-4 rounded border-gray-300 text-blue-600 shrink-0"
                                         />
                                         <span className="min-w-0 text-sm">
-                                          <span className={nls ? 'line-through' : undefined}>{c.product.nameEs}</span>
+                                          <span className={nls ? 'line-through' : undefined}>{nombreInterno(c.product)}</span>
                                           {c.product.bajajCode && <span className="ml-1.5 text-xs font-mono text-gray-500">{c.product.bajajCode}</span>}
                                           {nls && <span className="ml-1 text-xs text-red-700">· descontinuada</span>}
                                           {ya && <span className="ml-1 text-xs text-blue-800">· ya elegida</span>}
+                                          {tieneTraduccionPieza(c.product) && (
+                                            <span className="block text-xs text-gray-500">{c.product.nameEs}</span>
+                                          )}
                                         </span>
                                       </label>
                                     )
@@ -360,12 +376,13 @@ export default function EsperaForm({ action, clientes, ensambles }: Props) {
                   <li key={p.id} className="flex items-center gap-3 py-2">
                     <Miniatura src={p.imageUrl} />
                     <span className="flex-1 min-w-0 text-sm text-gray-900 break-words">
-                      {p.nameEs}
+                      {nombreInterno(p)}
+                      {tieneTraduccionPieza(p) && <span className="block text-xs text-gray-500">{p.nameEs}</span>}
                       {p.bajajCode && <span className="block text-xs font-mono text-gray-500">{p.bajajCode}</span>}
                     </span>
                     <button
                       type="button" onClick={() => setElegidas(ls => ls.filter(x => x.id !== p.id))}
-                      aria-label={`Quitar ${p.nameEs}`}
+                      aria-label={`Quitar ${nombreInterno(p)}`}
                       className="shrink-0 size-9 inline-flex items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-900"
                     >
                       <svg aria-hidden="true" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M6 6l12 12M18 6 6 18" /></svg>

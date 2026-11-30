@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation'
 import ProductForm from '@/components/ProductForm'
 import type { ConfigMap } from '@/lib/calc'
 import { updateProduct } from '../../actions'
-import { nombreEnsamble } from '@/lib/linea-pedido'
+import { nombreEnsambleInterno, nombreInterno } from '@/lib/nombres'
 import { toConfigMap } from '@/lib/config'
 
 export const metadata = { title: 'Editar producto' }
@@ -34,13 +34,18 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
         <nav aria-label="Ruta" className="flex flex-wrap items-center gap-2 text-sm mb-1">
           <Link href="/products" className="text-gray-500 hover:text-gray-600">Productos</Link>
           <span aria-hidden="true" className="text-gray-300">/</span>
-          <Link href={`/products/${id}`} className="text-gray-500 hover:text-gray-600 truncate">{product.nameEs}</Link>
+          <Link href={`/products/${id}`} className="text-gray-500 hover:text-gray-600 truncate">{nombreInterno(product)}</Link>
         </nav>
         <h1 className="text-2xl font-bold text-gray-900">Editar producto</h1>
       </div>
       <ProductForm
         action={updateAction}
-        groups={groups.map(g => ({ id: g.id, nameEs: nombreEnsamble(g), compatibleModels: g.compatibleModels }))}
+        groups={groups.map(g => ({
+          id: g.id,
+          nameEs: g.nameEs ?? nombreEnsambleInterno(g),
+          nameEn: nombreEnsambleInterno(g),
+          compatibleModels: g.compatibleModels,
+        }))}
         cfg={cfg}
         submitLabel="Guardar cambios"
         defaultValues={{
@@ -50,6 +55,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
           imageUrl:         product.imageUrl,
           nameEs:           product.nameEs,
           nameEn:           product.nameEn,
+          etiquetas:        product.etiquetas,
           description:      product.description,
           notes:            product.notes,
           models: toModelIds(product.compatibleModels),

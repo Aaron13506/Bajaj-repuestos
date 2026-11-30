@@ -1,6 +1,6 @@
 import { db } from './db'
 import type { BundlePiece } from './bundle'
-import { nombreEnsamble } from './linea-pedido'
+import { nombreEnsambleInterno } from './nombres'
 import { construirResolver, piezasDeLinea, type LineaStock, type ResolverPieza } from './stock-piezas'
 import { ENVIO_COSTEO_INCLUDE, contextoCosteo, costearAereo, costearMaritimo } from './costo-envios'
 import { costosEnDepositoDb } from './costo-stock'
@@ -40,8 +40,8 @@ export async function resolverDePiezas(lineas: LineaStock[]): Promise<ResolverPi
   if (codes.size === 0 && names.size === 0) return () => null
 
   const productos = await db.product.findMany({
-    where: { OR: [{ bajajCode: { in: [...codes] } }, { nameEs: { in: [...names] } }] },
-    select: { id: true, bajajCode: true, nameEs: true },
+    where: { OR: [{ bajajCode: { in: [...codes] } }, { nameEs: { in: [...names] } }, { nameEn: { in: [...names] } }] },
+    select: { id: true, bajajCode: true, nameEs: true, nameEn: true },
   })
   return construirResolver(productos)
 }
@@ -145,6 +145,8 @@ export async function posicionesParaArmador(): Promise<PosicionesStock> {
 
 export interface FilaInventario extends PosicionPieza {
   nameEs: string
+  nameEn: string | null
+  etiquetas: string | null
   bajajCode: string | null
   /** Estante del depósito. null = sin asignar. */
   ubicacion: string | null
@@ -252,7 +254,7 @@ export async function resumenInventario(): Promise<ResumenInventario> {
       ? db.product.findMany({
           where: { id: { in: ids } },
           select: {
-            id: true, nameEs: true, bajajCode: true, ubicacion: true, compatibleModels: true, landedCostUsd: true, price: true,
+            id: true, nameEs: true, nameEn: true, etiquetas: true, bajajCode: true, ubicacion: true, compatibleModels: true, landedCostUsd: true, price: true,
             assemblies: {
               select: {
                 groupName: true,
@@ -294,13 +296,15 @@ export async function resumenInventario(): Promise<ResumenInventario> {
     filas.push({
       ...pos,
       nameEs: pr.nameEs,
+      nameEn: pr.nameEn,
+      etiquetas: pr.etiquetas,
       bajajCode: pr.bajajCode,
       ubicacion: pr.ubicacion,
       compatibleModels: pr.compatibleModels,
       precioUsd: precio > 0 ? precio : null,
       ensambles: ensamblesDePieza(pr.assemblies.map(a => ({
         groupName: a.groupName,
-        nombre: nombreEnsamble(a.ensamble),
+        nombre: nombreEnsambleInterno(a.ensamble),
         imageUrl: a.ensamble.imageUrl,
         compatibleModels: a.ensamble.compatibleModels,
       }))),

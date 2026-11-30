@@ -16,6 +16,7 @@ import { copiarImagenAlBucket } from '@/lib/imagen-producto'
 import { motivoProductoEnUso } from '@/lib/producto-en-uso'
 import { cambioFisico, medidoAtDesde, pesoPorPieza, MEDIDA_BASES, type MedidaBase } from '@/lib/medido'
 import { moverStock, StockInsuficiente } from '@/lib/stock'
+import { formatearEtiquetas } from '@/lib/nombres'
 
 // Costo, precio y margen autoritativos: salen de `reprice` (lib/reprice.ts), la misma regla que
 // la carga de medidas y la actualización de precios — no del JS del navegador, que pudo costear
@@ -73,13 +74,16 @@ function parseProductForm(formData: FormData, modelosActuales: string | null = n
   const landedCostUsd = formData.get('landedCostUsd') as string
   const margin       = formData.get('margin') as string
 
+  const nameEs = ((formData.get('nameEs') as string | null) ?? '').trim()
+  const nameEn = (formData.get('nameEn') as string) || null
   return {
     bajajCode:        (formData.get('bajajCode') as string) || null,
     altSku:           ((formData.get('altSku') as string | null) ?? '').trim().toUpperCase() || null,
     sourceUrl:        (formData.get('sourceUrl') as string) || null,
     imageUrl:         ((formData.get('imageUrl') as string | null) ?? '').trim() || null,
-    nameEs:           ((formData.get('nameEs') as string | null) ?? '').trim(),
-    nameEn:           (formData.get('nameEn') as string) || null,
+    nameEs,
+    nameEn,
+    etiquetas:        formatearEtiquetas((formData.get('etiquetas') as string | null) ?? null, { nameEs, nameEn }),
     description:      (formData.get('description') as string) || null,
     notes:            (formData.get('notes') as string) || null,
     compatibleModels: compatibleModelsFrom(formData.getAll('models'), modelosActuales),

@@ -14,6 +14,7 @@ import { tarifaKgReferencia, verPorKiloEnCatalogo } from '@/lib/reenvio'
 import { getSupplierPriceMap } from '@/lib/suppliers'
 import { toConfigMap } from '@/lib/config'
 import { MOTIVO_STOCK_LABEL, type MotivoStock } from '@/lib/stock'
+import { nombreEnsambleInterno, nombreInterno, parseEtiquetas, tieneTraduccionPieza } from '@/lib/nombres'
 
 export const metadata = { title: 'Producto' }
 
@@ -37,7 +38,7 @@ export default async function ProductDetailPage({
       where: { id },
       include: {
         assemblies: {
-          include: { ensamble: { select: { id: true, nameEs: true, compatibleModels: true } } },
+          include: { ensamble: { select: { id: true, nameEs: true, nameEn: true, compatibleModels: true } } },
         },
         esperas: { include: { cliente: { select: { id: true, nombre: true, telefono: true } } }, orderBy: { createdAt: 'asc' } },
         // El kardex entero, del más viejo al más nuevo: el saldo acumulado se suma en ese orden.
@@ -98,6 +99,8 @@ export default async function ProductDetailPage({
   const breakdownKilo = tarifaKg != null
     ? calcLanded(forCalc, cfg, 'aereo', { reenvio: { tipo: 'por_kilo', tarifaKgInr: tarifaKg } })
     : null
+  const nombre = nombreInterno(product)
+  const traducido = tieneTraduccionPieza(product)
 
   return (
     <div className="max-w-7xl space-y-6">
@@ -108,11 +111,11 @@ export default async function ProductDetailPage({
           <div className="flex items-center gap-2 mb-1">
             <Link href="/products" className="text-gray-500 hover:text-gray-600 text-sm">Productos</Link>
             <span aria-hidden="true" className="text-gray-300">/</span>
-            <span className="text-sm text-gray-600 truncate">{product.nameEs}</span>
+            <span className="text-sm text-gray-600 truncate">{nombre}</span>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             <h1 className={`text-2xl font-bold text-balance break-words ${product.discontinuedAt ? 'text-gray-500 line-through' : 'text-gray-900'}`}>
-              {product.nameEs}
+              {nombre}
             </h1>
             {/* Va en el título y no en la ficha de costos: el costo sigue calculándose y se
                 ve razonable, y esa es justamente la trampa — el número existe pero la compra
@@ -132,9 +135,24 @@ export default async function ProductDetailPage({
               presupuestos.{product.stock > 0 && ` Te quedan ${product.stock} en stock — eso sí se puede vender.`}
             </p>
           )}
-          {product.nameEn && (
-            <p className="text-sm text-gray-500 mt-0.5">{product.nameEn}</p>
+          {traducido && (
+            <p className="text-sm text-gray-500 mt-0.5">{product.nameEs}</p>
           )}
+          {(() => {
+            const tags = parseEtiquetas(product.etiquetas)
+            return tags.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-1.5 mt-1.5" aria-label="Etiquetas y otros nombres en español">
+                {tags.map(t => (
+                  <span
+                    key={t}
+                    className="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 border border-gray-200"
+                  >
+                    {t}
+                  </span>
+                ))}
+              </div>
+            ) : null
+          })()}
           {product.bajajCode && (
             <p className="text-sm font-mono text-gray-500 mt-0.5">
               {product.bajajCode}{product.altSku && <span className="text-gray-500"> · alt {product.altSku}</span>}
@@ -150,14 +168,14 @@ export default async function ProductDetailPage({
           </Link>
           <DeleteButton
             action={deleteProduct.bind(null, id, true)}
-            confirmMessage={`¿Eliminar "${product.nameEs}"?`}
+            confirmMessage={`¿Eliminar "${nombre}"?`}
           />
         </div>
       </div>
 
       {/* Imagen del producto (con opción de descarga) */}
       {product.imageUrl && (
-        <AssemblyImage src={product.imageUrl} name={product.nameEs} />
+        <AssemblyImage src={product.imageUrl} name={nombre} />
       )}
 
       {/* Info general */}
@@ -367,7 +385,7 @@ export default async function ProductDetailPage({
             {product.assemblies.map(a => (
               <div key={a.id} className="flex flex-wrap items-center justify-between gap-x-3 text-sm">
                 <Link href={`/ensambles/${a.ensamble.id}`} className="text-blue-600 hover:underline font-medium">
-                  {a.ensamble.nameEs}
+                  {nombreEnsambleInterno(a.ensamble)}
                   <span className="ml-2 text-xs font-normal text-gray-500">
                     {formatModels(toModelIds(a.ensamble.compatibleModels))}
                   </span>

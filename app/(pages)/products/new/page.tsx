@@ -3,7 +3,7 @@ import Link from 'next/link'
 import ProductForm from '@/components/ProductForm'
 import type { ConfigMap } from '@/lib/calc'
 import { createProduct, createProductYVolver } from '../actions'
-import { nombreEnsamble } from '@/lib/linea-pedido'
+import { nombreEnsambleInterno } from '@/lib/nombres'
 import { toConfigMap, margenPorDefecto } from '@/lib/config'
 
 export const metadata = { title: 'Nuevo producto' }
@@ -32,7 +32,12 @@ export default async function NewProductPage({ searchParams }: { searchParams: P
       </div>
       <ProductForm
         action={volver ? createProductYVolver.bind(null, volver) : createProduct}
-        groups={groups.map(g => ({ id: g.id, nameEs: nombreEnsamble(g), compatibleModels: g.compatibleModels }))}
+        groups={groups.map(g => ({
+          id: g.id,
+          nameEs: g.nameEs ?? nombreEnsambleInterno(g),
+          nameEn: nombreEnsambleInterno(g),
+          compatibleModels: g.compatibleModels,
+        }))}
         cfg={cfg}
         defaultValues={{ margin: defaultMargin, bajajCode: sku?.trim() || null, medidaBase: 'empaque' }}
         submitLabel="Guardar Producto"

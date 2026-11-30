@@ -6,6 +6,7 @@ import { escalonBcvVigente } from '@/lib/calc'
 import { toConfigMap, num } from '@/lib/config'
 import { METODOS_PAGO_INGRESO } from '@/lib/pagos'
 import { nombreEnsamble } from '@/lib/linea-pedido'
+import { nombreEnsambleInterno } from '@/lib/nombres'
 import { toModelIds, type MotoModelId } from '@/lib/modelo'
 
 export const metadata = { title: 'Nueva venta' }
@@ -29,9 +30,9 @@ export default async function NuevaVentaPage({ searchParams }: { searchParams: P
       where: { componentes: { some: enStock } },
       select: {
         id: true, nameEs: true, nameEn: true, imageUrl: true, compatibleModels: true,
-        componentes: { where: enStock, select: { product: { select: { id: true, nameEs: true, stock: true } } } },
+        componentes: { where: enStock, select: { product: { select: { id: true, nameEs: true, nameEn: true, stock: true } } } },
       },
-      orderBy: [{ nameEs: 'asc' }, { compatibleModels: 'asc' }],
+      orderBy: [{ nameEn: 'asc' }, { compatibleModels: 'asc' }],
     }),
     db.product.findMany({ where: { stock: { gt: 0 } }, select: { compatibleModels: true } }),
     piezasEnStock([...pedidas.keys()]),
@@ -41,6 +42,7 @@ export default async function NuevaVentaPage({ searchParams }: { searchParams: P
   const ensamblesCliente = ensambles.map(a => ({
     id: a.id,
     nameEs: nombreEnsamble(a),
+    nameEn: nombreEnsambleInterno(a),
     imageUrl: a.imageUrl,
     models: toModelIds(a.compatibleModels),
     piezas: a.componentes.map(c => c.product),

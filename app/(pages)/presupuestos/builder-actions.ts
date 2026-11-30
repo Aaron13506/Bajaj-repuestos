@@ -11,6 +11,7 @@ import { cajaExpress } from '@/lib/express-pedido'
 import { toConfigMap, margenPorDefecto, num } from '@/lib/config'
 import type { RefLinea } from '@/lib/linea-pedido'
 import { codigoContiene } from '@/lib/alt-sku'
+import { productoNombreContiene, nombreInterno } from '@/lib/nombres'
 import { reenvioDelPresupuestoNormal, tarifaKgReferencia, type Reenvio } from '@/lib/reenvio'
 
 // Componentes de UN ensamble, cargados on-demand cuando se selecciona (evita traer
@@ -21,7 +22,7 @@ export async function getAssemblyComponents(ensambleId: number) {
     include: {
       product: {
         select: {
-          id: true, nameEs: true, bajajCode: true, price: true, imageUrl: true,
+          id: true, nameEs: true, nameEn: true, bajajCode: true, price: true, imageUrl: true,
           compatibleModels: true, discontinuedAt: true,
         },
       },
@@ -35,6 +36,7 @@ export async function getAssemblyComponents(ensambleId: number) {
     product: {
       id: c.product.id,
       nameEs: c.product.nameEs,
+      nameEn: c.product.nameEn,
       bajajCode: c.product.bajajCode,
       price: parseFloat(c.product.price.toString()),
       imageUrl: c.product.imageUrl,
@@ -393,7 +395,7 @@ export async function searchAssembliesByPiece(term: string) {
   if (q.length < 2) return []
   const comps = await db.ensambleComponente.findMany({
     where: { product: { OR: codigoContiene(q) } },
-    select: { ensambleId: true, product: { select: { nameEs: true, bajajCode: true } } },
+    select: { ensambleId: true, product: { select: { nameEs: true, nameEn: true, bajajCode: true } } },
     // Una pieza genérica (un tornillo) vive en cientos de ensambles; el tope evita
     // traer esa cola entera para una lista que igual no se puede recorrer a mano.
     take: 400,
@@ -406,7 +408,7 @@ export async function searchAssembliesByPiece(term: string) {
     if (porEnsamble.has(c.ensambleId)) continue
     porEnsamble.set(c.ensambleId, {
       ensambleId: c.ensambleId,
-      pieceName: c.product.nameEs,
+      pieceName: nombreInterno(c.product),
       pieceCode: c.product.bajajCode ?? '',
     })
   }
@@ -421,20 +423,21 @@ export async function searchProducts(term: string) {
   const rows = await db.product.findMany({
     where: {
       OR: [
-        { nameEs: { contains: q, mode: 'insensitive' } },
+        ...productoNombreContiene(q),
         ...codigoContiene(q),
       ],
     },
     select: {
-      id: true, nameEs: true, bajajCode: true, price: true, imageUrl: true,
+      id: true, nameEs: true, nameEn: true, bajajCode: true, price: true, imageUrl: true,
       compatibleModels: true, discontinuedAt: true,
     },
     take: 12,
-    orderBy: { nameEs: 'asc' },
+    orderBy: [{ nameEn: 'asc' }, { nameEs: 'asc' }],
   })
   return rows.map(p => ({
     id: p.id,
     nameEs: p.nameEs,
+    nameEn: p.nameEn,
     bajajCode: p.bajajCode,
     price: parseFloat(p.price.toString()),
     imageUrl: p.imageUrl,

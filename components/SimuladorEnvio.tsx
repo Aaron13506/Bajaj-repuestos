@@ -3,10 +3,13 @@
 import { useMemo, useState } from 'react'
 import { calcEnvio, type EnvioItemInput, type ConfigMap, type ModoEnvio } from '@/lib/calc'
 import { tarifaKgReferencia } from '@/lib/reenvio'
+import { coincideNombre, nombreInterno, tieneTraduccionPieza } from '@/lib/nombres'
 
 export interface SimProduct {
   id: number
   nameEs: string
+  nameEn?: string | null
+  etiquetas?: string | null
   bajajCode: string | null
   altSku: string | null
   weightGrams: number | null
@@ -155,7 +158,7 @@ export default function SimuladorEnvio({ products, pedidos, cfg, modoInicial = '
     return products
       .filter(
         p =>
-          (p.nameEs.toLowerCase().includes(q) || p.bajajCode?.toLowerCase().includes(q) || p.altSku?.toLowerCase().includes(q)) &&
+          (coincideNombre(p, search) || p.bajajCode?.toLowerCase().includes(q) || p.altSku?.toLowerCase().includes(q)) &&
           !manual.find(c => c.product.id === p.id)
       )
       .slice(0, 8)
@@ -193,7 +196,7 @@ export default function SimuladorEnvio({ products, pedidos, cfg, modoInicial = '
     ...manual.map(c => ({
       pedidoId: 0,
       productId: c.product.id,
-      name: c.product.nameEs,
+      name: nombreInterno(c.product),
       weightGrams: c.product.weightGrams,
       dimL: c.product.dimL,
       dimA: c.product.dimA,
@@ -335,7 +338,10 @@ export default function SimuladorEnvio({ products, pedidos, cfg, modoInicial = '
                     🔩 pieza
                   </span>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-gray-900 truncate">{p.nameEs}</p>
+                    <p className="text-sm font-medium text-gray-900 truncate">{nombreInterno(p)}</p>
+                    {tieneTraduccionPieza(p) && (
+                      <p className="text-xs text-gray-500 truncate">{p.nameEs}</p>
+                    )}
                     <p className="text-[11px] text-gray-500">
                       {p.bajajCode && <span className="font-mono">{p.bajajCode} · </span>}
                       {p.weightGrams != null ? `${p.weightGrams} g` : <span className="text-amber-700">sin peso</span>}
@@ -346,7 +352,7 @@ export default function SimuladorEnvio({ products, pedidos, cfg, modoInicial = '
                     min={1}
                     value={quantity}
                     onChange={e => updateQty(p.id, parseInt(e.target.value) || 1)}
-                    aria-label={`Cantidad de ${p.nameEs}`}
+                    aria-label={`Cantidad de ${nombreInterno(p)}`}
                     className="w-14 border border-gray-200 rounded px-2 py-0.5 text-sm text-center shrink-0"
                   />
                   <button
@@ -354,7 +360,7 @@ export default function SimuladorEnvio({ products, pedidos, cfg, modoInicial = '
                     onClick={() => removeManual(p.id)}
                     className="text-gray-500 hover:text-red-600 hover:bg-red-50 rounded shrink-0 px-1.5 py-0.5"
                     title="Quitar"
-                    aria-label={`Quitar ${p.nameEs}`}
+                    aria-label={`Quitar ${nombreInterno(p)}`}
                   >
                     ✕
                   </button>
@@ -409,8 +415,11 @@ export default function SimuladorEnvio({ products, pedidos, cfg, modoInicial = '
                       className="w-full flex items-center justify-between px-4 py-2.5 text-left hover:bg-gray-50 transition-colors"
                     >
                       <div className="min-w-0">
-                        <span className="text-sm font-medium text-gray-900">{p.nameEs}</span>
+                        <span className="text-sm font-medium text-gray-900">{nombreInterno(p)}</span>
                         {p.bajajCode && <span className="ml-2 text-xs font-mono text-gray-500">{p.bajajCode}</span>}
+                        {tieneTraduccionPieza(p) && (
+                          <span className="block text-xs text-gray-500 truncate">{p.nameEs}</span>
+                        )}
                       </div>
                       <span className="text-xs text-gray-500 shrink-0">
                         {p.weightGrams != null ? `${p.weightGrams} g` : 'sin peso'}

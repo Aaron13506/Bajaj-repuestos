@@ -2,6 +2,7 @@ import { db } from '@/lib/db'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { codigoContiene } from '@/lib/alt-sku'
+import { productoNombreContiene, nombreInterno, tieneTraduccionPieza } from '@/lib/nombres'
 
 export const metadata = { title: 'Buscar' }
 
@@ -33,9 +34,9 @@ export default async function BuscarPage({ searchParams }: { searchParams: Promi
           take: LIMITE,
         }),
         db.product.findMany({
-          where: { OR: [{ nameEs: texto }, { nameEn: texto }, ...codigoContiene(q)] },
-          select: { id: true, nameEs: true, bajajCode: true },
-          orderBy: { nameEs: 'asc' },
+          where: { OR: [...productoNombreContiene(q), ...codigoContiene(q)] },
+          select: { id: true, nameEs: true, nameEn: true, bajajCode: true },
+          orderBy: [{ nameEn: 'asc' }, { nameEs: 'asc' }],
           take: LIMITE,
         }),
         db.envio.findMany({
@@ -91,7 +92,14 @@ export default async function BuscarPage({ searchParams }: { searchParams: Promi
           {clientes.map(c => <Fila key={c.id} href={`/clientes/${c.id}`} izq={c.nombre} der={c.telefono ?? ''} />)}
         </Grupo>
         <Grupo titulo="Piezas" n={productos.length}>
-          {productos.map(p => <Fila key={p.id} href={`/products/${p.id}`} izq={p.nameEs} der={p.bajajCode ?? ''} />)}
+          {productos.map(p => (
+            <Fila
+              key={p.id}
+              href={`/products/${p.id}`}
+              izq={tieneTraduccionPieza(p) ? `${nombreInterno(p)} — ${p.nameEs}` : nombreInterno(p)}
+              der={p.bajajCode ?? ''}
+            />
+          ))}
         </Grupo>
         <Grupo titulo="Cajas" n={envios.length}>
           {envios.map(e => <Fila key={e.id} href={`/envios/${e.id}`} izq={e.nombre ?? `Caja #${e.id}`} der={e.trackings.map(t => t.numero).join(', ')} />)}

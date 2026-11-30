@@ -17,6 +17,8 @@ export default async function SimularPage() {
       select: {
         id: true,
         nameEs: true,
+        nameEn: true,
+        etiquetas: true,
         bajajCode: true,
         altSku: true,
         weightGrams: true,
@@ -55,6 +57,8 @@ export default async function SimularPage() {
   const productsForClient: SimProduct[] = products.map(p => ({
     id: p.id,
     nameEs: p.nameEs,
+    nameEn: p.nameEn,
+    etiquetas: p.etiquetas,
     bajajCode: p.bajajCode,
     altSku: p.altSku,
     weightGrams: p.weightGrams,

@@ -1,5 +1,6 @@
 import { db } from './db'
 import { MOTO_MODELS, modelById, modelByLabel, type MotoModelInfo } from './modelo'
+import { nombreEnsambleInterno } from './nombres'
 
 // Orden lógico de los modelos (por cilindrada/familia) para los dropdowns de filtro.
 // Los valores son las etiquetas legibles tal como se guardan en Product.compatibleModels.
@@ -58,10 +59,9 @@ export async function getCatalogFilters(
     categorias
       ? db.ensamble.findMany({
           where: whereModel(model),
-          distinct: ['nameEs'],
-          select: { nameEs: true },
+          select: { nameEs: true, nameEn: true },
         })
-      : Promise.resolve([] as { nameEs: string | null }[]),
+      : Promise.resolve([] as { nameEs: string | null; nameEn: string }[]),
   ])
   // Las etiquetas presentes se resuelven contra la tabla de motos: lo que no matchea es
   // texto viejo o mal escrito y no puede ser una opción del dropdown, porque al elegirla
@@ -70,6 +70,10 @@ export async function getCatalogFilters(
     modelRows.flatMap((r) => r.compatibleModels.split(',')).map((m) => m.trim()).filter(Boolean)
   )
   const models = MOTO_MODELS.filter((m) => presentes.has(m.label))
-  const categories = catRows.map((r) => r.nameEs).filter((n): n is string => !!n).sort((a, b) => a.localeCompare(b))
+  // Se agrupan por el nombre interno en inglés (sin sufijo de moto tras "|") para que
+  // traducir nameEs al español no fragmente el filtro por categoría.
+  const categories = Array.from(
+    new Set(catRows.map((r) => nombreEnsambleInterno(r)).filter(Boolean))
+  ).sort((a, b) => a.localeCompare(b))
   return { models, categories }
 }

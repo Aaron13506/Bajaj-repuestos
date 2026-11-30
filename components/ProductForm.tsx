@@ -13,12 +13,14 @@ import { formatModels, toModelIds } from '@/lib/modelo'
 import { fechaMedido } from '@/lib/medido'
 import CamposBaseMedida from './CamposBaseMedida'
 import type { FichaProductoIA as Ficha } from '@/lib/producto-ia'
+import { coincideNombre, nombreInterno } from '@/lib/nombres'
 
 // Un ensamble al que se puede asignar la pieza. La moto va junto al nombre porque es lo único
 // que distingue dos ensambles homónimos.
 interface Group {
   id: number
   nameEs: string
+  nameEn?: string | null
   compatibleModels: string
 }
 
@@ -29,6 +31,7 @@ interface ProductFormValues {
   imageUrl?: string | null
   nameEs?: string
   nameEn?: string | null
+  etiquetas?: string | null
   description?: string | null
   notes?: string | null
   models?: readonly string[]
@@ -182,7 +185,7 @@ export default function ProductForm({ action, groups = [], defaultValues: d = {}
 
   const filteredGroups = groupSearch.length > 0
     ? groups.filter(g =>
-        g.nameEs.toLowerCase().includes(groupSearch.toLowerCase()) ||
+        coincideNombre(g, groupSearch) ||
         g.compatibleModels.toLowerCase().includes(groupSearch.toLowerCase())
       )
     : groups
@@ -198,16 +201,22 @@ export default function ProductForm({ action, groups = [], defaultValues: d = {}
         <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3">Identificación</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <label className="block">
-            <span className="block text-sm font-medium text-gray-700 mb-1">Nombre (español) <span className="text-red-600">*</span></span>
-            <input name="nameEs" required defaultValue={d.nameEs ?? ''} placeholder="Ej: Pedal de freno trasero"
+            <span className="block text-sm font-medium text-gray-700 mb-1">Nombre (español · Venezuela) <span className="text-red-600">*</span></span>
+            <input name="nameEs" required defaultValue={d.nameEs ?? ''} placeholder="Ej: Estopera de barra delantera"
               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
-            <p className="text-xs text-gray-500 mt-1">Se usa en presupuestos</p>
+            <p className="text-xs text-gray-500 mt-1">Nombre principal en presupuestos y PDF</p>
           </label>
           <label className="block">
             <span className="block text-sm font-medium text-gray-700 mb-1">Nombre (inglés)</span>
-            <input name="nameEn" defaultValue={d.nameEn ?? ''} placeholder="Ej: Rear Brake Pedal"
+            <input name="nameEn" defaultValue={d.nameEn ?? ''} placeholder="Ej: Oil Seal Fork"
               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
             <p className="text-xs text-gray-500 mt-1">Referencia interna / catálogo Bajaj</p>
+          </label>
+          <label className="sm:col-span-2 block">
+            <span className="block text-sm font-medium text-gray-700 mb-1">Etiquetas / otros nombres en español</span>
+            <input name="etiquetas" defaultValue={d.etiquetas ?? ''} placeholder="Ej: Retén de horquilla delantera, Sello de aceite de barra, Retén telescópico"
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+            <p className="text-xs text-gray-500 mt-1">Nombre universal primero y sinónimos separados por comas; se usan en las búsquedas de toda la app</p>
           </label>
           <label className="block">
             <span className="block text-sm font-medium text-gray-700 mb-1">Código Bajaj</span>
@@ -256,7 +265,7 @@ export default function ProductForm({ action, groups = [], defaultValues: d = {}
                 <option value="">Sin ensamble padre</option>
                 {filteredGroups.map(g => (
                   <option key={g.id} value={g.id}>
-                    {g.nameEs} — {formatModels(toModelIds(g.compatibleModels))}
+                    {nombreInterno(g)} — {formatModels(toModelIds(g.compatibleModels))}
                   </option>
                 ))}
               </select>

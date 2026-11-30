@@ -6,9 +6,10 @@ export interface ProductCost {
   id: number
   nameEs: string
   bajajCode: string | null
-  // Contexto para la investigación de medidas con IA (ver components/MedidasIA).
+  // Contexto para la investigación de medidas y traducciones con IA (MedidasIA / TraduccionesIA).
   // Opcionales: la ficha del envío no los necesita y no los trae.
   nameEn?: string | null
+  etiquetas?: string | null
   compatibleModels?: string | null
   /** Pesada y medida a mano (Product.medidoAt): el cargador con IA no la ofrece. */
   medidoAt?: Date | null
@@ -52,23 +53,25 @@ export async function lookupDeConjuntos(bundles: (BundlePiece[] | null | undefin
   if (codes.size === 0 && names.size === 0) return () => undefined
 
   const products = await db.product.findMany({
-    where: { OR: [{ bajajCode: { in: [...codes] } }, { nameEs: { in: [...names] } }] },
+    where: { OR: [{ bajajCode: { in: [...codes] } }, { nameEs: { in: [...names] } }, { nameEn: { in: [...names] } }] },
     select: {
-      id: true, nameEs: true, bajajCode: true, nameEn: true, compatibleModels: true, medidoAt: true,
+      id: true, nameEs: true, bajajCode: true, nameEn: true, etiquetas: true, compatibleModels: true, medidoAt: true,
       weightGrams: true, dimL: true, dimA: true, dimH: true, priceInr: true,
     },
   })
   return makeProductLookup(products)
 }
 
-// Construye un lookup por bajajCode (preferido) y por nombre (respaldo) a partir
-// de la lista de productos.
+// Construye un lookup por bajajCode (preferido) y por nombre (respaldo, español o inglés) a
+// partir de la lista de productos. Mirar ambos idiomas evita que traducir `nameEs` rompa el
+// match con snapshots viejos guardados en inglés.
 export function makeProductLookup(products: ProductCost[]): ProductLookup {
   const byCode = new Map<string, ProductCost>()
   const byName = new Map<string, ProductCost>()
   for (const p of products) {
     if (p.bajajCode) byCode.set(p.bajajCode, p)
     byName.set(p.nameEs, p)
+    if (p.nameEn) byName.set(p.nameEn, p)
   }
   return (code, name) => (code ? byCode.get(code) : undefined) ?? byName.get(name)
 }

@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import EsperaForm from '@/components/EsperaForm'
 import { agregarEsperas } from '../../clientes/actions'
 import { nombreEnsamble } from '@/lib/linea-pedido'
+import { nombreEnsambleInterno } from '@/lib/nombres'
 import { toModelIds } from '@/lib/modelo'
 
 export const metadata = { title: 'Anotar espera' }
@@ -12,7 +13,7 @@ export default async function NuevaEsperaPage() {
     db.cliente.findMany({ select: { nombre: true }, orderBy: { nombre: 'asc' } }),
     db.ensamble.findMany({
       select: { id: true, nameEs: true, nameEn: true, imageUrl: true, compatibleModels: true },
-      orderBy: [{ nameEs: 'asc' }, { compatibleModels: 'asc' }],
+      orderBy: [{ nameEn: 'asc' }, { compatibleModels: 'asc' }],
     }),
   ])
 
@@ -28,7 +29,7 @@ export default async function NuevaEsperaPage() {
       <EsperaForm
         action={agregarEsperas}
         clientes={clientes.map(c => c.nombre)}
-        ensambles={ensambles.map(a => ({ id: a.id, nameEs: nombreEnsamble(a), imageUrl: a.imageUrl, models: toModelIds(a.compatibleModels) }))}
+        ensambles={ensambles.map(a => ({ id: a.id, nameEs: nombreEnsamble(a), nameEn: nombreEnsambleInterno(a), imageUrl: a.imageUrl, models: toModelIds(a.compatibleModels) }))}
       />
     </div>
   )

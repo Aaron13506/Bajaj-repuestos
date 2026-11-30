@@ -9,7 +9,7 @@ import { type ConfigMap } from '@/lib/calc'
 import { getSupplierPriceMap } from '@/lib/suppliers'
 import { toConfigMap } from '@/lib/config'
 import { toInt } from '@/lib/parse'
-import { nombreEnsamble } from '@/lib/linea-pedido'
+import { nombreEnsambleInterno } from '@/lib/nombres'
 import { codigoContiene } from '@/lib/alt-sku'
 import { verPorKiloEnCatalogo } from '@/lib/reenvio'
 
@@ -38,7 +38,7 @@ function ensamblesDe(filas: { groupName: string; quantity: number; ensamble: { i
     }
     porId.set(f.ensamble.id, {
       id: f.ensamble.id,
-      nameEs: nombreEnsamble(f.ensamble),
+      nameEs: nombreEnsambleInterno(f.ensamble),
       // Dos ensambles "Spark Plugs" se distinguen solo por la moto: sin ella la lista no sirve.
       models: toModelIds(f.ensamble.compatibleModels),
       grupos: f.groupName ? [f.groupName] : [],
@@ -69,6 +69,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         OR: [
           { nameEs: { contains: search, mode: 'insensitive' as const } },
           { nameEn: { contains: search, mode: 'insensitive' as const } },
+          { etiquetas: { contains: search, mode: 'insensitive' as const } },
           ...codigoContiene(search),
           ...modelSearchLabels.map(label => ({ compatibleModels: { contains: label, mode: 'insensitive' as const } })),
         ]

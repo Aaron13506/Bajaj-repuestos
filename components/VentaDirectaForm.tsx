@@ -11,16 +11,18 @@ import { cobraEnBolivares } from '@/lib/pagos'
 import { resumenCobro, type ResumenCobro } from '@/lib/cobro-bcv'
 import { resumenVenta } from '@/lib/venta-stock'
 import { ALL_MODELS, formatModels, shortModel, type MotoModelId } from '@/lib/modelo'
+import { coincideNombre, nombreInterno, tieneTraduccionPieza } from '@/lib/nombres'
 import { buscarEnStock, getComponentesEnStock, type PiezaEnStock } from '@/app/(pages)/ventas/actions'
 import { searchAssembliesByPiece } from '@/app/(pages)/presupuestos/builder-actions'
 
 interface Ensamble {
   id: number
   nameEs: string
+  nameEn?: string | null
   imageUrl: string | null
   models: readonly MotoModelId[]
   /** Lo que hay en el depósito de este ensamble. */
-  piezas: { id: number; nameEs: string; stock: number }[]
+  piezas: { id: number; nameEs: string; nameEn?: string | null; stock: number }[]
 }
 
 // Una fila de la lista: todas las variantes por moto de un mismo ensamble ("Tank Fairing" de la
@@ -28,6 +30,7 @@ interface Ensamble {
 // llenaba la lista con el mismo ensamble repetido.
 interface Fila {
   nombre: string
+  nombreEs: string | null
   ids: number[]
   imageUrl: string | null
   models: MotoModelId[]
@@ -146,21 +149,29 @@ export default function VentaDirectaForm({ action, clientes, ensambles, motos, m
   // Las variantes que pasan el filtro, juntadas por nombre. Primero los ensambles de los que
   // tengo más piezas: el que solo comparte un tornillo queda al fondo.
   const filas = useMemo(() => {
-    const q = asmSearch.trim().toLowerCase()
     const porNombre = new Map<string, Fila>()
     for (const a of ensambles) {
       if (modelFilter && !a.models.includes(modelFilter as MotoModelId)) continue
-      if (q && !a.nameEs.toLowerCase().includes(q) && !coincidencias.has(a.id)) continue
-      const f = porNombre.get(a.nameEs) ?? { nombre: a.nameEs, ids: [], imageUrl: null, models: [], piezas: [] }
+      if (termino && !coincideNombre(a, termino) && !coincidencias.has(a.id)) continue
+      const claveNombre = nombreInterno(a)
+      const f = porNombre.get(claveNombre) ?? {
+        nombre: claveNombre,
+        nombreEs: tieneTraduccionPieza(a) ? a.nameEs : null,
+        ids: [],
+        imageUrl: null,
+        models: [],
+        piezas: [],
+      }
+      if (!f.nombreEs && tieneTraduccionPieza(a)) f.nombreEs = a.nameEs
       f.ids.push(a.id)
       f.imageUrl ??= a.imageUrl
       f.models = [...new Set([...f.models, ...a.models])]
       for (const p of a.piezas) if (!f.piezas.some(x => x.id === p.id)) f.piezas.push(p)
       f.match ??= coincidencias.get(a.id)
-      porNombre.set(a.nameEs, f)
+      porNombre.set(claveNombre, f)
     }
     return [...porNombre.values()].sort((x, y) => y.piezas.length - x.piezas.length || x.nombre.localeCompare(y.nombre))
-  }, [ensambles, modelFilter, asmSearch, coincidencias])
+  }, [ensambles, modelFilter, termino, coincidencias])
 
   const seleccionado = filas.find(f => f.nombre === selectedNombre) ?? null
   const componentes = seleccionado ? compCache[seleccionado.ids.join(',')] : undefined
@@ -185,7 +196,7 @@ export default function VentaDirectaForm({ action, clientes, ensambles, motos, m
             const id = `${c.groupName}|${c.product.id}`
             return !vistos.has(id) && !!vistos.add(id)
           })
-        if (varias) comps.sort((a, b) => a.product.nameEs.localeCompare(b.product.nameEs))
+        if (varias) comps.sort((a, b) => nombreInterno(a.product).localeCompare(nombreInterno(b.product)))
         setCompCache(prev => ({ ...prev, [k]: comps }))
       } catch {
         // Antes el rechazo quedaba sin manejar y la lista se veía vacía, como si no hubiera piezas.
@@ -349,7 +360,8 @@ export default function VentaDirectaForm({ action, clientes, ensambles, motos, m
                     <li key={p.id} className="flex items-center gap-3 px-3 py-2.5">
                       <Miniatura src={p.imageUrl} />
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-gray-900 break-words">{p.nameEs}</p>
+                        <p className="text-sm font-medium text-gray-900 break-words">{nombreInterno(p)}</p>
+                        {tieneTraduccionPieza(p) && <p className="text-xs text-gray-500 break-words">{p.nameEs}</p>}
                         <p className="text-xs text-gray-500 break-words">
                           {p.bajajCode && <span className="font-mono">{p.bajajCode} · </span>}
                           {p.models.length > 0 && <>{formatModels(p.models)} · </>}
@@ -397,6 +409,7 @@ export default function VentaDirectaForm({ action, clientes, ensambles, motos, m
                         <Miniatura src={a.imageUrl} />
                         <span className="flex-1 min-w-0">
                           <span className="block text-sm font-semibold text-gray-900 break-words">{a.nombre}</span>
+                          {a.nombreEs && <span className="block text-xs text-gray-500 break-words">{a.nombreEs}</span>}
                           <span className="block text-xs text-gray-500 truncate">
                             tenés {a.piezas.length} {a.piezas.length === 1 ? 'pieza' : 'piezas'} · {formatModels(a.models)}
                           </span>
@@ -430,7 +443,7 @@ export default function VentaDirectaForm({ action, clientes, ensambles, motos, m
                                       }}
                                       className="min-h-8 text-sm px-3 rounded-lg border border-gray-300 hover:border-blue-400 hover:bg-blue-50"
                                     >
-                                      {moto ? shortModel(moto) : x.nameEs} <span className="font-semibold text-green-800">· {lleva}</span>
+                                      {moto ? shortModel(moto) : nombreInterno(x)} <span className="font-semibold text-green-800">· {lleva}</span>
                                     </button>
                                   )
                                 })}
@@ -458,10 +471,13 @@ export default function VentaDirectaForm({ action, clientes, ensambles, motos, m
                                             className="size-4 rounded border-gray-300 text-blue-600 shrink-0"
                                           />
                                           <span className="min-w-0 text-sm">
-                                            {c.product.nameEs}
+                                            {nombreInterno(c.product)}
                                             {c.product.bajajCode && <> <span className="ml-1 text-xs font-mono text-gray-500">{c.product.bajajCode}</span></>}
                                             {' '}<span className="ml-1 text-xs font-semibold text-green-800">· hay {c.product.stock}</span>
                                             {ya && <> <span className="ml-1 text-xs text-blue-800">· ya en la venta</span></>}
+                                            {tieneTraduccionPieza(c.product) && (
+                                              <span className="block text-xs text-gray-500">{c.product.nameEs}</span>
+                                            )}
                                             {c.product.models.length > 0 && (
                                               <span className="block text-xs text-gray-500">sirve en {formatModels(c.product.models)}</span>
                                             )}
@@ -471,7 +487,7 @@ export default function VentaDirectaForm({ action, clientes, ensambles, motos, m
                                           type="number" inputMode="numeric" min={1} max={c.product.stock} value={cantidades[c.id] ?? 1}
                                           onChange={e => setCantidades(prev => ({ ...prev, [c.id]: Math.min(parseInt(e.target.value) || 1, c.product.stock) }))}
                                           disabled={!checked[c.id] || ya}
-                                          aria-label={`Cantidad de ${c.product.nameEs}`}
+                                          aria-label={`Cantidad de ${nombreInterno(c.product)}`}
                                           className="h-9 w-16 border border-gray-300 rounded-lg px-2 text-sm text-center tabular-nums disabled:opacity-40"
                                         />
                                         <span className="text-sm text-gray-700 w-16 text-right tabular-nums">{usd(c.product.price)}</span>
@@ -549,7 +565,8 @@ export default function VentaDirectaForm({ action, clientes, ensambles, motos, m
                     <li key={l.pieza.id} className="py-3 first:pt-0 space-y-2">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="text-sm font-medium text-gray-900 break-words">{l.pieza.nameEs}</p>
+                          <p className="text-sm font-medium text-gray-900 break-words">{nombreInterno(l.pieza)}</p>
+                          {tieneTraduccionPieza(l.pieza) && <p className="text-xs text-gray-500 break-words">{l.pieza.nameEs}</p>}
                           <p className="text-xs text-gray-500">
                             <span className="font-mono">{l.pieza.bajajCode ?? 'sin código'}</span> · hay {l.pieza.stock}
                             {l.pieza.ubicacion && <> · en <span className="font-mono font-semibold text-gray-800">{l.pieza.ubicacion}</span></>}
@@ -558,7 +575,7 @@ export default function VentaDirectaForm({ action, clientes, ensambles, motos, m
                         </div>
                         <button
                           type="button" onClick={() => setLineas(ls => ls.filter(x => x.pieza.id !== l.pieza.id))}
-                          aria-label={`Quitar ${l.pieza.nameEs}`}
+                          aria-label={`Quitar ${nombreInterno(l.pieza)}`}
                           className="size-9 shrink-0 inline-flex items-center justify-center rounded-lg text-gray-500 hover:text-red-700 hover:bg-red-50"
                         >
                           <svg aria-hidden="true" className="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>

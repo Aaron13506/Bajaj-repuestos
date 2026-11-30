@@ -16,6 +16,7 @@ import { costoDeLinea, motivoNoVendible, type LineaVenta } from '@/lib/venta-sto
 import { toModelIds, type MotoModelId } from '@/lib/modelo'
 import { whereModel } from '@/lib/catalog'
 import { codigoContiene } from '@/lib/alt-sku'
+import { productoNombreContiene } from '@/lib/nombres'
 import { moverStock, StockInsuficiente } from '@/lib/stock'
 import { costosEnDepositoDb, type CostoYPrecioDeposito } from '@/lib/costo-stock'
 
@@ -23,6 +24,7 @@ import { costosEnDepositoDb, type CostoYPrecioDeposito } from '@/lib/costo-stock
 export interface PiezaEnStock {
   id: number
   nameEs: string
+  nameEn: string | null
   bajajCode: string | null
   stock: number
   /** Estante del depósito, para ir a buscarla. null = sin asignar. */
@@ -39,12 +41,12 @@ export interface PiezaEnStock {
 }
 
 const SELECT_EN_STOCK = {
-  id: true, nameEs: true, bajajCode: true, stock: true, ubicacion: true, price: true, imageUrl: true,
+  id: true, nameEs: true, nameEn: true, bajajCode: true, stock: true, ubicacion: true, price: true, imageUrl: true,
   compatibleModels: true, landedCostUsd: true,
 } as const
 
 type RowEnStock = {
-  id: number; nameEs: string; bajajCode: string | null; stock: number; ubicacion: string | null; price: { toString(): string }
+  id: number; nameEs: string; nameEn: string | null; bajajCode: string | null; stock: number; ubicacion: string | null; price: { toString(): string }
   imageUrl: string | null; compatibleModels: string | null; landedCostUsd: { toString(): string } | null
 }
 
@@ -54,6 +56,7 @@ function aPiezaEnStock(p: RowEnStock, costos: Map<number, CostoYPrecioDeposito>)
   return {
     id: p.id,
     nameEs: p.nameEs,
+    nameEn: p.nameEn,
     bajajCode: p.bajajCode,
     stock: p.stock,
     ubicacion: p.ubicacion,
@@ -77,13 +80,13 @@ export async function buscarEnStock(term: string, modelo?: string) {
       stock: { gt: 0 },
       ...whereModel(modelo),
       OR: [
-        { nameEs: { contains: q, mode: 'insensitive' } },
+        ...productoNombreContiene(q),
         ...codigoContiene(q),
       ],
     },
     select: SELECT_EN_STOCK,
     take: 12,
-    orderBy: { nameEs: 'asc' },
+    orderBy: [{ nameEn: 'asc' }, { nameEs: 'asc' }],
   })
   const costos = await costosEnDepositoDb(rows.map(r => r.id))
   return rows.map(r => aPiezaEnStock(r, costos))

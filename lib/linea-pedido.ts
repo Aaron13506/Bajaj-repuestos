@@ -22,12 +22,14 @@ export function claveLinea(l: RefLinea): string {
   return l.ensambleId != null ? `e${l.ensambleId}` : `p${l.productId}`
 }
 
+import { nombreEnsambleCliente, nombreEnsambleInterno } from './nombres'
+
 /**
- * Cómo se llama un ensamble. El nombre en inglés es el obligatorio y el de español es opcional,
- * así que se muestra el español si lo hay y, si no, el inglés.
+ * Cómo se llama un ensamble para el cliente. El nombre en inglés es el obligatorio y el de
+ * español es opcional, así que se muestra el español si lo hay y, si no, el inglés limpio.
  */
 export function nombreEnsamble(e: { nameEs: string | null; nameEn: string }): string {
-  return e.nameEs?.trim() || e.nameEn
+  return nombreEnsambleCliente(e)
 }
 
 /** Lo que una pantalla necesita para mostrar una línea, sea pieza o conjunto. */
@@ -35,7 +37,10 @@ export interface CabeceraLinea {
   esConjunto: boolean
   /** Id de la pieza o del ensamble: con `esConjunto` se sabe a qué página lleva. */
   id: number
+  /** Nombre para el cliente (español si está traducido; si no, inglés). */
   nameEs: string
+  /** Nombre interno (inglés de 99rpm, si existe). */
+  nameEn: string | null
   /** Un conjunto no tiene código propio: es la agrupación, no algo que se compre. */
   bajajCode: string | null
   compatibleModels: string | null
@@ -45,6 +50,7 @@ export interface CabeceraLinea {
 interface PiezaRef {
   id: number
   nameEs: string
+  nameEn?: string | null
   bajajCode: string | null
   compatibleModels: string | null
   imageUrl: string | null
@@ -67,11 +73,27 @@ interface EnsambleRef {
 export function cabeceraDeLinea(it: { product: PiezaRef | null; ensamble: EnsambleRef | null }): CabeceraLinea {
   if (it.ensamble) {
     const e = it.ensamble
-    return { esConjunto: true, id: e.id, nameEs: nombreEnsamble(e), bajajCode: null, compatibleModels: e.compatibleModels, imageUrl: e.imageUrl }
+    return {
+      esConjunto: true,
+      id: e.id,
+      nameEs: nombreEnsamble(e),
+      nameEn: nombreEnsambleInterno(e),
+      bajajCode: null,
+      compatibleModels: e.compatibleModels,
+      imageUrl: e.imageUrl,
+    }
   }
   if (it.product) {
     const p = it.product
-    return { esConjunto: false, id: p.id, nameEs: p.nameEs, bajajCode: p.bajajCode, compatibleModels: p.compatibleModels, imageUrl: p.imageUrl }
+    return {
+      esConjunto: false,
+      id: p.id,
+      nameEs: p.nameEs,
+      nameEn: p.nameEn ?? null,
+      bajajCode: p.bajajCode,
+      compatibleModels: p.compatibleModels,
+      imageUrl: p.imageUrl,
+    }
   }
   throw new Error('Línea sin pieza ni conjunto: viola PedidoItem_pieza_xor_conjunto')
 }

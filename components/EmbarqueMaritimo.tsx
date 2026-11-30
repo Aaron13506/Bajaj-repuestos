@@ -17,6 +17,7 @@ import { cumpleMoq, cantidadMinima } from '@/lib/moq'
 import { ensambleAJson } from '@/lib/export-ensamble'
 import { embarqueAJson } from '@/lib/export-embarque'
 import { buscarProductos, componentesDeEnsamble, sincronizarLineas } from '@/app/(pages)/envios/linea-actions'
+import { coincideNombre, nombreInterno, tieneTraduccionPieza } from '@/lib/nombres'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Armador de un embarque marítimo en borrador.
@@ -82,6 +83,7 @@ interface Resultado {
 export interface AssemblyOption {
   id: number
   nameEs: string
+  nameEn?: string | null
   imageUrl: string | null
   compatibleModels: string
 }
@@ -337,11 +339,11 @@ export default function EmbarqueMaritimo({
   const [quantities, setQuantities] = useState<Record<number, number>>({})
 
   const filteredAssemblies = useMemo(() => {
-    const q = asmSearch.trim().toLowerCase()
+    const q = asmSearch.trim()
     return assemblies.filter(a => {
       if (modelFilter && !sirveParaModelo(a.compatibleModels, modelFilter)) return false
       if (!q) return true
-      return a.nameEs.toLowerCase().includes(q)
+      return coincideNombre(a, q)
     })
   }, [assemblies, modelFilter, asmSearch])
 
@@ -543,7 +545,10 @@ export default function EmbarqueMaritimo({
                   <div className="w-10 h-10 rounded border border-gray-100 bg-gray-50 shrink-0" />
                 )}
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-gray-900 truncate">{a.nameEs}</p>
+                  <p className="text-sm font-medium text-gray-900 truncate">{nombreInterno(a)}</p>
+                  {tieneTraduccionPieza(a) && (
+                    <p className="text-xs text-gray-500 truncate">{a.nameEs}</p>
+                  )}
                   <p className="text-xs text-gray-500 truncate">{a.compatibleModels}</p>
                 </div>
               </button>
@@ -564,7 +569,7 @@ export default function EmbarqueMaritimo({
             {selectedAssembly.imageUrl ? (
               <VisorEnsamble
                 src={selectedAssembly.imageUrl}
-                nameEs={selectedAssembly.nameEs}
+                nameEs={nombreInterno(selectedAssembly)}
               />
             ) : (
               <p className="text-xs text-gray-500 mb-4">Este ensamble no tiene despiece cargado.</p>

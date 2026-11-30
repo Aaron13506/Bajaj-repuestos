@@ -83,9 +83,9 @@ export async function pedidoLogistics(
 
   const piezasDeConjuntos = codes.size > 0 || names.size > 0
     ? await db.product.findMany({
-        where: { OR: [{ bajajCode: { in: [...codes] } }, { nameEs: { in: [...names] } }] },
+        where: { OR: [{ bajajCode: { in: [...codes] } }, { nameEs: { in: [...names] } }, { nameEn: { in: [...names] } }] },
         select: {
-          id: true, nameEs: true, bajajCode: true,
+          id: true, nameEs: true, nameEn: true, bajajCode: true,
           weightGrams: true, dimL: true, dimA: true, dimH: true, priceInr: true,
         },
       })

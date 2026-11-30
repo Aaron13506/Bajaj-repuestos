@@ -1,6 +1,7 @@
 import { db } from '@/lib/db'
 import { toModelIds } from '@/lib/modelo'
 import { cabeceraDeLinea, nombreEnsamble } from '@/lib/linea-pedido'
+import { nombreEnsambleInterno } from '@/lib/nombres'
 import { type BundlePiece } from '@/lib/bundle'
 import Link from 'next/link'
 import { plazoExpress, viaDe } from '@/lib/express'
@@ -26,7 +27,7 @@ export default async function NewPresupuestoPage({
   const [assemblies, clientes, posiciones, desde] = await Promise.all([
     db.ensamble.findMany({
       select: { id: true, nameEs: true, nameEn: true, imageUrl: true, compatibleModels: true },
-      orderBy: [{ nameEs: 'asc' }, { compatibleModels: 'asc' }],
+      orderBy: [{ nameEn: 'asc' }, { compatibleModels: 'asc' }],
     }),
     db.cliente.findMany({
       orderBy: { nombre: 'asc' },
@@ -41,7 +42,7 @@ export default async function NewPresupuestoPage({
         tipo: true, clientName: true, clienteId: true, via: true, reenvio: true, tarifaKgInr: true,
         items: {
           include: {
-            product: { select: { id: true, nameEs: true, bajajCode: true, imageUrl: true, compatibleModels: true, discontinuedAt: true } },
+            product: { select: { id: true, nameEs: true, nameEn: true, bajajCode: true, imageUrl: true, compatibleModels: true, discontinuedAt: true } },
             ensamble: { select: { id: true, nameEs: true, nameEn: true, imageUrl: true, compatibleModels: true } },
           },
           orderBy: { id: 'asc' },
@@ -59,6 +60,7 @@ export default async function NewPresupuestoPage({
       productId: item.productId,
       ensambleId: item.ensambleId,
       nameEs: cab.nameEs,
+      nameEn: cab.nameEn,
       bajajCode: cab.bajajCode,
       unitPrice: parseFloat(item.salePrice.toString()),
       quantity: item.quantity,
@@ -72,6 +74,7 @@ export default async function NewPresupuestoPage({
   const assembliesForClient = assemblies.map(a => ({
     id: a.id,
     nameEs: nombreEnsamble(a),
+    nameEn: nombreEnsambleInterno(a),
     imageUrl: a.imageUrl,
     models: toModelIds(a.compatibleModels),
   }))

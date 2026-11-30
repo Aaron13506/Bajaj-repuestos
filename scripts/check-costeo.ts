@@ -67,6 +67,20 @@ import { leerTrackingsTramo, MAX_TRACKINGS_POR_TRAMO } from '../lib/tracking'
 import { esCodigoOneway, estadoOneway, fechaOneway, leerDetalle, leerLista } from '../lib/oneway'
 import { cajasQueSeFacturan, leerCajasEtapa, medidasDeCajas, resumenCajas, type CampoCaja } from '../lib/cajas-envio'
 import { buscarCouriers, claveEvento, claveNumero, courierDeFila, cuerpoRegistro, datosDeTracking, ENV_API_KEY, esEstadoFinal, fechaEvento, estadoDeT123, novedadDeTracking, fechaCourier, listaDeCouriers, mensajeErrorGeneral, numeroParaTrack123, resolverCourier, errorDeFila } from '../lib/track123'
+import {
+  coincideNombre,
+  formatearEtiquetas,
+  necesitaTraduccionEnsamble,
+  necesitaTraduccionPieza,
+  nombreCliente,
+  nombreEnsambleCliente,
+  nombreEnsambleInterno,
+  nombreInterno,
+  parseEtiquetas,
+  tieneTraduccionEnsamble,
+  tieneTraduccionPieza,
+} from '../lib/nombres'
+import { chequearTraduccion, MAX_NOMBRE_TRADUCIDO, parseTraducciones } from '../lib/traducciones-parse'
 
 const cfg: ConfigMap = {
   inr_usd_rate: '94.95',
@@ -2469,6 +2483,194 @@ console.log('\nCOSTO REAL EN DEPÓSITO Y PISO DE MARGEN')
   check('piso: sin costo respeta catálogo', sinCosto.precioSugeridoUsd, 16)
   check('piso: sin costo no marca ajustado', si(sinCosto.ajustadoPorCosto), 0)
 }
+
+// ── Nombres bilingües y traducciones IA ───────────────────────────────────────────────────
+console.log('\nNOMBRES BILINGÜES Y TRADUCCIONES IA')
+{
+  const si = (b: boolean) => (b ? 1 : 0)
+
+  // Pieza sin traducir (materialize-catalog copia nameEn a nameEs)
+  const sinTrad = { nameEs: 'Oil Seal Fork', nameEn: 'Oil Seal Fork' }
+  check('nombreInterno prioriza nameEn', si(nombreInterno(sinTrad) === 'Oil Seal Fork'), 1)
+  check('nombreCliente usa nameEs', si(nombreCliente(sinTrad) === 'Oil Seal Fork'), 1)
+  check('pieza sin traducir: necesitaTraduccionPieza = true', si(necesitaTraduccionPieza(sinTrad)), 1)
+  check('pieza sin traducir: tieneTraduccionPieza = false', si(!tieneTraduccionPieza(sinTrad)), 1)
+
+  // Pieza traducida al español venezolano
+  const trad = { nameEs: 'Estopera de barra telescópica', nameEn: 'Oil Seal Fork' }
+  check('pieza traducida: nombreInterno sigue en inglés', si(nombreInterno(trad) === 'Oil Seal Fork'), 1)
+  check('pieza traducida: nombreCliente muestra español', si(nombreCliente(trad) === 'Estopera de barra telescópica'), 1)
+  check('pieza traducida: necesitaTraduccionPieza = false', si(!necesitaTraduccionPieza(trad)), 1)
+  check('pieza traducida: tieneTraduccionPieza = true', si(tieneTraduccionPieza(trad)), 1)
+
+  // Pieza creada a mano solo en español (sin nameEn)
+  const manualEs = { nameEs: 'Guaya de cloche', nameEn: null }
+  check('pieza manual sin nameEn: nombreInterno cae a nameEs', si(nombreInterno(manualEs) === 'Guaya de cloche'), 1)
+  check('pieza manual sin nameEn: no necesita traducción', si(!necesitaTraduccionPieza(manualEs)), 1)
+  check('pieza manual sin nameEn: tieneTraduccionPieza = false (no duplicar)', si(!tieneTraduccionPieza(manualEs)), 1)
+
+  // Ensambles: nameEn suele venir con "| Modelo" de 99rpm
+  const ensSin = { nameEs: 'Front Fork', nameEn: 'Front Fork | Pulsar NS200' }
+  check('ensamble interno limpia sufijo después de |', si(nombreEnsambleInterno(ensSin) === 'Front Fork'), 1)
+  check('ensamble sin traducir: necesitaTraduccionEnsamble = true', si(necesitaTraduccionEnsamble(ensSin)), 1)
+  check('ensamble sin traducir: tieneTraduccionEnsamble = false', si(!tieneTraduccionEnsamble(ensSin)), 1)
+
+  const ensTrad = { nameEs: 'Suspensión delantera (barras)', nameEn: 'Front Fork | Pulsar NS200' }
+  check('ensamble traducido: interno en inglés', si(nombreEnsambleInterno(ensTrad) === 'Front Fork'), 1)
+  check('ensamble traducido: cliente en español', si(nombreEnsambleCliente(ensTrad) === 'Suspensión delantera (barras)'), 1)
+  check('ensamble traducido: tieneTraduccionEnsamble = true', si(tieneTraduccionEnsamble(ensTrad)), 1)
+
+  // Búsqueda bilingüe sin sensibilidad a tildes ni mayúsculas
+  check('coincideNombre encuentra por inglés', si(coincideNombre(trad, 'oil seal')), 1)
+  check('coincideNombre encuentra por español con tilde', si(coincideNombre(trad, 'telescópica')), 1)
+  check('coincideNombre encuentra por español SIN tilde', si(coincideNombre(trad, 'telescopica')), 1)
+  check('coincideNombre ignora espacios repetidos', si(coincideNombre(trad, '  estopera   de  barra ')), 1)
+  check('coincideNombre no da falso positivo', si(!coincideNombre(trad, 'rolinera')), 1)
+
+  // Parser de traducciones IA: completo con prosa + bloque ```json
+  const rawCompleto = `Aquí tienes la traducción:
+\`\`\`json
+{
+  "ensambles": [
+    { "id": 12, "nameEs": "Suspensión delantera." }
+  ],
+  "piezas": [
+    { "bajajCode": "jf121001", "nameEs": "Estopera de barra &amp; guardapolvo." },
+    { "id": 99, "nombreEs": "Rolinera de rueda trasera" }
+  ]
+}
+\`\`\``
+  const p1 = parseTraducciones(rawCompleto)
+  check('parseTraducciones ok en bloque markdown', si(p1.ok), 1)
+  if (p1.ok) {
+    check('parseTraducciones ensambles: quita punto final', si(p1.ensambles.length === 1 && p1.ensambles[0].nameEs === 'Suspensión delantera'), 1)
+    check('parseTraducciones piezas: decodifica &amp; y lee SKU', si(p1.piezas[0].code === 'jf121001' && p1.piezas[0].nameEs === 'Estopera de barra & guardapolvo'), 1)
+    check('parseTraducciones piezas: acepta alias nombreEs e id', si(p1.piezas[1].id === 99 && p1.piezas[1].nameEs === 'Rolinera de rueda trasera'), 1)
+  }
+
+  // Parser: formato alternativo { ensamble, piezas } y array directo
+  const p2 = parseTraducciones(JSON.stringify({ ensamble: { id: 5, traduccion: 'Freno trasero' }, piezas: [] }))
+  check('parseTraducciones acepta ensamble singular + alias traduccion', si(p2.ok && p2.ensambles.length === 1 && p2.ensambles[0].nameEs === 'Freno trasero'), 1)
+
+  const p3 = parseTraducciones(JSON.stringify([{ bajajCode: 'DK101010', spanish: 'Empacadura de cilindro' }]))
+  check('parseTraducciones acepta array directo + alias spanish', si(p3.ok && p3.piezas.length === 1 && p3.piezas[0].nameEs === 'Empacadura de cilindro'), 1)
+
+  // Parser: rechaza vacío y registra errores por fila inválida (sin identificador o demasiado largo)
+  check('parseTraducciones vacío → error', si(!parseTraducciones('   ').ok), 1)
+  const pSinId = parseTraducciones('{"piezas":[{"nameEs":"Estopera"}]}')
+  check('parseTraducciones sin identificador → fila rechazada en errors', si(pSinId.ok && pSinId.piezas.length === 0 && pSinId.errors.length === 1), 1)
+  const muyLargo = 'a'.repeat(MAX_NOMBRE_TRADUCIDO + 5)
+  const pLargo = parseTraducciones(JSON.stringify({ piezas: [{ id: 1, nameEs: muyLargo }] }))
+  check('parseTraducciones nombre demasiado largo → fila rechazada en errors', si(pLargo.ok && pLargo.piezas.length === 0 && pLargo.errors.length === 1), 1)
+
+  // Advertencias no bloqueantes (igual al inglés o SKU pegado)
+  const wIgual = chequearTraduccion({ nameEs: 'Oil Seal', nameEn: 'Oil Seal', bajajCode: 'JF121001' })
+  check('chequearTraduccion avisa si quedó igual al inglés', si(wIgual.length === 1 && wIgual[0].includes('igual')), 1)
+  const wSku = chequearTraduccion({ nameEs: 'Estopera JF121001', nameEn: 'Oil Seal', bajajCode: 'JF121001' })
+  check('chequearTraduccion avisa si pegó el SKU dentro del nombre', si(wSku.length === 1 && wSku[0].includes('código')), 1)
+  check('chequearTraduccion limpio devuelve []', chequearTraduccion({ nameEs: 'Estopera de barra', nameEn: 'Oil Seal', bajajCode: 'JF121001' }).length, 0)
+
+  // Resolver de piezas de conjunto sin SKU: después de traducir nameEs, un snapshot histórico
+  // en inglés sigue resolviendo al mismo producto gracias al fallback por nameEn.
+  const resolverTrad = construirResolver([
+    { id: 777, bajajCode: null, nameEs: 'Estopera de barra', nameEn: 'Oil Seal Fork' },
+  ])
+  check(
+    'construirResolver resuelve snapshot histórico en inglés tras traducir nameEs',
+    resolverTrad({ bajajCode: null, nameEs: 'Oil Seal Fork', quantity: 1, groupName: '' }) ?? -1,
+    777,
+  )
+  check(
+    'construirResolver también resuelve snapshot nuevo en español',
+    resolverTrad({ bajajCode: null, nameEs: 'Estopera de barra', quantity: 1, groupName: '' }) ?? -1,
+    777,
+  )
+
+  // Etiquetas en español (nombre universal + sinónimos para búsqueda)
+  const parsedTags = parseEtiquetas('Retén de horquilla, reten de horquilla.; Sello de aceite\n Retenedor de barra , ')
+  check(
+    'parseEtiquetas separa por coma/punto y coma/salto, limpia punto y deduplica sin tildes',
+    si(parsedTags.join(' | ') === 'Retén de horquilla | Sello de aceite | Retenedor de barra'),
+    1,
+  )
+  check('parseEtiquetas vacío o null devuelve []', parseEtiquetas(' , ; ').length + parseEtiquetas(null).length, 0)
+
+  const fmtTags = formatearEtiquetas(
+    ['Estopera de barra telescópica', 'Retén de horquilla', 'Oil Seal Fork', 'Sello de aceite', 'Reten de horquilla'],
+    { nameEs: 'Estopera de barra telescópica', nameEn: 'Oil Seal Fork' },
+  )
+  check(
+    'formatearEtiquetas excluye nameEs y nameEn y deduplica preservando orden (universal primero)',
+    si(fmtTags === 'Retén de horquilla, Sello de aceite'),
+    1,
+  )
+  check(
+    'formatearEtiquetas devuelve null si solo quedaban duplicados de nameEs',
+    si(formatearEtiquetas(['Estopera de barra'], { nameEs: 'estopera de barra' }) === null),
+    1,
+  )
+
+  // Búsqueda por etiquetas (universal y sinónimos, con o sin tildes)
+  const tradConTags = {
+    nameEs: 'Estopera de barra telescópica',
+    nameEn: 'Oil Seal Fork',
+    etiquetas: 'Retén de horquilla, Sello de aceite, Retenedor de barra',
+  }
+  check('coincideNombre encuentra por etiqueta universal con tilde', si(coincideNombre(tradConTags, 'retén de horquilla')), 1)
+  check('coincideNombre encuentra por etiqueta universal SIN tilde', si(coincideNombre(tradConTags, 'reten de horquilla')), 1)
+  check('coincideNombre encuentra por sinónimo en etiquetas', si(coincideNombre(tradConTags, 'sello de aceite')), 1)
+  check('coincideNombre sigue sin dar falsos positivos con etiquetas', si(!coincideNombre(tradConTags, 'rodamiento')), 1)
+
+  // Parser de traducciones IA: etiquetas (array, CSV, nombreUniversal al inicio, y ausente = undefined)
+  const pTags = parseTraducciones(JSON.stringify({
+    piezas: [
+      {
+        bajajCode: 'JF121001',
+        nameEs: 'Estopera de barra',
+        etiquetas: ['Retén de horquilla.', 'Sello de aceite', 'Reten de horquilla'],
+      },
+      {
+        id: 2,
+        nameEs: 'Guaya de cloche',
+        etiquetas: 'Cable de embrague, Chicote de clutch',
+      },
+      {
+        id: 3,
+        nameEs: 'Rolinera de rueda',
+        nombreUniversal: 'Rodamiento de rueda',
+        sinonimos: ['Balero de rueda', 'Rulemán'],
+      },
+      {
+        id: 4,
+        nameEs: 'Empacadura de cilindro',
+      },
+    ],
+  }))
+  check('parseTraducciones con etiquetas ok', si(pTags.ok && pTags.piezas.length === 4), 1)
+  if (pTags.ok) {
+    check(
+      'parseTraducciones: array de etiquetas limpio y deduplicado',
+      si(pTags.piezas[0].etiquetas?.join(' | ') === 'Retén de horquilla | Sello de aceite'),
+      1,
+    )
+    check(
+      'parseTraducciones: etiquetas en string CSV',
+      si(pTags.piezas[1].etiquetas?.join(' | ') === 'Cable de embrague | Chicote de clutch'),
+      1,
+    )
+    check(
+      'parseTraducciones: nombreUniversal queda primero antes de sinonimos',
+      si(pTags.piezas[2].etiquetas?.join(' | ') === 'Rodamiento de rueda | Balero de rueda | Rulemán'),
+      1,
+    )
+    check(
+      'parseTraducciones: si no viene etiquetas queda undefined (no borra las existentes)',
+      si(pTags.piezas[3].etiquetas === undefined),
+      1,
+    )
+  }
+}
+
 
 console.log(`\n${fallos === 0 ? '✅ todo ok' : `❌ ${fallos} fallos`}\n`)
 process.exit(fallos === 0 ? 0 : 1)

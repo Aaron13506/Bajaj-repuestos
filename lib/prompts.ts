@@ -434,3 +434,146 @@ Reglas del JSON:
 - Sin foto, sin margen y sin precios en dólares: eso lo pongo yo.
 - El bloque tiene que ser JSON válido y contener solo el objeto: la ficha va FUERA.`
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Prompt de traducción de nombres de piezas y ensambles (inglés 99rpm → español
+// venezolano / neutro universal para el cliente).
+//
+// Vive acá junto a MEASURES_PROMPT por el mismo motivo: una sola fuente de verdad
+// en español neutro (dirigido al modelo) con el porqué de cada regla.
+//
+// Decisiones que sostienen el texto:
+//  · El nombre traducido es lo que lee el CLIENTE en Venezuela (presupuestos, PDF,
+//    notas de venta). Internamente el sistema y las búsquedas siguen usando el inglés
+//    original de 99rpm (nameEn), que NO se toca nunca.
+//  · Vocabulario de taller y venta de repuestos de moto en VENEZUELA (estopera,
+//    rolinera, guaya, empacadura, banda de freno, guardafango, manilla, tijera,
+//    catalina, caucho, rin) cuando existe un término claro y profesional; cuando no
+//    hay término local o el coloquial suena demasiado informal para una factura,
+//    español NEUTRO universal. Nunca regionalismos de otros países (balero, chicote,
+//    salpicadera, maneta, cubierta, nafta, tija) que confunden al comprador local.
+//  · Los nombres de 99rpm vienen invertidos y abreviados ("Seal Oil Fork", "Lever
+//    Clutch LH", "Plate") — el contexto del ensamble y subgrupo desambigua las piezas
+//    genéricas, y nunca se pierden lado, posición, medida ni color.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export const TRANSLATION_PROMPT = `Eres un especialista en repuestos de motocicletas Bajaj que redacta presupuestos y notas de venta para clientes y mecánicos en VENEZUELA.
+
+Te paso un JSON con uno o más ENSAMBLES (opcional) y una lista de PIEZAS tomadas del catálogo en inglés de 99rpm (con id, bajajCode, nameEn, y contexto como ensamble, subgrupo y modelos compatibles). Necesito:
+- Para cada ENSAMBLE: su nombre limpio en español (nameEs).
+- Para cada PIEZA:
+  1) "nameEs": el nombre PRINCIPAL en español de taller en VENEZUELA (es el que va en presupuestos y PDFs).
+  2) "etiquetas": una lista de nombres alternativos / sinónimos en español para búsquedas (con el nombre NEUTRO UNIVERSAL de primero cuando difiere del venezolano, seguido de 1 a 4 formas comunes con que un cliente o mecánico buscaría esa pieza).
+
+EL INGLÉS INTERNO NO SE TOCA:
+Mi sistema sigue trabajando y buscando internamente con nameEn. Lo que devuelves en nameEs es el nombre que leerá el cliente en Venezuela en el presupuesto; lo que devuelves en etiquetas alimenta el buscador de toda la app (para encontrar la pieza aunque la pidan por el nombre universal o por otro sinónimo).
+
+REGLA CENTRAL — nameEs (VENEZOLANO PRINCIPAL PARA PRESUPUESTOS):
+1. En "nameEs" usa el nombre con el que se pide y se factura la pieza en una venta de repuestos de moto en Venezuela, en tono claro y profesional (como va en un presupuesto impreso, sin jerga vulgar):
+   - Oil seal / Fork oil seal → Estopera / Estopera de barra delantera (NO "retén" ni "sello de aceite")
+   - Bearing / Ball bearing / Needle bearing → Rolinera / Rolinera de bola / Rolinera de aguja (NO "balero" ni "ruleman")
+   - Cable (clutch, throttle, speedometer, brake) → Guaya de clutch / Guaya de acelerador / Guaya de velocímetro / Guaya de freno (NO "chicote" ni "chicotillo")
+   - Gasket → Empacadura (NO "junta" ni "empaque")
+   - Cylinder head → Cámara (o Culata, si es más claro en el contexto; ej. "Empacadura de cámara")
+   - Brake shoe (tambor) → Banda de freno (NO confundir con pastillas)
+   - Brake pad (disco) → Pastillas de freno
+   - Clutch / Clutch plate / Friction plate → Clutch / Discos de clutch (en Venezuela se dice "clutch" o "embrague"; "clutch" es el término habitual de repuesto)
+   - Lever (clutch / brake) → Manilla de clutch / Manilla de freno (NO "maneta")
+   - Mudguard / Fender → Guardafango (NO "salpicadera" ni "guardabarros")
+   - Front fork / Fork pipe → Barras delanteras / Tubo de barra (o Horquilla delantera)
+   - Swing arm → Tijera trasera (o Basculante)
+   - Triple clamp / Under bracket / Fork holder → T de dirección / Base superior o inferior de dirección (NO "tija")
+   - Rear sprocket / Front sprocket / Chain kit → Catalina trasera / Piñón delantero / Kit de arrastre
+   - Timing chain / Tensioner → Cadena de tiempo / Tensor de cadena de tiempo
+   - Tire / Tyre → Caucho (NO "llanta" ni "cubierta")
+   - Rim / Alloy wheel → Rin (NO "llanta")
+   - Blinker / Indicator → Luz de cruce / Direccional (NO "guiño" ni "intermitente")
+   - Tail lamp / Head lamp → Stop trasero (o Faro trasero) / Faro delantero
+   - Footrest / Pillion step → Posapié / Posapié trasero
+   - Stator / Magneto coil → Plato de bobina / Bobina
+   - Silencer / Muffler → Tubo de escape / Silenciador
+   - Fuel tank / Fuel cock / Petcock → Tanque de gasolina / Llave de gasolina (NO "nafta")
+   - Grommet / Rubber damper → Goma / Goma amortiguadora
+   - Bush / Bushing → Buje
+   - Circlip / Snap ring → Seguro / Anillo de seguridad
+   - Washer / Bolt / Screw / Nut / Spring → Arandela / Tornillo / Tuerca / Resorte
+   - Caliper / Master cylinder → Mordaza de freno (o Caliper de freno) / Bomba de freno
+   - Decal / Sticker → Calcomanía
+   - Belly pan / Cowling / Side cover → Quilla (o Protector inferior) / Carenado / Tapa lateral
+   - Kick starter / Side stand / Main stand → Pata de arranque / Pata lateral / Pata central
+   - Speedometer / Cluster → Tablero / Velocímetro
+   - O-ring → O-ring (o Empacadura o-ring)
+
+2. CUÁNDO USAR ESPAÑOL NEUTRO UNIVERSAL EN nameEs:
+   - Si no existe un término venezolano específico, o el coloquial suena demasiado informal para un presupuesto impreso (ej. evita "cochinito", usa "Relé de arranque"; evita apodos), usa en nameEs el término técnico en español NEUTRO universal que entienda cualquier cliente y mecánico.
+   - En nameEs nunca pongas regionalismos de otros países (España, México, Argentina): nada de "balero", "chicote", "salpicadera", "guardabarros", "maneta", "cubierta", "nafta", "tija", "guiño".
+
+REGLAS PARA "etiquetas" (NOMBRE UNIVERSAL + SINÓNIMOS DE BÚSQUEDA):
+- En "etiquetas" devuelve un array de entre 0 y 5 strings cortos en español con otras formas reales de llamar o buscar esa pieza:
+  1) PRIMERO pon siempre el nombre en ESPAÑOL NEUTRO UNIVERSAL si difiere del venezolano de nameEs.
+  2) Después añade 1 a 4 sinónimos reales de taller o buscador (incluyendo variantes frecuentes en Latinoamérica que los clientes sí escriben al preguntar).
+  Ejemplos buenos:
+  · nameEs: "Estopera de barra delantera" → etiquetas: ["Retén de horquilla delantera", "Sello de aceite de barra", "Retén de telescópico"]
+  · nameEs: "Rolinera de rueda trasera" → etiquetas: ["Rodamiento de rueda trasera", "Cojinete de rueda trasera", "Balero de rueda trasera"]
+  · nameEs: "Guaya de clutch" → etiquetas: ["Cable de embrague", "Guaya de embrague", "Cable de clutch"]
+  · nameEs: "Empacadura de cámara" → etiquetas: ["Junta de culata", "Empaque de culata", "Empacadura de culata"]
+  · nameEs: "Banda de freno trasera" → etiquetas: ["Zapata de freno trasera", "Balata de freno trasera"]
+  · nameEs: "Relé de arranque" → etiquetas: ["Solenoide de arranque", "Cochinito de arranque"]
+- NO repitas el mismo texto de nameEs ni el inglés de nameEn dentro de etiquetas.
+- Si una pieza básica ya tiene un nombre universal idéntico (ej. "Tornillo M6×20" o "Arandela plana"), pon solo sinónimos reales si aportan valor (ej. ["Perno M6×20"]) o devuelve [] — NO inventes relleno innecesario ni pongas palabras sueltas genéricas como "repuesto" o "moto".
+- NO metas códigos SKU ni modelos de moto dentro de etiquetas.
+
+REGLAS DE PRECISIÓN (LOS CATÁLOGOS DE 99RPM SON TRAICIONEROS):
+- DESENREDA EL ORDEN INVERTIDO: 99rpm escribe al revés y con abreviaturas ("Seal Oil Fork", "Lever Comp Clutch LH", "Damper Rub Fr Fender"). Traduce al orden natural del español ("Estopera de barra delantera", "Manilla de clutch izquierda", "Goma de guardafango delantero").
+- EXPANDE ABREVIATURAS:
+  · LH / L → izquierdo / izquierda
+  · RH / R → derecho / derecha
+  · FR / Fr → delantero / delantera
+  · RR / Rr → trasero / trasera
+  · ASSY / Comp → completo / completa o "Conjunto de …" (solo cuando aporta sentido; no repitas "Conjunto" si ya es el nombre natural de la pieza)
+  · Rub → goma · Brkt → soporte · Cyl → cilindro · Spkt → piñón o catalina · Mtg → montaje / sujeción · Flg → con brida (o omite "Flange" si "Tornillo M6×20" ya distingue bien la pieza)
+- USA EL CONTEXTO DEL ENSAMBLE Y SUBGRUPO:
+  Si el inglés dice solo "Plate", "Bracket", "Cover", "Rubber" o "Pin", mira en qué ensamble y subgrupo está para nombrarla con claridad ("Goma de posapié", "Soporte de faro delantero", "Tapa de bomba de freno") en vez de dejar una palabra suelta que no le dice nada al cliente.
+- NO PIERDAS DISTINTIVOS ENTRE PIEZAS PARECIDAS:
+  Conserva SIEMPRE lado (izquierdo/derecho), posición (delantero/trasero, superior/inferior, interno/externo), medidas técnicas (M6×20, 12×24×6, 428), color o acabado si el inglés los trae. Si un presupuesto tiene dos tornillos distintos ("Bolt M6x16" y "Bolt M6x30"), deben seguir distinguiéndose en español.
+- NO INVENTES NI AGREGUES LO QUE NO ESTÁ:
+  · NO agregues el nombre de la moto al nombre de la pieza (el presupuesto y el PDF ya muestran el modelo aparte).
+  · NO metas el código SKU dentro de nameEs ni de etiquetas.
+  · NO inventes color, material ni posición si el inglés o el contexto del ensamble no lo dicen.
+- FORMATO LIMPIO:
+  · Mayúscula inicial normal (tipo oración), respetando siglas (ABS, CDI, LED, USB, O-ring, T, M6).
+  · Corto y directo: idealmente entre 15 y 65 caracteres, sin punto final ni explicaciones entre paréntesis salvo cuando aclaran de verdad.
+  · Si un ensamble viene en la lista, tradúcelo como un título limpio de conjunto ("Barras delanteras", "Freno delantero", "Sistema de clutch", "Carenado frontal"), sin repetir la moto aunque nameEn traiga "| Pulsar …".
+
+QUÉ DEVOLVER:
+
+1) Una TABLA corta de revisión FUERA del bloque JSON (Código/ID · Inglés → Venezolano · Etiquetas/Universal) y cualquier nota breve si algún nombre en inglés era ambiguo. Así puedo revisar todo en diez segundos antes de cargar.
+
+2) El JSON final, dentro de un bloque \`\`\`json … \`\`\`, con TODOS los ensambles y TODAS las piezas que te pasé (sin omitir ninguna):
+
+\`\`\`json
+{
+  "ensambles": [
+    {
+      "id": <id numérico del ensamble tal cual te lo di>,
+      "nameEs": "<nombre traducido del ensamble>"
+    }
+  ],
+  "piezas": [
+    {
+      "id": <id numérico de la pieza tal cual te lo di>,
+      "bajajCode": "<el código que te di, o null>",
+      "nameEs": "<nombre principal venezolano para presupuesto>",
+      "etiquetas": ["<nombre universal/neutro>", "<sinónimo 1>", "<sinónimo 2>"]
+    }
+  ]
+}
+\`\`\`
+
+Reglas del JSON:
+- Conserva exactamente los id (y bajajCode en piezas) que te di. No inventes ni modifiques ninguno.
+- Si no te pasé ensambles, devuelve "ensambles": [].
+- En piezas, "etiquetas" siempre va como array de strings (puede ser [] si no hay sinónimos reales).
+- No incluyas nameEn, precios, pesos ni comentarios dentro del JSON.
+- El bloque tiene que ser JSON válido y contener únicamente ese objeto: la tabla de revisión va FUERA.`
+

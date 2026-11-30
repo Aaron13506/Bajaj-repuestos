@@ -28,6 +28,10 @@ model Product {
   imageUrl         String? // imagen de la pieza, si hay (las del ensamble viven en Ensamble.imageUrl)
   nameEs           String
   nameEn           String?
+  // Nombres alternativos / etiquetas en español separados por comas (el nombre universal/neutro
+  // va primero, seguido de sinónimos de búsqueda). En presupuestos manda `nameEs` (venezolano);
+  // las búsquedas miran nameEn, nameEs y etiquetas.
+  etiquetas        String?
   description      String?
   notes            String?
   // Motos a las que le sirve la pieza, como texto: las etiquetas separadas por comas

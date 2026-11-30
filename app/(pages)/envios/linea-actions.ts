@@ -4,6 +4,7 @@ import { db } from '@/lib/db'
 import { revalidatePath } from 'next/cache'
 import { getSupplierPriceMap } from '@/lib/suppliers'
 import { alternosDe, buscarPorAlterno, codigoContiene } from '@/lib/alt-sku'
+import { productoNombreContiene, nombreInterno } from '@/lib/nombres'
 import { CM3_PER_M3, type ConfigMap } from '@/lib/calc'
 import { fisicoPorUnidad } from '@/lib/medido'
 import { toConfigMap } from '@/lib/config'
@@ -167,7 +168,7 @@ export async function componentesDeEnsamble(ensambleId: number, envioId: number)
     include: {
       product: {
         select: {
-          id: true, nameEs: true, bajajCode: true, priceInr: true, compatibleModels: true,
+          id: true, nameEs: true, nameEn: true, bajajCode: true, priceInr: true, compatibleModels: true,
           weightGrams: true, dimL: true, dimA: true, dimH: true, discontinuedAt: true,
         },
       },
@@ -187,7 +188,7 @@ export async function componentesDeEnsamble(ensambleId: number, envioId: number)
       quantity: c.quantity,
       child: {
         id: c.product.id,
-        nameEs: c.product.nameEs,
+        nameEs: nombreInterno(c.product),
         bajajCode: c.product.bajajCode,
         altCode: alternos.get(c.product.id) ?? null,
         // A qué motos sirve ESTA pieza. El ensamble nace scopeado a una sola moto (hay 11
@@ -278,7 +279,7 @@ export async function reabrirEmbarque(envioId: number): Promise<ActionResult> {
 // Buscador para el armador del embarque (server-side, como el de presupuestos: son ~5.8k
 // productos y no tiene sentido mandarlos al navegador).
 const CAMPOS_BUSQUEDA = {
-  id: true, nameEs: true, bajajCode: true, priceInr: true, compatibleModels: true,
+  id: true, nameEs: true, nameEn: true, bajajCode: true, priceInr: true, compatibleModels: true,
   weightGrams: true, dimL: true, dimA: true, dimH: true, imageUrl: true, discontinuedAt: true,
 } as const
 
@@ -291,13 +292,13 @@ export async function buscarProductos(term: string, envioId: number) {
   const rows = await db.product.findMany({
     where: {
       OR: [
-        { nameEs: { contains: q, mode: 'insensitive' } },
+        ...productoNombreContiene(q),
         ...codigoContiene(q),
       ],
     },
     select: CAMPOS_BUSQUEDA,
     take: TOPE_BUSQUEDA,
-    orderBy: { nameEs: 'asc' },
+    orderBy: [{ nameEn: 'asc' }, { nameEs: 'asc' }],
   })
 
   // Segunda pasada por el OTRO código del par. Va después y solo por lo que falta para
@@ -307,7 +308,7 @@ export async function buscarProductos(term: string, envioId: number) {
   const yaEstan = new Set(rows.map(r => r.id))
   const idsAlternos = await buscarPorAlterno(q, yaEstan, TOPE_BUSQUEDA - rows.length)
   const porAlterno = idsAlternos.length > 0
-    ? await db.product.findMany({ where: { id: { in: idsAlternos } }, select: CAMPOS_BUSQUEDA, orderBy: { nameEs: 'asc' } })
+    ? await db.product.findMany({ where: { id: { in: idsAlternos } }, select: CAMPOS_BUSQUEDA, orderBy: [{ nameEn: 'asc' }, { nameEs: 'asc' }] })
     : []
 
   const todos = [...rows, ...porAlterno]
@@ -318,7 +319,7 @@ export async function buscarProductos(term: string, envioId: number) {
     const fis = fisicoPorUnidad(p)
     return {
       id: p.id,
-      nameEs: p.nameEs,
+      nameEs: nombreInterno(p),
       bajajCode: p.bajajCode,
       // El otro número de la misma pieza. Se muestra siempre que exista, no solo cuando
       // fue el que matcheó: es el código con el que hay que pedirla al proveedor.

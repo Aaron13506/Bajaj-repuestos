@@ -6,6 +6,8 @@ import PresupuestoPdfButton from '@/components/PresupuestoPdfButton'
 import AprobarPedidoForm from '@/components/AprobarPedidoForm'
 import RegistrarPagoClienteForm from '@/components/RegistrarPagoClienteForm'
 import MedidasIA, { type GrupoMedidas, type PiezaMedible } from '@/components/MedidasIA'
+import TraduccionesIA, { type GrupoTraduccion, type PiezaTraducible } from '@/components/TraduccionesIA'
+import { nombreEnsambleInterno, nombreInterno, tieneTraduccionPieza } from '@/lib/nombres'
 import CancelarPedidoForm from '@/components/CancelarPedidoForm'
 import DevolverClienteForm from '@/components/DevolverClienteForm'
 import RenovarPresupuestoButton from '@/components/RenovarPresupuestoButton'
@@ -72,7 +74,7 @@ export default async function DetallePedido({ params, ruta }: { params: Promise<
           include: {
             product: {
               select: {
-                id: true, nameEs: true, nameEn: true, bajajCode: true, description: true,
+                id: true, nameEs: true, nameEn: true, etiquetas: true, bajajCode: true, description: true,
                 imageUrl: true, compatibleModels: true, weightGrams: true,
                 dimL: true, dimA: true, dimH: true, priceInr: true, medidoAt: true,
                 stock: true, landedCostUsd: true,
@@ -171,15 +173,20 @@ export default async function DetallePedido({ params, ruta }: { params: Promise<
   // presupuesto van todas a un grupo aparte. Es el tamaño de tanda que la IA maneja bien.
   const grupos: GrupoMedidas[] = []
   const sueltas: PiezaMedible[] = []
+  const gruposTraduccion: GrupoTraduccion[] = []
+  const sueltasTrad: PiezaTraducible[] = []
+  const sueltasTradVistas = new Set<number>()
+
   const comoPieza = (p: {
     id: number; bajajCode: string | null; nameEs: string; nameEn?: string | null
-    compatibleModels?: string | null; weightGrams: number | null
+    etiquetas?: string | null; compatibleModels?: string | null; weightGrams: number | null
     dimL: number | null; dimA: number | null; dimH: number | null; medidoAt?: Date | null
   }, quantity: number): PiezaMedible => ({
     id: p.id,
     bajajCode: p.bajajCode,
     nameEs: p.nameEs,
     nameEn: p.nameEn ?? null,
+    etiquetas: p.etiquetas ?? null,
     compatibleModels: p.compatibleModels ?? null,
     quantity,
     weightGrams: p.weightGrams,
@@ -192,29 +199,87 @@ export default async function DetallePedido({ params, ruta }: { params: Promise<
   for (const it of presupuesto.items) {
     const piezasBundle = (it.bundleItems as BundlePiece[] | null) ?? []
     if (piezasBundle.length === 0) {
-      if (it.product) sueltas.push(comoPieza(it.product, it.quantity))
+      if (it.product) {
+        sueltas.push(comoPieza(it.product, it.quantity))
+        if (!sueltasTradVistas.has(it.product.id)) {
+          sueltasTradVistas.add(it.product.id)
+          sueltasTrad.push({
+            id: it.product.id,
+            bajajCode: it.product.bajajCode,
+            nameEs: it.product.nameEs,
+            nameEn: it.product.nameEn ?? null,
+            etiquetas: it.product.etiquetas ?? null,
+            compatibleModels: it.product.compatibleModels ?? null,
+          })
+        }
+      }
       continue
     }
     // Solo las piezas que resolvieron contra el catálogo: a las que no matchearon por SKU
-    // no hay producto al que cargarle la medida.
+    // no hay producto al que cargarle la medida ni la traducción.
     const piezas = piezasBundle
       .map(bp => {
         const resuelto = lookup(bp.bajajCode, bp.nameEs)
         return resuelto ? comoPieza(resuelto, bp.quantity * it.quantity) : null
       })
       .filter((p): p is PiezaMedible => p != null)
+    const cab = cabeceraDeLinea(it)
+    const tituloInterno = it.ensamble ? nombreEnsambleInterno(it.ensamble) : nombreInterno(cab)
     if (piezas.length > 0) {
       grupos.push({
         key: `item-${it.id}`,
-        titulo: cabeceraDeLinea(it).nameEs,
+        titulo: tituloInterno,
         subtitulo: null,
         piezas,
+      })
+    }
+
+    const vistosEnGrupo = new Set<number>()
+    const piezasTrad: PiezaTraducible[] = []
+    for (const bp of piezasBundle) {
+      const r = lookup(bp.bajajCode, bp.nameEs)
+      if (!r || vistosEnGrupo.has(r.id)) continue
+      vistosEnGrupo.add(r.id)
+      piezasTrad.push({
+        id: r.id,
+        bajajCode: r.bajajCode,
+        nameEs: r.nameEs,
+        nameEn: r.nameEn ?? null,
+        etiquetas: r.etiquetas ?? null,
+        compatibleModels: r.compatibleModels ?? null,
+        groupName: bp.groupName,
+      })
+    }
+    if (it.ensamble || piezasTrad.length > 0) {
+      gruposTraduccion.push({
+        key: `item-${it.id}`,
+        titulo: tituloInterno,
+        ensamble: it.ensamble
+          ? {
+              id: it.ensamble.id,
+              nameEs: it.ensamble.nameEs,
+              nameEn: it.ensamble.nameEn,
+              compatibleModels: it.ensamble.compatibleModels,
+            }
+          : null,
+        piezas: piezasTrad,
       })
     }
   }
   if (sueltas.length > 0) {
     grupos.push({ key: 'sueltas', titulo: 'Piezas sueltas', piezas: sueltas })
   }
+  if (sueltasTrad.length > 0) {
+    gruposTraduccion.push({ key: 'sueltas', titulo: 'Piezas sueltas', ensamble: null, piezas: sueltasTrad })
+  }
+
+  // Para el cliente (PDF y presupuesto de cliente), cada pieza del conjunto muestra la
+  // traducción VIGENTE del catálogo (en vez del snapshot en inglés guardado al armar el carrito).
+  const bundleParaCliente = (raw: BundlePiece[] | null): BundlePiece[] =>
+    (raw ?? []).map(bp => {
+      const r = lookup(bp.bajajCode, bp.nameEs)
+      return r ? { ...bp, nameEs: r.nameEs } : bp
+    })
 
 
   // Un presupuesto o pedido de cliente se muestra a "dólar BCV" (ver lib/cobro-bcv.ts): cada
@@ -362,7 +427,7 @@ export default async function DetallePedido({ params, ruta }: { params: Promise<
       quantity: item.quantity,
       unitPrice: aBcv(parseFloat(item.salePrice.toString())),
       subtotal: aBcv(parseFloat(item.salePrice.toString())) * item.quantity,
-      bundlePieces: (item.bundleItems as BundlePiece[] | null) ?? [],
+      bundlePieces: bundleParaCliente(item.bundleItems as BundlePiece[] | null),
       }
     }),
     total: totalMostrado,
@@ -807,7 +872,17 @@ export default async function DetallePedido({ params, ruta }: { params: Promise<
             {items.map(item => {
               const unitPrice = aBcv(parseFloat(item.salePrice.toString()))
               const subtotal = unitPrice * item.quantity
-              const bundlePieces = (item.bundleItems as BundlePiece[] | null) ?? []
+              const rawBundlePieces = (item.bundleItems as BundlePiece[] | null) ?? []
+              const bundlePieces = isPropio
+                ? rawBundlePieces.map(bp => {
+                    const r = lookup(bp.bajajCode, bp.nameEs)
+                    return r ? { ...bp, nameEs: nombreInterno(r) } : bp
+                  })
+                : bundleParaCliente(rawBundlePieces)
+              const nombrePrincipal = isPropio ? nombreInterno(item.cab) : item.cab.nameEs
+              const nombreSecundario = tieneTraduccionPieza(item.cab)
+                ? (isPropio ? item.cab.nameEs : item.cab.nameEn)
+                : null
               const modelo = modeloLabel(toModelIds(item.cab.compatibleModels))
               const et = etapaVisible(item.shippingStatus, isPropio)
               return (
@@ -817,7 +892,7 @@ export default async function DetallePedido({ params, ruta }: { params: Promise<
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={item.cab.imageUrl}
-                        alt={item.cab.nameEs}
+                        alt={nombrePrincipal}
                         loading="lazy"
                         className="size-12 object-contain rounded-lg border border-gray-100 bg-white"
                       />
@@ -826,7 +901,10 @@ export default async function DetallePedido({ params, ruta }: { params: Promise<
                     )}
                   </td>
                   <td className="px-3 py-3 align-top">
-                    <p className="text-sm font-medium text-gray-900">{item.cab.nameEs}</p>
+                    <p className="text-sm font-medium text-gray-900">{nombrePrincipal}</p>
+                    {nombreSecundario && (
+                      <p className="text-xs text-gray-500">{nombreSecundario}</p>
+                    )}
                     {(item.cab.bajajCode || modelo) && (
                       <p className="flex items-center gap-1.5 flex-wrap mt-0.5">
                         {item.cab.bajajCode && (
@@ -1113,6 +1191,18 @@ export default async function DetallePedido({ params, ruta }: { params: Promise<
         {grupos.length > 0 && !isVenta && (
           <div id="medidas" className="scroll-mt-4">
             <MedidasIA grupos={grupos} revalidate={`/presupuestos/${id}`} titulo="Cargar peso y medidas de este presupuesto" />
+          </div>
+        )}
+
+        {/* Traducción al español (venezolano / neutro) para el cliente y el PDF.
+            Solo actualiza nameEs en piezas y ensambles; internamente el sistema sigue en inglés. */}
+        {gruposTraduccion.length > 0 && (
+          <div id="traducciones" className="scroll-mt-4">
+            <TraduccionesIA
+              grupos={gruposTraduccion}
+              revalidate={`/presupuestos/${id},/ventas/${id}`}
+              titulo="Traducir a español para el cliente"
+            />
           </div>
         )}
 
