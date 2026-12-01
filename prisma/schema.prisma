@@ -921,6 +921,9 @@ enum MotoModel {
   // Entró con los accesorios (2026-10), no por el scrape: ningún ScrapedProduct la usa
   // todavía. Está acá solo porque lib/modelo.ts exige que su tabla y este enum coincidan.
   DOMINAR_400_BS6
+  // Pulsar 180 DTS-i UG3 (2006-2009 / Clásica / Pulsar II): no está en 99rpm, entra para
+  // carga manual y compatibilidad de repuestos.
+  PULSAR_180_UG3_2006_09
 }
 
 // ENSAMBLE: una página de producto de 99rpm = un bundle Magento (con subgrupos).

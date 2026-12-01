@@ -35,6 +35,7 @@ export const MOTO_MODELS = [
   { id: 'BOXER_BM150',                    label: 'Boxer BM150',                    family: 'Boxer', variant: 'BM150',      years: null      },
   { id: 'PULSAR_150_BS4',                 label: 'Pulsar 150 BS4',                 family: '150',   variant: 'BS4',        years: null      },
   { id: 'PULSAR_150_UG4',                 label: 'Pulsar 150 UG4',                 family: '150',   variant: 'UG4',        years: null      },
+  { id: 'PULSAR_180_UG3_2006_09',         label: 'Pulsar 180 UG3 2006 09',         family: '180',   variant: 'UG3',        years: '2006-09' },
   { id: 'PULSAR_180_BS3_2009_16_UG4',     label: 'Pulsar 180 BS3 2009 16 UG4',     family: '180',   variant: 'BS3 UG4',    years: '2009-16' },
   { id: 'PULSAR_180_BS4_2017_19',         label: 'Pulsar 180 BS4 2017 19',         family: '180',   variant: 'BS4',        years: '2017-19' },
   { id: 'PULSAR_200NS_BS3_2012_16',       label: 'Pulsar 200NS BS3 2012 16',       family: '200NS', variant: 'BS3',        years: '2012-16' },
