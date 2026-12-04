@@ -34,6 +34,7 @@ import { debeSaldo, mensajeEntregaConSaldo, motivoNoEntregable, saldoReal, seEnt
 import { costoDeLinea, motivoNoServible } from '@/lib/venta-stock'
 import { isReenvio, motivoReenvioFijo, reenvioDe, tarifaKgReferencia } from '@/lib/reenvio'
 import { esLineaAvanzada, motivoViaFija } from '@/lib/express'
+import { estadoValidez, MOTIVO_CIERRE_VENCIDO, validezDias } from '@/lib/validez'
 
 const dec = (v: { toString(): string } | null | undefined) => (v != null ? parseFloat(v.toString()) : null)
 const usd = (n: number) => `$${n.toFixed(2)}`
@@ -194,10 +195,40 @@ export async function renovarPresupuesto(id: number): Promise<ActionResult> {
     const cfg = toConfigMap(await db.config.findMany())
     const escalon = escalonBcvVigente(cfg)
     await db.$transaction(async tx => {
-      await tx.pedido.update({ where: { id }, data: { cotizadoAt: new Date(), escalonCotizadoPct: escalon } })
+      const actualizado = await tx.pedido.updateMany({
+        where: { id, tipo: 'cliente', status: 'presupuesto', perdidoAt: null },
+        data: { cotizadoAt: new Date(), escalonCotizadoPct: escalon },
+      })
+      if (actualizado.count === 0) throw new ErrorDeNegocio('Solo se renueva un presupuesto abierto. Recargá la página.')
       await registrarEvento(tx, id, 'renovado', `Presupuesto renovado · escalón BCV ${escalon}%`)
     })
   })
+  if (r.ok) revalidarPedido(id)
+  return r
+}
+
+/** Quita un presupuesto vencido de la lista activa y conserva su ficha en Cerrados. */
+export async function cerrarPresupuestoVencido(id: number): Promise<ActionResult> {
+  const r = await conErrorDeNegocio(() => db.$transaction(async tx => {
+    await bloquearPedido(tx, id)
+    const p = await tx.pedido.findUnique({
+      where: { id },
+      select: { tipo: true, status: true, perdidoAt: true, cotizadoAt: true, createdAt: true },
+    })
+    if (!p || p.tipo !== 'cliente' || p.status !== 'presupuesto' || p.perdidoAt) {
+      throw new ErrorDeNegocio('Solo se puede cerrar un presupuesto de cliente abierto.')
+    }
+    const cfg = toConfigMap(await tx.config.findMany())
+    const ahora = new Date()
+    if (!estadoValidez(p, validezDias(cfg), ahora).vencido) {
+      throw new ErrorDeNegocio('El presupuesto está vigente. Recargá la página.')
+    }
+    await tx.pedido.update({
+      where: { id },
+      data: { perdidoAt: ahora, perdidoMotivo: MOTIVO_CIERRE_VENCIDO },
+    })
+    await registrarEvento(tx, id, 'perdido', 'Presupuesto cerrado por vencimiento')
+  }, TX))
   if (r.ok) revalidarPedido(id)
   return r
 }

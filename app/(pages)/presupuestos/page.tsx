@@ -4,15 +4,17 @@ import AprobarPedidoForm from '@/components/AprobarPedidoForm'
 import ConfirmarEntregaForm from '@/components/ConfirmarEntregaForm'
 import RegistrarPagoClienteForm from '@/components/RegistrarPagoClienteForm'
 import RenovarPresupuestoButton from '@/components/RenovarPresupuestoButton'
+import FormConResultado from '@/components/FormConResultado'
+import PendingButton from '@/components/PendingButton'
 import { BOTON } from '@/components/clases-boton'
 import { aprobarPedido, registrarPagoPedido } from './actions'
-import { confirmarEntrega, renovarPresupuesto } from './flujos-actions'
+import { cerrarPresupuestoVencido, confirmarEntrega, renovarPresupuesto } from './flujos-actions'
 import { isDelivered, isPending, stageSummary } from '@/lib/shipping-status'
 import { pedidoLogistics } from '@/lib/pedido-logistics'
 import { escalonBcvVigente } from '@/lib/calc'
 import { num, toConfigMap } from '@/lib/config'
 import { resumenCobro } from '@/lib/cobro-bcv'
-import { embudo, escalonDelPresupuesto, estadoValidez, validezDias } from '@/lib/validez'
+import { embudo, escalonDelPresupuesto, estadoValidez, MOTIVO_CIERRE_VENCIDO, validezDias } from '@/lib/validez'
 import { cabeceraDeLinea } from '@/lib/linea-pedido'
 import { modeloLabel, toModelIds } from '@/lib/modelo'
 import { motivoNoEntregable } from '@/lib/saldo-entrega'
@@ -78,7 +80,7 @@ export default async function PresupuestosPage({
 
   const propios = todos.filter(p => p.tipo === 'propio')
   const cancelados = todos.filter(p => p.tipo !== 'propio' && p.status === 'cancelado')
-  const perdidos = todos.filter(p => p.status === 'presupuesto' && p.perdidoAt)
+  const presupuestosCerrados = todos.filter(p => p.status === 'presupuesto' && p.perdidoAt)
   const clientes = todos
     .filter(p => p.tipo !== 'propio' && p.status !== 'cancelado' && !p.perdidoAt)
     .map(p => ({ p, estado: estadoLista(p), validez: p.status === 'presupuesto' ? estadoValidez(p, diasValidez) : null }))
@@ -86,7 +88,7 @@ export default async function PresupuestosPage({
   // Conversión de los presupuestos de cliente de los últimos 90 días (lib/validez.ts, embudo).
   const conversion = embudo(todosSinFiltro.filter(p => p.tipo === 'cliente'), diasValidez, undefined, 90)
 
-  const conteoVista: Record<Vista, number> = { clientes: clientes.length, propio: propios.length, cerrados: cancelados.length + perdidos.length }
+  const conteoVista: Record<Vista, number> = { clientes: clientes.length, propio: propios.length, cerrados: cancelados.length + presupuestosCerrados.length }
   const conteoEstado = (e: Estado) => (e === 'todo' ? clientes.length : porEstado(e).length)
   // Los enlaces viejos (?ver=abiertos / ?ver=pedidos) caen en Clientes.
   const verPedido = sp.ver === 'abiertos' || sp.ver === 'pedidos' ? 'clientes' : sp.ver
@@ -212,7 +214,9 @@ export default async function PresupuestosPage({
           </p>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1 text-xs text-gray-500">
             {isCancelado ? <span className={`${chip} bg-red-100 text-red-700`}>Cancelado</span>
-              : perdido ? <span className={`${chip} bg-gray-200 text-gray-700`}>Perdido{p.perdidoMotivo ? `: ${p.perdidoMotivo}` : ''}</span>
+              : perdido ? <span className={`${chip} bg-gray-200 text-gray-700`}>
+                {p.perdidoMotivo === MOTIVO_CIERRE_VENCIDO ? 'Cerrado por vencimiento' : p.perdidoMotivo ? `Perdido: ${p.perdidoMotivo}` : 'Perdido'}
+              </span>
               : isPresu ? (
                 <>
                   <span className={`${chip} bg-yellow-100 text-yellow-800`}>Presupuesto · sin confirmar</span>
@@ -294,7 +298,16 @@ export default async function PresupuestosPage({
               </>
             )}
             {isPresu && (validez?.vencido
-              ? <RenovarPresupuestoButton action={renovarPresupuesto.bind(null, p.id)} etiqueta={<>Renovar<span className="sr-only"> presupuesto{quien}</span></>} claseBoton={BOTON.secundario} />
+              ? (
+                <>
+                  <RenovarPresupuestoButton action={renovarPresupuesto.bind(null, p.id)} etiqueta={<>Renovar<span className="sr-only"> presupuesto{quien}</span></>} claseBoton={BOTON.secundario} />
+                  <FormConResultado action={cerrarPresupuestoVencido.bind(null, p.id)}>
+                    <PendingButton pendingLabel="Cerrando…" className={BOTON.secundario}>
+                      Cerrar vencido<span className="sr-only"> presupuesto{quien}</span>
+                    </PendingButton>
+                  </FormConResultado>
+                </>
+              )
               : (
                 <AprobarPedidoForm
                   action={aprobarPedido.bind(null, p.id)}
@@ -442,17 +455,21 @@ export default async function PresupuestosPage({
 
   // ── Cerrados: lo que no siguió, para que cuente en la conversión ─────────────
   function vistaCerrados() {
-    if (cancelados.length + perdidos.length === 0) {
+    if (cancelados.length + presupuestosCerrados.length === 0) {
       return (
         <div className="bg-white rounded-xl border border-gray-200 p-8 text-center text-gray-500">
-          <p className="font-medium text-gray-700">{q ? `Nada cerrado coincide con "${q}".` : 'Nada cancelado ni perdido'}</p>
+          <p className="font-medium text-gray-700">{q ? `Nada cerrado coincide con "${q}".` : 'No hay presupuestos cerrados ni pedidos cancelados'}</p>
         </div>
       )
     }
     return (
       <div className="space-y-6">
         {cancelados.length > 0 && <Seccion titulo="Cancelados" cuenta={cancelados.length}>{cancelados.map(p => <Fila key={p.id} p={p} />)}</Seccion>}
-        {perdidos.length > 0 && <Seccion titulo="Perdidos" cuenta={perdidos.length}>{perdidos.map(p => <Fila key={p.id} p={p} />)}</Seccion>}
+        {presupuestosCerrados.length > 0 && (
+          <Seccion titulo="Presupuestos cerrados" cuenta={presupuestosCerrados.length}>
+            {presupuestosCerrados.map(p => <Fila key={p.id} p={p} />)}
+          </Seccion>
+        )}
       </div>
     )
   }

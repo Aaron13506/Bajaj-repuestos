@@ -17,7 +17,7 @@ import ConfirmarEntregaForm, { type LineaEntrega } from '@/components/ConfirmarE
 import { motivoNoServible } from '@/lib/venta-stock'
 import { deletePresupuesto, aprobarPedido, registrarPagoPedido } from '../actions'
 import {
-  cambiarReenvioPedido, cambiarViaPedido, cancelarPedido, confirmarEntrega, devolverAlCliente, devolverAlDeposito, marcarPerdido, servirDesdeStock, reabrirPresupuesto, renovarPresupuesto, reportarIncidencia,
+  cambiarReenvioPedido, cambiarViaPedido, cancelarPedido, cerrarPresupuestoVencido, confirmarEntrega, devolverAlCliente, devolverAlDeposito, marcarPerdido, servirDesdeStock, reabrirPresupuesto, renovarPresupuesto, reportarIncidencia,
   resolverIncidencia,
 } from '../flujos-actions'
 import FormConResultado from '@/components/FormConResultado'
@@ -44,7 +44,7 @@ import { num, toConfigMap } from '@/lib/config'
 import { motivoNoEliminable } from '@/lib/pedido-eliminable'
 import { cabeceraDeLinea } from '@/lib/linea-pedido'
 import { cargarMargenes } from '@/lib/resultados'
-import { estadoValidez, escalonDelPresupuesto, validezDias } from '@/lib/validez'
+import { estadoValidez, escalonDelPresupuesto, MOTIVO_CIERRE_VENCIDO, validezDias } from '@/lib/validez'
 import { devolucionSugerida, motivoNoCancelable, resumenCancelacion } from '@/lib/pedido-cancelacion'
 import { estadoLinea } from '@/lib/pedido-edicion'
 import { etiquetaPieza, tiposPara, tiposParaPropio, TIPO_LABELS } from '@/lib/incidencias'
@@ -515,7 +515,14 @@ export default async function DetallePedido({ params, ruta }: { params: Promise<
     </FormConResultado>
   ) : !isPropio && isPresupuesto ? (
     // Un presupuesto vencido no se confirma: sus precios y su escalón BCV ya no valen.
-    vencido ? <RenovarPresupuestoButton action={renovarPresupuesto.bind(null, id)} etiqueta="Renovar" claseBoton={BOTON.primario} /> : (
+    vencido ? (
+      <>
+        <RenovarPresupuestoButton action={renovarPresupuesto.bind(null, id)} etiqueta="Renovar" claseBoton={BOTON.primario} />
+        <FormConResultado action={cerrarPresupuestoVencido.bind(null, id)}>
+          <PendingButton pendingLabel="Cerrando…" className={BOTON.secundario}>Cerrar vencido</PendingButton>
+        </FormConResultado>
+      </>
+    ) : (
       <AprobarPedidoForm
         action={aprobarPedido.bind(null, id)}
         methods={METODOS_PAGO_INGRESO}
@@ -580,7 +587,9 @@ export default async function DetallePedido({ params, ruta }: { params: Promise<
             )}
             {isVenta ? <span className={`${chip} bg-green-100 text-green-700`}>Venta del depósito</span>
               : isCancelado ? <span className={`${chip} bg-red-100 text-red-700`}>Cancelado</span>
-              : perdido ? <span className={`${chip} bg-gray-200 text-gray-700`}>Presupuesto perdido</span>
+              : perdido ? <span className={`${chip} bg-gray-200 text-gray-700`}>
+                {presupuesto.perdidoMotivo === MOTIVO_CIERRE_VENCIDO ? 'Cerrado por vencimiento' : 'Presupuesto perdido'}
+              </span>
               : vencido ? <span className={`${chip} bg-red-100 text-red-700`}>Presupuesto vencido</span>
               : isPresupuesto ? <span className={`${chip} bg-yellow-100 text-yellow-800`}>Presupuesto · sin confirmar</span>
               : etapa && <span className={`${chip} ${etapa.badge}`}><span aria-hidden="true">{etapa.icon}</span> {etapa.short}{compra?.mixed && !entregadoTodo ? ' +' : ''}</span>}
@@ -715,7 +724,11 @@ export default async function DetallePedido({ params, ruta }: { params: Promise<
       )}
       {perdido && (
         <div className="bg-gray-50 border border-gray-200 rounded-xl px-5 py-3 mb-4 text-sm text-gray-700">
-          <p className="font-semibold">Presupuesto perdido el {fmtDate(presupuesto.perdidoAt!)}{presupuesto.perdidoMotivo ? `: ${presupuesto.perdidoMotivo}` : '.'}</p>
+          <p className="font-semibold">
+            {presupuesto.perdidoMotivo === MOTIVO_CIERRE_VENCIDO
+              ? `Presupuesto cerrado por vencimiento el ${fmtDate(presupuesto.perdidoAt!)}.`
+              : `Presupuesto perdido el ${fmtDate(presupuesto.perdidoAt!)}${presupuesto.perdidoMotivo ? `: ${presupuesto.perdidoMotivo}` : '.'}`}
+          </p>
           <p className="text-xs mt-0.5">No se puede confirmar. Si el cliente vuelve, reabrilo.</p>
         </div>
       )}

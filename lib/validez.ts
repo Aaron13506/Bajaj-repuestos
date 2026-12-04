@@ -14,6 +14,7 @@
 // presenta con el escalón de hoy, que es como siempre se hizo.
 
 export const VALIDEZ_DIAS_DEFAULT = 7
+export const MOTIVO_CIERRE_VENCIDO = 'Vencido'
 
 const HORAS_VE = 4 // Venezuela: UTC−4 todo el año, sin horario de verano.
 
@@ -91,11 +92,12 @@ export type CierrePresupuesto = 'confirmado' | 'perdido' | 'vencido' | 'abierto'
 export interface PresupuestoCierre extends PresupuestoFechas {
   status: string
   perdidoAt: Date | null
+  perdidoMotivo?: string | null
 }
 
 export function cierreDe(p: PresupuestoCierre, dias: number, ahora: Date = new Date()): CierrePresupuesto {
   if (p.status !== 'presupuesto') return 'confirmado'
-  if (p.perdidoAt) return 'perdido'
+  if (p.perdidoAt) return p.perdidoMotivo === MOTIVO_CIERRE_VENCIDO ? 'vencido' : 'perdido'
   return estadoValidez(p, dias, ahora).vencido ? 'vencido' : 'abierto'
 }
 
