@@ -67,23 +67,33 @@ function FormReportar({
 }: { itemId: number; tipos: TipoIncidencia[]; cantidadLinea: number; piezas: PiezaVista[]; abiertas: IncidenciaVista[]; reportar: Props['reportar']; cerrar: () => void }) {
   const [tipo, setTipo] = useState<TipoIncidencia>(tipos[0])
   const [pieza, setPieza] = useState('')
-  // "No disponible" y "no la mandó" se anotan sobre UNA pieza: el resto (dañada, incompleta…) es de unidades de la línea.
   const porPieza = admitePieza(tipo) && piezas.length > 0
+  const noVino = tipo === 'sin_enviar'
+  const faltante = tipo === 'faltante'
+  const piezasPorEtiqueta = new Map<string, number>()
+  for (const p of piezas) {
+    piezasPorEtiqueta.set(p.etiqueta, (piezasPorEtiqueta.get(p.etiqueta) ?? 0) + p.quantity)
+  }
+  const cantidadMaxima = (faltante ? piezasPorEtiqueta.get(pieza) ?? 1 : 1) * cantidadLinea
+  const muestraCantidad = !noVino && (faltante || !porPieza || !pieza)
   const { enviar, isPending, error } = useEnviarAccion(fd => reportar(itemId, fd), cerrar)
   // "No la mandó" se anota SKU por SKU, con unidades (CamposNoVino), descontando lo ya anotado.
-  const noVino = tipo === 'sin_enviar'
   const ya = sinEnviarDe(abiertas.map(i => ({ ...i, estado: 'abierta' })))
   const setsYa = Math.min(cantidadLinea, ya.lineaEntera)
   return (
     <form onSubmit={enviar} className="mt-1.5 p-2.5 bg-amber-50 border border-amber-200 rounded-lg space-y-2">
-      <div className={(porPieza && pieza) || noVino ? '' : 'grid grid-cols-[1fr_5rem] gap-2'}>
-        <select name="tipo" value={tipo} onChange={e => setTipo(e.target.value as TipoIncidencia)} className={cls}>
+      <div className={muestraCantidad ? 'grid grid-cols-[1fr_5rem] gap-2' : ''}>
+        <select name="tipo" value={tipo} onChange={e => {
+          setTipo(e.target.value as TipoIncidencia)
+          setPieza('')
+        }} className={cls}>
           {tipos.map(t => <option key={t} value={t}>{TIPO_LABELS[t]}</option>)}
         </select>
-        {!(porPieza && pieza) && !noVino && (
+        {muestraCantidad && (
           <input
-            type="number" name="cantidad" min={1} max={cantidadLinea} defaultValue={cantidadLinea} required
-            title="Cuántas unidades" className={`${cls} text-center`}
+            key={`${tipo}:${pieza}`}
+            type="number" name="cantidad" min={1} max={cantidadMaxima} defaultValue={faltante ? 1 : cantidadLinea} required
+            aria-label="Cuántas unidades" className={`${cls} text-center`}
           />
         )}
       </div>
@@ -97,9 +107,10 @@ function FormReportar({
       {porPieza && !noVino && (
         <div>
           <label className="block text-[11px] font-medium text-amber-900 mb-0.5">¿Cuál pieza del conjunto?</label>
-          <select name="pieza" value={pieza} onChange={e => setPieza(e.target.value)} className={cls}>
-            <option value="">Todo el conjunto</option>
-            {piezas.map(p => <option key={p.etiqueta} value={p.etiqueta}>{p.quantity}× {p.etiqueta}</option>)}
+          <select name="pieza" value={pieza} onChange={e => setPieza(e.target.value)} required={faltante} className={cls}>
+            {faltante && <option value="" disabled>Elegí qué faltó</option>}
+            <option value={faltante ? '__conjunto__' : ''}>Todo el conjunto</option>
+            {[...piezasPorEtiqueta].map(([etiqueta, quantity]) => <option key={etiqueta} value={etiqueta}>{quantity}× {etiqueta}</option>)}
           </select>
           {pieza && tipo === 'no_disponible' && <p className="text-[10px] text-amber-700 mt-0.5">Las demás piezas siguen su curso: al editar el pedido quitás solo esta.</p>}
         </div>
@@ -120,9 +131,9 @@ function FormReportar({
 function FormResolver({
   inc, linea, pedido, tasaSugerida, propio = false, metodosProveedor = [], resolver, cerrar,
 }: { inc: IncidenciaVista } & Pick<Props, 'linea' | 'pedido' | 'tasaSugerida' | 'propio' | 'metodosProveedor' | 'resolver'> & { cerrar: () => void }) {
-  // Reponer va por sets: a una pieza sola de un conjunto no se le ofrece (reembolsarla sí, si no vino).
   const opciones = resolucionesPara(inc.tipo, inc.origen, propio)
-    .filter(r => !inc.pieza || r !== 'reposicion')
+    .filter(r => !inc.pieza || (r !== 'reposicion' && r !== 'reembolso') ||
+      (r === 'reposicion' && inc.tipo === 'faltante') || (r === 'reembolso' && inc.tipo === 'sin_enviar'))
   const [resolucion, setResolucion] = useState<Resolucion>(opciones[0])
   // Lo que devolvió el proveedor (solo "no la mandó"): baja la pérdida propuesta.
   const [devuelto, setDevuelto] = useState('')
@@ -147,7 +158,7 @@ function FormResolver({
 
       {resolucion === 'reposicion' && (
         <p className="text-[11px] text-gray-600">
-          Se crea un pedido nuevo a <strong>$0</strong> con {inc.cantidad} unidad(es) para volver a mandarlas. Lo que cuesta
+          Se crea un pedido nuevo a <strong>$0</strong> con {inc.cantidad}× {inc.pieza ?? 'la línea completa'}. Lo que cuesta
           comprarlas otra vez queda como margen negativo de ese pedido.
         </p>
       )}
@@ -233,7 +244,7 @@ export default function IncidenciasLinea({ itemId, tipos, piezas = [], editarHre
             title={i.nota ?? TIPO_AYUDA[i.tipo]}
             className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 hover:bg-amber-200"
           >
-            ⚠ {TIPO_LABELS[i.tipo]}{i.pieza ? ` · ${i.tipo === 'sin_enviar' ? `${i.cantidad}× ` : ''}${i.pieza}` : ` · ${i.cantidad}×`} {i.origen === 'cliente' ? '(reclamo)' : ''} — resolver
+            ⚠ {TIPO_LABELS[i.tipo]}{i.pieza ? ` · ${i.tipo === 'sin_enviar' || i.tipo === 'faltante' ? `${i.cantidad}× ` : ''}${i.pieza}` : ` · ${i.cantidad}×`} {i.origen === 'cliente' ? '(reclamo)' : ''} — resolver
           </button>
         ))}
         {cerradas.map(i => (
@@ -242,7 +253,7 @@ export default function IncidenciasLinea({ itemId, tipos, piezas = [], editarHre
             title={[i.nota, i.perdidaUsd != null ? `Pérdida $${i.perdidaUsd.toFixed(2)}` : null].filter(Boolean).join(' · ') || undefined}
             className="text-[10px] px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-500"
           >
-            ✓ {TIPO_LABELS[i.tipo]}{i.pieza ? ` · ${i.tipo === 'sin_enviar' ? `${i.cantidad}× ` : ''}${i.pieza}` : ` · ${i.cantidad}×`} → {i.resolucion ? RESOLUCION_LABELS[i.resolucion] : ''} ({fecha(i.creadaAt)})
+            ✓ {TIPO_LABELS[i.tipo]}{i.pieza ? ` · ${i.tipo === 'sin_enviar' || i.tipo === 'faltante' ? `${i.cantidad}× ` : ''}${i.pieza}` : ` · ${i.cantidad}×`} → {i.resolucion ? RESOLUCION_LABELS[i.resolucion] : ''} ({fecha(i.creadaAt)})
             {i.reposicionId != null && (
               <> · <Link href={`/presupuestos/${i.reposicionId}`} className="text-blue-600 hover:underline">pedido #{i.reposicionId}</Link></>
             )}

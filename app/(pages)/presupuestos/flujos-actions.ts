@@ -438,12 +438,13 @@ export async function reportarIncidencia(itemId: number, formData: FormData): Pr
   const tipo: TipoIncidencia = tipoRaw
   // "No la mandó" va SKU por SKU (campos cant::…, ver CamposNoVino): lo anota reportarNoVino.
   if (tipo === 'sin_enviar' && [...formData.keys()].some(k => k.startsWith('cant::'))) return reportarNoVino(itemId, formData)
-  // En un conjunto casi nunca falta todo: falta UN SKU. Con `pieza` la cantidad sale de la pieza,
-  // no se escribe (por eso puede venir vacía).
-  const pieza = (formData.get('pieza') as string)?.trim() || null
-  if (pieza && !admitePieza(tipo)) return fallo('Solo se anota una pieza concreta cuando no está disponible o el proveedor no la mandó.')
-  const cantidadEscrita = parseInt(String(formData.get('cantidad') ?? ''), 10)
-  if (!pieza && (!Number.isInteger(cantidadEscrita) || cantidadEscrita < 1)) return fallo('La cantidad tiene que ser un entero ≥ 1.')
+  const piezaRaw = String(formData.get('pieza') ?? '').trim()
+  const pieza = piezaRaw && !(tipo === 'faltante' && piezaRaw === '__conjunto__') ? piezaRaw : null
+  if (pieza && !admitePieza(tipo)) return fallo('Este tipo de problema se anota sobre la línea entera.')
+  const cantidadEscrita = Number(formData.get('cantidad') ?? NaN)
+  if ((!pieza || tipo === 'faltante') && (!Number.isSafeInteger(cantidadEscrita) || cantidadEscrita < 1)) {
+    return fallo('La cantidad tiene que ser un entero ≥ 1.')
+  }
   const nota = (formData.get('nota') as string)?.trim() || null
   // "No la mandó" va por SKU y admite unidades sueltas de un SKU: lo anota reportarNoVino.
   if (tipo === 'sin_enviar') {
@@ -490,12 +491,16 @@ export async function reportarIncidencia(itemId: number, formData: FormData): Pr
       let descripcion = nombreDeLinea(it)
       if (pieza) {
         const piezas = Array.isArray(it.bundleItems) ? (it.bundleItems as unknown as BundlePiece[]) : []
-        const p = piezas.find(x => etiquetaPieza(x) === pieza)
-        if (!p) throw new ErrorDeNegocio(`«${pieza}» no está en este conjunto (quizá ya se quitó). Recargá la página.`)
+        const coincidencias = piezas.filter(p => etiquetaPieza(p) === pieza)
+        if (coincidencias.length === 0) throw new ErrorDeNegocio(`«${pieza}» no está en este conjunto (quizá ya se quitó). Recargá la página.`)
         const repetida = await tx.incidencia.count({ where: { itemId, estado: 'abierta', tipo, pieza } })
         if (repetida > 0) throw new ErrorDeNegocio(`«${pieza}» ya está marcada como «${TIPO_LABELS[tipo]}».`)
-        // Unidades de esa pieza que lleva la línea: por set × cantidad de sets.
-        cantidad = p.quantity * it.quantity
+        if (tipo === 'faltante') {
+          const maximo = coincidencias.reduce((total, p) => total + p.quantity, 0) * it.quantity
+          if (cantidad > maximo) throw new ErrorDeNegocio(`La línea lleva ${maximo} unidad(es) de «${pieza}».`)
+        } else {
+          cantidad = coincidencias[0].quantity * it.quantity
+        }
         descripcion = `${descripcion} — ${pieza}`
       } else if (cantidad > it.quantity) {
         throw new ErrorDeNegocio(`La línea tiene ${it.quantity} unidad(es): no se puede anotar ${cantidad}.`)
@@ -720,7 +725,19 @@ export async function resolverIncidencia(incidenciaId: number, formData: FormDat
       ]
 
       if (resolucion === 'reposicion') {
-        reposicionId = await crearReposicion(tx, inc.pedido, inc.item!, inc.cantidad)
+        const it = inc.item!
+        if (inc.pieza) {
+          const piezas = Array.isArray(it.bundleItems) ? (it.bundleItems as unknown as BundlePiece[]) : []
+          const coincidencias = piezas.filter(p => etiquetaPieza(p) === inc.pieza)
+          const maximo = coincidencias.reduce((total, p) => total + p.quantity, 0) * it.quantity
+          if (inc.cantidad < 1 || inc.cantidad > maximo) {
+            throw new ErrorDeNegocio('La cantidad faltante ya no coincide con las piezas del conjunto. Revisá la incidencia.')
+          }
+          const pieza = { ...coincidencias[0], quantity: inc.cantidad }
+          reposicionId = await crearReposicion(tx, inc.pedido, { ...it, bundleItems: [pieza] }, 1)
+        } else {
+          reposicionId = await crearReposicion(tx, inc.pedido, it, inc.cantidad)
+        }
         await tx.incidencia.update({ where: { id: inc.id }, data: { ...cierre, reposicionId } })
         detalle.push(`Pedido de reposición #${reposicionId}`)
       } else if (resolucion === 'reembolso' && inc.pieza) {

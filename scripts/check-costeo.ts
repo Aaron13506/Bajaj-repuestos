@@ -1101,7 +1101,7 @@ console.log('\nINCIDENCIAS Y RECLAMOS')
   check('ya en Venezuela ya no se anota "no la mandó"', si(!tiposPara(enCamino).includes('sin_enviar')), 1)
   check('"no la mandó" no frena la compra', si(bloqueaCompra([{ tipo: 'sin_enviar', estado: 'abierta' }])), 0)
   check('"no la mandó" frena la entrega', si(bloqueaEntrega([{ tipo: 'sin_enviar', estado: 'abierta' }])), 1)
-  check('"no la mandó" se anota por pieza de un conjunto', si(admitePieza('sin_enviar') && !admitePieza('faltante')), 1)
+  check('"no la mandó" y "llegó incompleta" se anotan por pieza de un conjunto', si(admitePieza('sin_enviar') && admitePieza('faltante')), 1)
   check('"no la mandó" se cierra como llegó, reposición o reembolso', si(resolucionesPara('sin_enviar', 'operacion').join() === 'llego,reposicion,reembolso'), 1)
   const se = sinEnviarDe([
     { tipo: 'sin_enviar', estado: 'abierta', cantidad: 2, pieza: null },
@@ -1126,7 +1126,9 @@ console.log('\nINCIDENCIAS Y RECLAMOS')
   check('propio: el reembolso del proveedor vale', si(motivoResolucionInvalida({ ...base, propio: true, devueltoProveedorUsd: 10 }) === null), 1)
   check('propio: no se repone', si(motivoResolucionInvalida({ ...base, resolucion: 'reposicion', propio: true, devueltoProveedorUsd: null }) != null), 1)
   check('una pieza sola de un conjunto se reembolsa si no vino', si(motivoResolucionInvalida({ ...base, cantidad: 6, devueltoProveedorUsd: 5, pieza: 'Bujía (B1)' }) === null), 1)
-  check('una pieza sola de un conjunto no se repone', si(motivoResolucionInvalida({ ...base, resolucion: 'reposicion', devueltoProveedorUsd: null, pieza: 'Bujía (B1)' }) != null), 1)
+  check('una pieza sola que el proveedor todavía no mandó no se repone', si(motivoResolucionInvalida({ ...base, resolucion: 'reposicion', devueltoProveedorUsd: null, pieza: 'Bujía (B1)' }) != null), 1)
+  check('un faltante de conjunto permite reponer solo el SKU y cuenta unidades de ese SKU', si(motivoResolucionInvalida({ ...base, tipo: 'faltante', resolucion: 'reposicion', cantidad: 6, pieza: 'Bujía (B1)' }) === null), 1)
+  check('un faltante dentro de un conjunto no admite reembolso por SKU', si(motivoResolucionInvalida({ ...base, tipo: 'faltante', pieza: 'Bujía (B1)' }) != null), 1)
 
   // "No vino" SKU por SKU: un conjunto de 2 sets con 2 cables por set y 1 palanca por set.
   const cable = { nameEs: 'Cable', bajajCode: 'C1', quantity: 2, groupName: 'G' }

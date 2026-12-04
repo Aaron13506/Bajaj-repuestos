@@ -90,7 +90,7 @@ export function tiposParaPropio(linea: { shippingStatus: string; costRealUsd: nu
 
 /** Los tipos que se pueden anotar sobre UNA pieza de un conjunto (el resto es de unidades de la línea). */
 export function admitePieza(tipo: TipoIncidencia): boolean {
-  return tipo === 'no_disponible' || tipo === 'sin_enviar'
+  return tipo === 'no_disponible' || tipo === 'sin_enviar' || tipo === 'faltante'
 }
 
 export function origenPara(linea: { shippingStatus: string; costRealUsd: number | null }): OrigenIncidencia {
@@ -348,10 +348,11 @@ export function motivoResolucionInvalida(i: {
   }
   if (i.resolucion === 'reposicion' || i.resolucion === 'reembolso') {
     if (!i.linea) return 'La línea ya no está en el pedido: no hay de dónde reponer o reembolsar.'
-    // Una pieza sola de un conjunto no se repone (se repone por sets); se reembolsa solo si el
-    // proveedor no la mandó (planReembolsoPieza).
-    if (i.pieza && (i.resolucion === 'reposicion' || i.tipo !== 'sin_enviar')) {
-      return 'Una pieza sola de un conjunto no se repone: cerrala y anotá el problema sobre el conjunto entero.'
+    if (i.pieza && i.resolucion === 'reposicion' && i.tipo !== 'faltante') {
+      return 'La reposición por pieza se ofrece para incidencias de conjuntos incompletos.'
+    }
+    if (i.pieza && i.resolucion === 'reembolso' && i.tipo !== 'sin_enviar') {
+      return 'El reembolso por pieza se ofrece cuando el proveedor no la mandó.'
     }
     // Una incidencia de pieza cuenta unidades de esa pieza, no sets: la valida planReembolsoPieza.
     if (!i.pieza && i.cantidad > i.linea.quantity) {
