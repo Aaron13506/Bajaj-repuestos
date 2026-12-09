@@ -30,8 +30,10 @@ import {
 } from '@/lib/incidencias'
 import { nombreEnsamble } from '@/lib/linea-pedido'
 import type { BundlePiece } from '@/lib/bundle'
+import { resolverDePiezas } from '@/lib/inventario'
+import { listarFaltantes, piezasDeLinea } from '@/lib/stock-piezas'
 import { debeSaldo, mensajeEntregaConSaldo, motivoNoEntregable, saldoReal, seEntregaDesdeElPedido } from '@/lib/saldo-entrega'
-import { costoDeLinea, motivoNoServible } from '@/lib/venta-stock'
+import { costoDePiezas, motivoNoServible, type PiezaParaServir } from '@/lib/venta-stock'
 import { isReenvio, motivoReenvioFijo, reenvioDe, tarifaKgReferencia } from '@/lib/reenvio'
 import { esLineaAvanzada, motivoViaFija } from '@/lib/express'
 import { estadoValidez, MOTIVO_CIERRE_VENCIDO, validezDias } from '@/lib/validez'
@@ -285,27 +287,69 @@ export async function servirDesdeStock(itemId: number): Promise<ActionResult> {
     const l = await tx.pedidoItem.findUniqueOrThrow({
       where: { id: itemId },
       select: {
-        productId: true, ensambleId: true, quantity: true, envioId: true, shippingStatus: true, costRealUsd: true, desdeStock: true,
+        productId: true, ensambleId: true, bundleItems: true, quantity: true, envioId: true,
+        shippingStatus: true, costRealUsd: true, desdeStock: true,
         pedido: { select: { tipo: true, status: true } },
-        product: { select: { stock: true, landedCostUsd: true, nameEs: true } },
+        product: { select: { nameEs: true } },
+        ensamble: { select: { nameEs: true, nameEn: true } },
         incidencias: { select: { tipo: true, estado: true } },
       },
     })
-    const costos = l.productId != null ? await costosEnDepositoDb([l.productId], tx) : null
-    const costoUnit = l.productId != null ? (costos?.get(l.productId)?.costoUnitUsd ?? null) : null
+    const bundleItems = (l.bundleItems as BundlePiece[] | null) ?? null
+    const lineaStock = { productId: l.productId, quantity: l.quantity, bundleItems }
+    const resolver = bundleItems && bundleItems.length > 0 ? await resolverDePiezas([lineaStock], tx) : () => null
+    const { piezas, faltan } = piezasDeLinea(lineaStock, resolver)
+
+    const ids = piezas.map(p => p.productId)
+    const [prods, costos] = ids.length > 0
+      ? await Promise.all([
+          tx.product.findMany({ where: { id: { in: ids } }, select: { id: true, stock: true, bajajCode: true, nameEs: true } }),
+          costosEnDepositoDb(ids, tx),
+        ])
+      : [[], new Map()]
+    const prodPorId = new Map(prods.map(p => [p.id, p]))
+
+    const detalles: (PiezaParaServir & { productId: number })[] = []
+    const faltanIds: string[] = faltan.map(f => f.bajajCode ?? f.nameEs)
+    for (const pz of piezas) {
+      const prod = prodPorId.get(pz.productId)
+      if (!prod) { faltanIds.push(`#${pz.productId}`); continue }
+      detalles.push({
+        productId: pz.productId,
+        etiqueta: prod.bajajCode ?? prod.nameEs,
+        unidades: pz.unidades,
+        stock: prod.stock,
+        costoUnitUsd: costos.get(pz.productId)?.costoUnitUsd ?? null,
+      })
+    }
+
     const no = motivoNoServible(
       { ...l, costRealUsd: dec(l.costRealUsd) },
       l.pedido,
-      l.product ? { stock: l.product.stock, costoUnitUsd: costoUnit } : null,
+      detalles,
+      faltanIds,
     )
     if (no) throw new ErrorDeNegocio(no)
     if (bloqueaCompra(l.incidencias)) throw new ErrorDeNegocio('La línea tiene un "no disponible" abierto: resolvelo primero.')
 
-    const costo = costoDeLinea(costoUnit!, l.quantity)
+    const costo = costoDePiezas(detalles.map(d => ({ costoUnitUsd: d.costoUnitUsd!, unidades: d.unidades })))
     try {
-      await moverStock(tx, [{ productId: l.productId!, cantidad: -l.quantity, motivo: 'servido_pedido', costoUnitUsd: costoUnit, pedidoId, pedidoItemId: itemId }])
+      await moverStock(
+        tx,
+        detalles.map(d => ({
+          productId: d.productId,
+          cantidad: -d.unidades,
+          motivo: 'servido_pedido',
+          costoUnitUsd: d.costoUnitUsd,
+          pedidoId,
+          pedidoItemId: itemId,
+        })),
+      )
     } catch (e) {
-      if (e instanceof StockInsuficiente) throw new ErrorDeNegocio('Ya no alcanza el stock del depósito (otra venta se lo llevó). Recargá la página.')
+      if (e instanceof StockInsuficiente) {
+        const suf = e.piezas.length > 0 ? ` (${e.piezas.join(', ')})` : ''
+        throw new ErrorDeNegocio(`Ya no alcanza el stock del depósito${suf}. Recargá la página.`)
+      }
       throw e
     }
     const hecho = await tx.pedidoItem.updateMany({
@@ -316,8 +360,9 @@ export async function servirDesdeStock(itemId: number): Promise<ActionResult> {
       },
     })
     if (hecho.count === 0) throw new ErrorDeNegocio('La línea cambió mientras tanto. Recargá la página.')
+    const nombreLinea = l.product?.nameEs ?? (l.ensamble ? nombreEnsamble(l.ensamble) : 'línea')
     await tx.pedidoItemEtapa.create({ data: { itemId, desde: 'pendiente', hacia: 'en_venezuela' } })
-    await registrarEvento(tx, pedidoId, 'desde_stock', `${l.quantity} × ${l.product!.nameEs} servida con lo del depósito (costo ${usd(costo)})`)
+    await registrarEvento(tx, pedidoId, 'desde_stock', `${l.quantity} × ${nombreLinea} servida con lo del depósito (costo ${usd(costo)})`)
   }, TX))
   if (r.ok) revalidarPedido(pedidoId)
   return r
@@ -333,7 +378,11 @@ export async function devolverAlDeposito(itemId: number): Promise<ActionResult> 
     await bloquearPedido(tx, pedidoId)
     const l = await tx.pedidoItem.findUniqueOrThrow({
       where: { id: itemId },
-      select: { productId: true, quantity: true, desdeStock: true, shippingStatus: true, product: { select: { nameEs: true } } },
+      select: {
+        productId: true, ensambleId: true, bundleItems: true, quantity: true, desdeStock: true, shippingStatus: true,
+        product: { select: { nameEs: true } },
+        ensamble: { select: { nameEs: true, nameEn: true } },
+      },
     })
     if (!l.desdeStock) throw new ErrorDeNegocio('Esta línea no se sirvió con lo del depósito.')
     if (l.shippingStatus === 'entregado') throw new ErrorDeNegocio('Ya se le entregó al cliente: si la devolvió, anotá un reclamo.')
@@ -342,11 +391,42 @@ export async function devolverAlDeposito(itemId: number): Promise<ActionResult> 
       data: { desdeStock: false, costRealUsd: null, shippingStatus: 'pendiente', shippingStatusAt: new Date(), compradoAt: null },
     })
     if (hecho.count === 0) throw new ErrorDeNegocio('La línea cambió mientras tanto. Recargá la página.')
-    if (l.productId != null) {
-      await moverStock(tx, [{ productId: l.productId, cantidad: l.quantity, motivo: 'devuelto_deposito', pedidoId, pedidoItemId: itemId }])
+
+    // Devolvemos exactamente lo que salió al servir esta línea (por kardex, así no depende de
+    // cambios posteriores en el catálogo; si es una fila vieja sin kardex, caemos a piezasDeLinea).
+    const movsNetos = await tx.movimientoStock.groupBy({
+      by: ['productId'],
+      where: { pedidoItemId: itemId, motivo: { in: ['servido_pedido', 'devuelto_deposito'] } },
+      _sum: { cantidad: true },
+    })
+    let piezasADevolver = movsNetos
+      .filter(m => (m._sum.cantidad ?? 0) < 0)
+      .map(m => ({ productId: m.productId, unidades: -(m._sum.cantidad ?? 0) }))
+
+    if (piezasADevolver.length === 0) {
+      const bundleItems = (l.bundleItems as BundlePiece[] | null) ?? null
+      const lineaStock = { productId: l.productId, quantity: l.quantity, bundleItems }
+      const resolver = bundleItems && bundleItems.length > 0 ? await resolverDePiezas([lineaStock], tx) : () => null
+      const { piezas, faltan } = piezasDeLinea(lineaStock, resolver)
+      if (faltan.length > 0) throw new ErrorDeNegocio(`No se pudieron devolver al depósito: ${listarFaltantes(faltan)}.`)
+      piezasADevolver = piezas
     }
+
+    if (piezasADevolver.length > 0) {
+      await moverStock(
+        tx,
+        piezasADevolver.map(p => ({
+          productId: p.productId,
+          cantidad: p.unidades,
+          motivo: 'devuelto_deposito',
+          pedidoId,
+          pedidoItemId: itemId,
+        })),
+      )
+    }
+    const nombreLinea = l.product?.nameEs ?? (l.ensamble ? nombreEnsamble(l.ensamble) : 'pieza')
     await tx.pedidoItemEtapa.create({ data: { itemId, desde: l.shippingStatus, hacia: 'pendiente' } })
-    await registrarEvento(tx, pedidoId, 'desde_stock', `${l.quantity} × ${l.product?.nameEs ?? 'pieza'} devuelta al depósito`)
+    await registrarEvento(tx, pedidoId, 'desde_stock', `${l.quantity} × ${nombreLinea} devuelta al depósito`)
   }, TX))
   if (r.ok) revalidarPedido(pedidoId)
   return r

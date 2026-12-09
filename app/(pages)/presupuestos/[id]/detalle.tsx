@@ -14,7 +14,10 @@ import RenovarPresupuestoButton from '@/components/RenovarPresupuestoButton'
 import IncidenciasLinea, { type IncidenciaVista } from '@/components/IncidenciasLinea'
 import LineaDeposito from '@/components/LineaDeposito'
 import ConfirmarEntregaForm, { type LineaEntrega } from '@/components/ConfirmarEntregaForm'
-import { motivoNoServible } from '@/lib/venta-stock'
+import { juegosEnDeposito, motivoNoServible, type PiezaParaServir } from '@/lib/venta-stock'
+import { resolverDePiezas } from '@/lib/inventario'
+import { piezasDeLinea } from '@/lib/stock-piezas'
+import { costosEnDepositoDb } from '@/lib/costo-stock'
 import { deletePresupuesto, aprobarPedido, registrarPagoPedido } from '../actions'
 import {
   cambiarReenvioPedido, cambiarViaPedido, cancelarPedido, cerrarPresupuestoVencido, confirmarEntrega, devolverAlCliente, devolverAlDeposito, marcarPerdido, servirDesdeStock, reabrirPresupuesto, renovarPresupuesto, reportarIncidencia,
@@ -167,6 +170,58 @@ export default async function DetallePedido({ params, ruta }: { params: Promise<
   // landed: cuánto m³ compromete cada línea y cuánto flete arrastra. Los conjuntos se
   // expanden a sus piezas reales (un ensamble ocupa lo que ocupan sus piezas).
   const lookup = await lookupDeConjuntos(presupuesto.items.map(it => it.bundleItems as BundlePiece[] | null))
+
+  // Qué líneas libres (pieza suelta o conjunto) se pueden servir ya con lo del depósito,
+  // usando el mismo costo FIFO y validación que servirDesdeStock.
+  const serviblePorItem = new Map<number, number>()
+  if (isConfirmadoCliente) {
+    const candidatas = presupuesto.items.filter(
+      it => !it.desdeStock && it.envioId == null && it.costRealUsd == null && it.shippingStatus === 'pendiente',
+    )
+    if (candidatas.length > 0) {
+      const lineasStock = candidatas.map(it => ({
+        item: it,
+        stock: { productId: it.productId, quantity: it.quantity, bundleItems: (it.bundleItems as BundlePiece[] | null) ?? null },
+      }))
+      const resolver = await resolverDePiezas(lineasStock.map(x => x.stock))
+      const expandidas = lineasStock.map(x => ({
+        item: x.item,
+        ...piezasDeLinea(x.stock, resolver),
+      }))
+      const ids = [...new Set(expandidas.flatMap(e => e.piezas.map(p => p.productId)))]
+      const [prods, costosDep] = ids.length > 0
+        ? await Promise.all([
+            db.product.findMany({ where: { id: { in: ids } }, select: { id: true, stock: true, bajajCode: true, nameEs: true } }),
+            costosEnDepositoDb(ids, db, cfg),
+          ])
+        : [[], new Map()]
+      const prodPorId = new Map(prods.map(p => [p.id, p]))
+
+      for (const e of expandidas) {
+        const detalles: PiezaParaServir[] = []
+        const faltanIds = e.faltan.map(f => f.bajajCode ?? f.nameEs)
+        for (const pz of e.piezas) {
+          const prod = prodPorId.get(pz.productId)
+          if (!prod) { faltanIds.push(`#${pz.productId}`); continue }
+          detalles.push({
+            etiqueta: prod.bajajCode ?? prod.nameEs,
+            unidades: pz.unidades,
+            stock: prod.stock,
+            costoUnitUsd: costosDep.get(pz.productId)?.costoUnitUsd ?? null,
+          })
+        }
+        const no = motivoNoServible(
+          { ...e.item, costRealUsd: e.item.costRealUsd != null ? Number(e.item.costRealUsd) : null },
+          presupuesto,
+          detalles,
+          faltanIds,
+        )
+        if (no == null) {
+          serviblePorItem.set(e.item.id, juegosEnDeposito(detalles, e.item.quantity))
+        }
+      }
+    }
+  }
 
   // Grupos para la carga de medidas: UN GRUPO POR ENSAMBLE. Las piezas de un conjunto se
   // investigan juntas (son de la misma familia y tamaño); las piezas sueltas del
@@ -940,7 +995,7 @@ export default async function DetallePedido({ params, ruta }: { params: Promise<
                         <span className={`font-semibold px-2 py-0.5 rounded-full ${et.badge}`}>
                           <span aria-hidden="true">{et.icon}</span> {et.short}
                         </span>
-                        {item.compradoAt && (
+                        {item.compradoAt && !item.desdeStock && (
                           <span className="text-gray-500">
                             <span aria-hidden="true">{item.origen === 'china' ? '🇨🇳' : '🇮🇳'}</span> {item.supplier?.name ?? '99rpm'}
                           </span>
@@ -952,15 +1007,11 @@ export default async function DetallePedido({ params, ruta }: { params: Promise<
                         )}
                       </p>
                     )}
-                    {isConfirmadoCliente && (item.desdeStock ? item.shippingStatus === 'en_venezuela' : !motivoNoServible(
-                      { ...item, costRealUsd: item.costRealUsd != null ? Number(item.costRealUsd) : null },
-                      presupuesto,
-                      item.product ? { stock: item.product.stock, costoUnitUsd: item.product.landedCostUsd != null ? Number(item.product.landedCostUsd) : null } : null,
-                    )) && (
-                      // Si la pieza ya está en el depósito no hace falta comprarla ni que viaje.
+                    {isConfirmadoCliente && (item.desdeStock ? item.shippingStatus === 'en_venezuela' : serviblePorItem.has(item.id)) && (
+                      // Si las piezas ya están en el depósito no hace falta comprarlas ni que viajen.
                       <LineaDeposito
                         modo={item.desdeStock ? 'servida' : 'servible'}
-                        enDeposito={item.product?.stock}
+                        enDeposito={serviblePorItem.get(item.id)}
                         servir={servirDesdeStock.bind(null, item.id)}
                         devolver={devolverAlDeposito.bind(null, item.id)}
                       />

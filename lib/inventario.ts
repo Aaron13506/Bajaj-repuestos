@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client'
 import { db } from './db'
 import type { BundlePiece } from './bundle'
 import { nombreEnsambleInterno } from './nombres'
@@ -28,7 +29,10 @@ import { MODOS_CON_PEDIDOS } from './modo'
 
 // El resolver de piezas de conjunto (lib/stock-piezas) para las que aparecen en estas
 // líneas: una sola consulta al catálogo.
-export async function resolverDePiezas(lineas: LineaStock[]): Promise<ResolverPieza> {
+export async function resolverDePiezas(
+  lineas: LineaStock[],
+  client: typeof db | Prisma.TransactionClient = db,
+): Promise<ResolverPieza> {
   const codes = new Set<string>()
   const names = new Set<string>()
   for (const l of lineas) {
@@ -39,7 +43,7 @@ export async function resolverDePiezas(lineas: LineaStock[]): Promise<ResolverPi
   }
   if (codes.size === 0 && names.size === 0) return () => null
 
-  const productos = await db.product.findMany({
+  const productos = await client.product.findMany({
     where: { OR: [{ bajajCode: { in: [...codes] } }, { nameEs: { in: [...names] } }, { nameEn: { in: [...names] } }] },
     select: { id: true, bajajCode: true, nameEs: true, nameEn: true },
   })

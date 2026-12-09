@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import type { CompraPorEnsamble, EnsambleCompra } from '@/lib/compra-99rpm'
+import type { CompraPorEnsamble } from '@/lib/compra-99rpm'
 import CompraPorEnsambleLista from '@/components/CompraPorEnsambleLista'
 
 // Una pieza pendiente ya consolidada: la cantidad es la suma de todas las líneas del
@@ -37,7 +37,6 @@ interface Props {
   lineas: number
 }
 
-const bandera = (o: 'india' | 'china') => (o === 'china' ? '🇨🇳' : '🇮🇳')
 const inr = (n: number) => `${Math.round(n).toLocaleString('es-VE')} INR`
 const usd = (n: number) => `$${n.toFixed(2)}`
 
@@ -55,64 +54,12 @@ function costoTexto(r: PendienteRow): string {
   return '—'
 }
 
-// El grupo de 99rpm como se compra: un encabezado por ensamble y, adentro, un bloque por
-// cada "Add to cart" (las piezas a tildar y el Qty a poner). Sale en formato checklist
-// porque se sigue con el catálogo abierto al lado, tildando de arriba hacia abajo.
-function ensambleTexto(e: EnsambleCompra): string {
-  const titulo = [e.nombre, e.modelo].filter(Boolean).join(' · ')
-  const lineas = [`${titulo}${e.sku ? ` [${e.sku}]` : ''}`]
-  for (const b of e.bloques) {
-    lineas.push(`  Qty ${b.qty}${b.qty > 1 ? `  → ${b.unidades} u.` : ''}`)
-    for (const p of b.piezas) {
-      const cod = p.sku ?? 's/código'
-      const extra = b.qty > 1 ? ` = ${p.unidades} u.` : ''
-      lineas.push(`    [ ] ${p.base}× ${cod} — ${p.name}${p.groupName ? ` (${p.groupName})` : ''}${extra}`)
-    }
-  }
-  for (const a of e.avisos) lineas.push(`  ⚠ ${a}`)
-  return lineas.join('\n')
-}
-
-function compra99Texto(g: PendienteGrupo, datos: CompraPorEnsamble): string {
-  const cab =
-    `${bandera(g.origen)} ${g.proveedor} — ${datos.ensambles.length} ensambles · ` +
-    `${datos.totalBloques} pasadas · ${datos.totalUnidades} u.`
-  const cuerpo = datos.ensambles.map(ensambleTexto)
-  const sueltas = datos.sinEnsamble.length > 0
-    ? [`Sin ensamble de origen:\n${datos.sinEnsamble.map(s => `  ${s.qty}× ${s.sku ?? 's/código'} — ${s.name}`).join('\n')}`]
-    : []
-  return [cab, ...cuerpo, ...sueltas].join('\n\n')
-}
-
-// Texto plano para pegar en WhatsApp o en el chat del proveedor. El código va primero
-// porque es lo que se busca en el catálogo; el nombre es la confirmación.
-function comoTexto(
-  envio: string,
-  grupos: PendienteGrupo[],
-  inrUsd: number,
-  compra99: { key: string; datos: CompraPorEnsamble } | null,
-): string {
-  const partes = grupos.map(g => {
-    if (compra99 && compra99.key === g.key) return compra99Texto(g, compra99.datos)
-    const lineas = g.rows.map(r => {
-      const cod = r.sku ?? 's/código'
-      return `${r.qty}× ${cod} — ${r.name}${r.isLanded ? ' (puesto en VE)' : ''}`
-    })
-    const tInr = totalInr(g)
-    const tUsd = totalUsd(g)
-    const totales = [
-      tInr > 0 ? `${inr(tInr)} ≈ ${usd(tInr / inrUsd)}` : null,
-      tUsd > 0 ? usd(tUsd) : null,
-    ].filter(Boolean).join(' + ')
-
-    return [
-      `${bandera(g.origen)} ${g.proveedor} — ${g.rows.length} ítems · ${unidades(g)} u.`,
-      ...lineas,
-      totales ? `Total: ${totales}` : null,
-    ].filter(Boolean).join('\n')
-  })
-
-  return [`Falta por comprar — ${envio}`, '', ...partes].join('\n\n')
+// Texto plano para pegar en WhatsApp o en el chat del proveedor: solo cantidad, código y nombre,
+// sin encabezados, totales ni bloques de ensamble.
+function comoTexto(grupos: PendienteGrupo[]): string {
+  return grupos
+    .flatMap(g => g.rows.map(r => `${r.qty}× ${r.sku ?? 's/código'} — ${r.name}`))
+    .join('\n')
 }
 
 function comoCsv(grupos: PendienteGrupo[]): string {
@@ -213,7 +160,7 @@ export default function PendientesCompraButton({ envio, grupos, inrUsd, compra99
           <button
             type="button"
             onClick={async () => {
-              const ok = await copiar(comoTexto(envio, grupos, inrUsd, porSku ? null : compra99))
+              const ok = await copiar(comoTexto(grupos))
               avisar(ok ? '✓ Copiado' : 'No se pudo copiar')
             }}
             className={btn}

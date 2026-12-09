@@ -78,11 +78,12 @@ export function resumenVenta(lineas: LineaVenta[]): ResumenVenta {
 
 // ── Servir una línea de un pedido de cliente con lo del depósito ─────────────────────────────
 //
-// Un pedido por encargo con una pieza que YA está en el depósito la mandaba igual a comprar y a
-// viajar en una caja. Servirla desde el stock la saca del depósito al momento (se le reserva al
-// cliente), congela su costo como una venta del depósito (lo que vale en el inventario) y la deja
-// "en Venezuela", lista para entregar desde la ficha del pedido. No pasa por compra ni por caja.
-// shortcut: solo piezas sueltas; un conjunto serviría pieza por pieza y eso pide su propio flujo.
+// Un pedido por encargo con piezas que YA están en el depósito las mandaba igual a comprar y a
+// viajar en una caja. Servir la línea desde el stock saca las piezas del depósito al momento
+// (se le reservan al cliente), congela su costo como una venta del depósito (lo que valen en el
+// inventario) y la deja "en Venezuela", lista para entregar desde la ficha del pedido. No pasa
+// por compra ni por caja. Vale tanto para una pieza suelta como para un conjunto (ensamble)
+// cuyas piezas estén todas en stock.
 
 export interface LineaServible {
   productId: number | null
@@ -94,22 +95,61 @@ export interface LineaServible {
   desdeStock: boolean
 }
 
+export interface PiezaParaServir {
+  /** Código o nombre de la pieza, para los mensajes cuando el conjunto lleva varias. */
+  etiqueta?: string
+  /** Unidades totales que demanda la línea para esta pieza (quantity o bp.quantity × quantity). */
+  unidades: number
+  /** Unidades disponibles hoy en el depósito. */
+  stock: number
+  /** Costo unitario vigente en depósito (null = sin costo cargado). */
+  costoUnitUsd: number | null
+}
+
 // Lo que impide servirla, o null si se puede. El stock es el chequeo de pantalla; el definitivo es
-// el UPDATE con condición sobre el stock.
+// el UPDATE con condición sobre el stock (moverStock).
 export function motivoNoServible(
   l: LineaServible,
   pedido: { tipo: string; status: string },
-  pieza: { stock: number; costoUnitUsd: number | null } | null,
+  piezas: PiezaParaServir[] | null,
+  faltan: string[] = [],
 ): string | null {
   if (pedido.tipo !== 'cliente' || pedido.status !== 'pedido') return 'Solo se sirve una línea de un pedido de cliente confirmado.'
   if (l.desdeStock) return 'Esta línea ya se sirvió con lo del depósito.'
-  if (l.productId == null || l.ensambleId != null || !pieza) return 'Solo una pieza suelta se sirve con lo del depósito; un conjunto se compra.'
   if (l.costRealUsd != null || l.shippingStatus !== 'pendiente') return 'Esta línea ya se compró: no se sirve con lo del depósito.'
   if (l.envioId != null) return 'Esta línea está en una caja: sacala de la caja antes de servirla con lo del depósito.'
-  if (pieza.stock < l.quantity) return `Hay ${pieza.stock} en el depósito y la línea lleva ${l.quantity}.`
-  // Sin costo no hay margen, y vacío no es cero (igual que en una venta del depósito).
-  if (pieza.costoUnitUsd == null || !(pieza.costoUnitUsd > 0)) return 'La pieza no tiene costo cargado: sin costo no se sabría cuánto se ganó.'
+  if (faltan.length > 0) return `No se reconocieron en el catálogo: ${faltan.join(', ')}.`
+  if (!piezas || piezas.length === 0) return 'La línea no tiene piezas identificadas en el catálogo.'
+  const varias = piezas.length > 1
+  for (const p of piezas) {
+    const pref = varias && p.etiqueta ? `${p.etiqueta}: ` : ''
+    if (p.stock < p.unidades) return `${pref}Hay ${p.stock} en el depósito y la línea lleva ${p.unidades}.`
+    // Sin costo no hay margen, y vacío no es cero (igual que en una venta del depósito).
+    if (p.costoUnitUsd == null || !(p.costoUnitUsd > 0)) {
+      return `${pref}La pieza no tiene costo cargado: sin costo no se sabría cuánto se ganó.`
+    }
+  }
   return null
+}
+
+/** Costo total de una línea servida con una o varias piezas del depósito. */
+export function costoDePiezas(piezas: { costoUnitUsd: number; unidades: number }[]): number {
+  return round2(piezas.reduce((s, p) => s + costoDeLinea(p.costoUnitUsd, p.unidades), 0))
+}
+
+/** Cuántos juegos completos (de 1 unidad de la línea) alcanza a cubrir el depósito. */
+export function juegosEnDeposito(
+  piezas: { stock: number; unidades: number }[],
+  cantidadLinea: number,
+): number {
+  if (piezas.length === 0 || cantidadLinea <= 0) return 0
+  let min = Infinity
+  for (const p of piezas) {
+    const porJuego = p.unidades / cantidadLinea
+    if (porJuego <= 0) continue
+    min = Math.min(min, Math.floor(p.stock / porJuego))
+  }
+  return Number.isFinite(min) ? Math.max(0, min) : 0
 }
 
 // Cuánto suma al carrito de Vender (/escanear/venta) una lectura de `cantidad` unidades: lo que

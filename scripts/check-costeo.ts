@@ -47,7 +47,7 @@ import { leerEtiqueta, normUbicacion, type Lectura } from '../lib/qr-bajaj'
 import { difConteo, motivoNoCierraConteo, pideNota, planCierreConteo, sugerirConteo } from '../lib/conteo-inventario'
 import { cuentaDeMetodo, datosBs, leerCobroBs } from '../lib/cuentas'
 import { convertir, usdPorBsAlConvertir, usdPorBsEnCuenta } from '../lib/conversion'
-import { costoDeLinea, costoStockActual, cuantoSumar, motivoNoServible, motivoNoVendible, precioVentaDeposito, resumenVenta } from '../lib/venta-stock'
+import { costoDeLinea, costoDePiezas, costoStockActual, cuantoSumar, juegosEnDeposito, motivoNoServible, motivoNoVendible, precioVentaDeposito, resumenVenta } from '../lib/venta-stock'
 import { agruparPorEnsamble, ensamblesDePieza, margenAPrecioDeHoy, SE_PIERDE } from '../lib/inventario-vista'
 import { margenDePedido, mesDe, resultadoPorMes, type LineaMargen, type MargenPedido } from '../lib/margen'
 import { cierreDe, embudo, estadoValidez, escalonDelPresupuesto, motivoNoAprobable, validezDias } from '../lib/validez'
@@ -1384,18 +1384,45 @@ console.log('\nSERVIR CON LO DEL DEPÓSITO')
 {
   const si = (b: boolean) => (b ? 1 : 0)
   const libre = { productId: 7, ensambleId: null, quantity: 2, envioId: null, shippingStatus: 'pendiente', costRealUsd: null, desdeStock: false }
+  const conjunto = { productId: null, ensambleId: 3, quantity: 1, envioId: null, shippingStatus: 'pendiente', costRealUsd: null, desdeStock: false }
   const pedido = { tipo: 'cliente', status: 'pedido' }
-  const hay = { stock: 3, costoUnitUsd: 4.5 }
+  const hay = [{ unidades: 2, stock: 3, costoUnitUsd: 4.5 }]
   check('pieza suelta libre con stock: se sirve', si(motivoNoServible(libre, pedido, hay) === null), 1)
-  check('no alcanza el stock', si(motivoNoServible(libre, pedido, { stock: 1, costoUnitUsd: 4.5 }) !== null), 1)
-  check('sin costo cargado no se sirve (vacío no es cero)', si(motivoNoServible(libre, pedido, { stock: 3, costoUnitUsd: null }) !== null), 1)
+  check('no alcanza el stock', si(motivoNoServible(libre, pedido, [{ unidades: 2, stock: 1, costoUnitUsd: 4.5 }]) !== null), 1)
+  check('sin costo cargado no se sirve (vacío no es cero)', si(motivoNoServible(libre, pedido, [{ unidades: 2, stock: 3, costoUnitUsd: null }]) !== null), 1)
   check('ya comprada no se sirve', si(motivoNoServible({ ...libre, costRealUsd: 9 }, pedido, hay) !== null), 1)
   check('en una caja no se sirve', si(motivoNoServible({ ...libre, envioId: 4 }, pedido, hay) !== null), 1)
-  check('un conjunto no se sirve', si(motivoNoServible({ ...libre, productId: null, ensambleId: 3 }, pedido, null) !== null), 1)
+  check('un conjunto con todas sus piezas en stock y costo: se sirve', si(motivoNoServible(conjunto, pedido, [
+    { etiqueta: 'DK201161', unidades: 1, stock: 2, costoUnitUsd: 9.16 },
+    { etiqueta: 'JH171017', unidades: 1, stock: 3, costoUnitUsd: 0.27 },
+  ]) === null), 1)
+  check('un conjunto al que le falta stock en una pieza: no se sirve', si(motivoNoServible(conjunto, pedido, [
+    { etiqueta: 'DK201161', unidades: 1, stock: 2, costoUnitUsd: 9.16 },
+    { etiqueta: 'JH171017', unidades: 1, stock: 0, costoUnitUsd: 0.27 },
+  ]) !== null), 1)
+  check('un conjunto al que le falta costo en una pieza: no se sirve', si(motivoNoServible(conjunto, pedido, [
+    { etiqueta: 'DK201161', unidades: 1, stock: 2, costoUnitUsd: 9.16 },
+    { etiqueta: 'JH171017', unidades: 1, stock: 3, costoUnitUsd: null },
+  ]) !== null), 1)
+  check('un conjunto con una pieza sin reconocer en el catálogo: no se sirve', si(motivoNoServible(conjunto, pedido, [
+    { etiqueta: 'DK201161', unidades: 1, stock: 2, costoUnitUsd: 9.16 },
+  ], ['SKU-DESCONOCIDO']) !== null), 1)
+  check('un conjunto sin piezas identificadas: no se sirve', si(motivoNoServible(conjunto, pedido, []) !== null), 1)
   check('un presupuesto sin confirmar no se sirve', si(motivoNoServible(libre, { tipo: 'cliente', status: 'presupuesto' }, hay) !== null), 1)
   check('el costo de la línea es el del inventario × cantidad', costoDeLinea(4.5, 2), 9)
+  check('el costo de un conjunto suma el inventario de todas sus piezas', costoDePiezas([
+    { costoUnitUsd: 9.16, unidades: 1 },
+    { costoUnitUsd: 0.27, unidades: 1 },
+  ]), 9.43)
+  check('juegos en depósito toma el cuello de botella del conjunto', juegosEnDeposito([
+    { stock: 2, unidades: 1 },
+    { stock: 5, unidades: 2 },
+  ], 1), 2)
+  check('juegos en depósito con cantidadLinea > 1 divide por juego', juegosEnDeposito([
+    { stock: 6, unidades: 4 }, // 2 por juego × 2 juegos = 4 → 6/2 = 3 juegos posibles
+  ], 2), 3)
 
-  // Una línea servida no se quita ni cambia de cantidad (se devuelve al depósito primero); el precio sí.
+  // Una línea servida no se quita ni cambia de cantidad ni de piezas (se devuelve al depósito primero); el precio sí.
   const servida: LineaActual = {
     id: 1, productId: 7, ensambleId: null, quantity: 2, salePrice: 10, bundleItems: null,
     shippingStatus: 'en_venezuela', costRealUsd: 9, nombre: 'Bujía', desdeStock: true,
@@ -1407,6 +1434,20 @@ console.log('\nSERVIR CON LO DEL DEPÓSITO')
   check('servida: el precio sí cambia', si(precio.error === null && precio.ops[0]?.op === 'precio'), 1)
   check('servida: la pantalla no deja quitarla', si(permisoDeLinea(servida).puedeQuitar === false), 1)
   check('con una línea servida el pedido no se cancela', si(motivoNoCancelable({ tipo: 'cliente', status: 'pedido', items: [servida] }) !== null), 1)
+
+  const servidaConj: LineaActual = {
+    id: 2, productId: null, ensambleId: 4314, quantity: 1, salePrice: 14,
+    bundleItems: [{ bajajCode: 'DK201161', nameEs: 'Sensor', quantity: 1 }, { bajajCode: 'JH171017', nameEs: 'O Ring', quantity: 1 }],
+    shippingStatus: 'en_venezuela', costRealUsd: 9.43, nombre: 'Petrol Level Sensor', desdeStock: true,
+  }
+  check('servida conjunto: no deja cambiar las piezas del conjunto', si(planEdicion([servidaConj], [{
+    productId: null, ensambleId: 4314, quantity: 1, salePrice: 14,
+    bundleItems: [{ bajajCode: 'DK201161', nameEs: 'Sensor', quantity: 1 }],
+  }]).error !== null), 1)
+  check('servida conjunto: sí deja cambiar el precio', si(planEdicion([servidaConj], [{
+    productId: null, ensambleId: 4314, quantity: 1, salePrice: 15,
+    bundleItems: servidaConj.bundleItems,
+  }]).error === null), 1)
 }
 
 console.log('\nRECEPCIÓN (esperado, reparto, cierre, stepper)')

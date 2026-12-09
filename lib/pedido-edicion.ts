@@ -160,7 +160,7 @@ export function planEdicion(actuales: LineaActual[], nuevas: LineaNueva[]): Plan
     // Servida con lo del depósito: sus unidades salieron del stock. Bajarlas o quitarla mandaría el
     // sobrante a un stock propio que no viaja en ninguna caja; se devuelve al depósito primero.
     if (a.desdeStock) {
-      if (!n || n.quantity !== a.quantity) return rechazo(`«${a.nombre}»: ${MSG_DESDE_STOCK}`)
+      if (!n || n.quantity !== a.quantity || !mismoConjunto(n.bundleItems, a.bundleItems)) return rechazo(`«${a.nombre}»: ${MSG_DESDE_STOCK}`)
       if (centavos(n.salePrice) !== centavos(a.salePrice)) ops.push({ op: 'precio', actual: a, nueva: n })
       continue
     }
