@@ -757,7 +757,7 @@ export default function PresupuestoBuilder({
           <span className="block text-sm font-medium text-gray-700 mb-1">Ruta express</span>
           <div className="grid grid-cols-2 rounded-lg border border-gray-300 overflow-hidden text-sm">
             {([
-              ['shoppre', 'Shoppre directo', 'India → Venezuela · tope de landed'],
+              ['shoppre', 'Shoppre directo', 'India → Venezuela · tope en productos'],
               ['por_kilo', 'Por USA (DDP)', 'Reenvío ₹/kg + One Way aéreo · sin tope'],
             ] as const).map(([v, titulo, sub]) => (
               <button
@@ -1589,13 +1589,13 @@ export default function PresupuestoBuilder({
                               : `Entra. Te quedan $${costo.express.holguraUsd.toFixed(2)}`}
                           </p>
                           <span className="text-[11px] font-mono text-gray-600">
-                            ${costo.express.paqueteUsd.toFixed(2)} de ${costo.express.topeUsd.toFixed(2)}
+                            ${costo.express.productosUsd.toFixed(2)} de ${costo.express.topeUsd.toFixed(2)} en productos
                           </span>
                         </div>
                         <div className="mt-1.5 h-2 rounded-full bg-white overflow-hidden border border-gray-200">
                           <div
                             className={`h-full ${costo.express.excede ? 'bg-red-500' : 'bg-green-500'}`}
-                            style={{ width: `${Math.min(100, (costo.express.paqueteUsd / costo.express.topeUsd) * 100)}%` }}
+                            style={{ width: `${Math.min(100, (costo.express.productosUsd / costo.express.topeUsd) * 100)}%` }}
                           />
                         </div>
                         </>)}
@@ -1603,7 +1603,7 @@ export default function PresupuestoBuilder({
                           {costo.express.enCaja && <>Caja con todo: {costo.express.paqueteKg.toFixed(2)} kg · </>}
                           Flete ${costo.express.fleteUsd.toFixed(2)} por {costo.express.chargeableKg.toFixed(2)} kg cobrables
                           {costo.express.ataVolumen && ' (manda el volumen)'}
-                          {!costo.express.excede && !costo.express.porUsa && <> · entran ≈ ${costo.express.productoQueEntraUsd.toFixed(2)} más de producto
+                          {!costo.express.excede && !costo.express.porUsa && <> · entran ${costo.express.productoQueEntraUsd.toFixed(2)} más en productos
                             {costo.express.kgHastaProximoEscalon != null && <> ({costo.express.kgHastaProximoEscalon.toFixed(2)} kg en este escalón)</>}</>}
                           {' '}· margen express {(costo.express.margen * 100).toFixed(0)}%
                         </p>

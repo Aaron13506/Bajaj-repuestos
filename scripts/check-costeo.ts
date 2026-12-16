@@ -60,7 +60,7 @@ import {
 import { debeSaldo, motivoNoEntregable, saldoReal, seEntregaDesdeElPedido, situacionDeCobro } from '../lib/saldo-entrega'
 import { diasSinMoverse, rutaTiempoDeEnvio, tiempoDeCompraA, tiemposPorRuta, tiemposPorTramo } from '../lib/etapas'
 import { leerDevolucion } from '../lib/devolucion'
-import { costoTablaPorKiloInr, kgFacturadosPorKilo, leerRutaPresupuesto, parsearTablaPorKilo, motivoReenvioFijo, motivoReenvioNoCoincide, reenvioDelPresupuestoNormal, reenvioPorDefecto, tarifaEquilibrioKgInr, tarifaKgReferencia } from '../lib/reenvio'
+import { costoTablaPorKiloInr, kgFacturadosPorKilo, leerRutaPresupuesto, parsearTablaPorKilo, motivoReenvioFijo, motivoReenvioNoCoincide, motivoRutaCajaFija, motivoDestinoRutaCaja, parsearRutaCaja, reenvioDelPresupuestoNormal, reenvioPorDefecto, tarifaEquilibrioKgInr, tarifaKgReferencia } from '../lib/reenvio'
 import { compraTrasMover, motivoNoMueve, motivoNoMueveSinEnviar, type CajaParaMover } from '../lib/mover-caja'
 import { avanzaSinEstar, motivoNoDespacha, planSeparar, repartirSinStock, tokensSku } from '../lib/sin-stock'
 import { leerTrackingsTramo, MAX_TRACKINGS_POR_TRAMO } from '../lib/tracking'
@@ -1884,10 +1884,11 @@ console.log('\nMENSAJE AL CLIENTE')
   check('la versión no cambia otra etapa', si(mensajeEstado({ ...base, etapa: 'en_usa', version: 'aduana' }).includes('aduana')), 0)
 }
 
-// ── Envío express: Shoppre directo a Venezuela, con tope de landed por paquete ──
+// ── Envío express: Shoppre directo a Venezuela, con tope en productos por paquete ──
 // Es la caja aérea sin Miami: el mismo seguro y processing de Shoppre, la tabla de Venezuela
-// en vez de la de USA, y nada de marítimo. Encima, el landed del paquete no puede pasar del
-// tope, y el precio sale de ESE landed (no del catálogo, que lleva el flete por Miami).
+// en vez de la de USA, y nada de marítimo. Encima, el valor de los productos del paquete no
+// puede pasar del tope (sin flete ni seguro), y el precio sale de ESE landed (no del catálogo,
+// que lleva el flete por Miami).
 console.log('\nENVÍO EXPRESS')
 {
   const ve = (kg: number, socio = false) => cotizarTramoAereo(kg, CARRIER_EXPRESS_VE, socio, cfg, 've').costUsd
@@ -1908,9 +1909,10 @@ console.log('\nENVÍO EXPRESS')
   check('express: seguro de Shoppre sobre el producto', e.envio.insuranceUsd, producto * 0.03)
   check('express: processing de Shoppre', e.envio.processingUsd, 500 / inr)
   check('express: landed = producto + flete + seguro + processing', e.landedUsd, esperado)
-  check('express: holgura contra el tope', e.holguraUsd, 100 - esperado)
+  check('express: productos del paquete', e.productosUsd, producto)
+  check('express: holgura contra el tope (solo productos)', e.holguraUsd, 100 - producto)
   check('express: no se pasa', e.excede ? 1 : 0, 0)
-  check('express: producto que entra (descontando el seguro)', e.productoQueEntraUsd, (100 - esperado) / 1.03)
+  check('express: producto que entra = holgura directa', e.productoQueEntraUsd, 100 - producto)
   check('express: kg hasta el próximo escalón', e.kgHastaProximoEscalon ?? -1, 0.2, 1e-9)
 
   const socio = calcExpress([pieza(800, 2000)], { ...cfg, shoppre_member: 'true' })
@@ -1921,10 +1923,15 @@ console.log('\nENVÍO EXPRESS')
   check('express: cobra el volumétrico (5.4 kg)', bulto.envio.air.chargeableKg, 5.4, 1e-9)
   check('express: y lo cobra a la tarifa de 5.4 kg', bulto.envio.airUsd, ve(5.4))
 
-  const pesado = calcExpress([pieza(3000, 4000)], cfg)
-  check('express: 3 kg con $42 de producto se pasa', pesado.excede ? 1 : 0, 1)
-  check('express: dice por cuánto', pesado.holguraUsd, 100 - pesado.landedUsd)
-  check('express: pasado no entra más producto', pesado.productoQueEntraUsd, 0)
+  // 3 kg con $42 de producto: el landed pasa de $100 por el flete, pero los productos NO.
+  const pesadoBarato = calcExpress([pieza(3000, 4000)], cfg)
+  check('express: landed > $100 con producto < $100 SÍ entra', si0(pesadoBarato.landedUsd > 100 && !pesadoBarato.excede), 1)
+  check('express: holgura sobre productos aunque el flete sea alto', pesadoBarato.holguraUsd, 100 - 4000 / inr)
+
+  const caro = calcExpress([pieza(1000, 11000)], cfg)
+  check('express: más de $100 en productos sí se pasa', caro.excede ? 1 : 0, 1)
+  check('express: dice por cuánto se pasa en productos', caro.holguraUsd, 100 - caro.productosUsd)
+  check('express: pasado no entra más producto', caro.productoQueEntraUsd, 0)
 
   // La factura de Shoppre trae el processing adentro: pisa a la tabla y no se suma dos veces.
   const facturado = calcExpress([pieza(800, 2000)], cfg, { fleteUsd: 50 })
@@ -1940,24 +1947,26 @@ console.log('\nENVÍO EXPRESS')
   check('express: tope configurable', calcExpress([pieza(800, 2000)], { ...cfg, express_tope_usd: '120' }).topeUsd, 120)
 
   // Presupuesto en una caja elegida: el flete es el del paquete entero (este + lo que ya va en
-  // la caja) y le toca su parte; el tope es del paquete.
-  const otro = { ...pieza(1200, 3000), pedidoId: 10, productId: 902 }
+  // la caja) y le toca su parte; el tope mide el valor de productos del paquete entero.
+  const otro = { ...pieza(1200, 8000), pedidoId: 10, productId: 902 }
   const enCaja = calcExpress([pieza(800, 2000)], cfg, { acompanantes: [otro] })
   const juntos = calcExpress([pieza(800, 2000), otro], cfg)
   check('en caja: el flete es el del paquete de 2 kg', enCaja.envio.airUsd, ve(2))
   check('en caja: le toca su parte por peso (0.8 de 2 kg)', enCaja.fleteUsd, ve(2) * 0.4, 1e-9)
-  check('en caja: el tope mide el paquete entero', enCaja.paqueteUsd, juntos.landedUsd, 1e-9)
-  check('en caja: holgura del paquete', enCaja.holguraUsd, 100 - juntos.landedUsd, 1e-9)
+  check('en caja: paqueteUsd es el landed del paquete entero', enCaja.paqueteUsd, juntos.landedUsd, 1e-9)
+  check('en caja: el tope mide los productos del paquete entero', enCaja.productosUsd, juntos.productosUsd, 1e-9)
+  check('en caja: holgura del paquete (productos)', enCaja.holguraUsd, 100 - juntos.productosUsd, 1e-9)
   check('en caja: su landed es su línea del paquete', enCaja.landedUsd, juntos.envio.lines[0].landedUsd, 1e-9)
   check('en caja: sale menos que solo', si0(enCaja.landedUsd < e.landedUsd), 1)
   check('en caja: el precio es solo de lo suyo', enCaja.lineas.length, 1)
-  check('en caja: solo entra, con la caja se pasa del tope', si0(!e.excede && enCaja.excede), 1)
+  check('en caja: solo entra, con la caja se pasa del tope en productos', si0(!e.excede && enCaja.excede), 1)
 
 
   // Confirmar un presupuesto express: pasado del tope o sin peso, no.
   const si = (b: boolean) => (b ? 1 : 0)
   check('confirmar: el que entra se confirma', si(motivoExpressNoAprobable(e) == null), 1)
-  check('confirmar: el pasado del tope no', si(motivoExpressNoAprobable(pesado)?.includes('tope') ?? false), 1)
+  check('confirmar: landed > $100 pero producto < $100 se confirma', si(motivoExpressNoAprobable(pesadoBarato) == null), 1)
+  check('confirmar: el pasado del tope en productos no', si(motivoExpressNoAprobable(caro)?.includes('tope') ?? false), 1)
   const sinPeso = calcExpress([{ ...pieza(800, 2000), weightGrams: null, name: 'Sin pesar' }], cfg)
   check('confirmar: sin peso no (no se sabe si entra)', si(motivoExpressNoAprobable(sinPeso)?.includes('Sin pesar') ?? false), 1)
   check('vía: express se lee', si(viaDe('express') === 'express'), 1)
@@ -1990,9 +1999,28 @@ console.log('\nENVÍO EXPRESS')
   check('línea avanzada: con costo real = avanzada', si(esLineaAvanzada({ shippingStatus: 'pendiente', costRealUsd: 12.5, desdeStock: false })), 1)
   check('línea avanzada: servida desde stock = avanzada', si(esLineaAvanzada({ shippingStatus: 'pendiente', costRealUsd: null, desdeStock: true })), 1)
   check('línea avanzada: camino al depósito = avanzada', si(esLineaAvanzada({ shippingStatus: 'camino_shoppre', costRealUsd: null, desdeStock: false })), 1)
-  const cajaX = calcEnvio([pieza(3000, 4000)], cfg, { modo: 'express' })
-  check('caja: el tope de la caja usa su landed', topeDeCaja(cajaX, cfg).holguraUsd, 100 - cajaX.landedUsd)
-  check('caja: pasada del tope no se confirma', si(motivoExpressNoAprobable(topeDeCaja(cajaX, cfg)) != null), 1)
+  const cajaOk = calcEnvio([pieza(3000, 4000)], cfg, { modo: 'express' })
+  check('caja: el tope de la caja usa el valor de sus productos', topeDeCaja(cajaOk, cfg).holguraUsd, 100 - cajaOk.productCostUsd)
+  check('caja: landed > $100 con producto < $100 se confirma', si(motivoExpressNoAprobable(topeDeCaja(cajaOk, cfg)) == null), 1)
+  const cajaX = calcEnvio([pieza(1000, 11000)], cfg, { modo: 'express' })
+  check('caja: pasada del tope en productos no se confirma', si(motivoExpressNoAprobable(topeDeCaja(cajaX, cfg)) != null), 1)
+
+  // Cambiar tipo de envío de una caja: permitido mientras no haya piezas compradas ni pagos/flete.
+  const baseCaja = { modo: 'express', estado: 'confirmado', despachaProveedor: false, hayCompradas: false, hayMovimientos: false, hayFleteFacturado: false, esCompraPartida: false }
+  check('cambiar ruta caja: sin compradas ni pagos se puede', si(motivoRutaCajaFija(baseCaja) == null), 1)
+  check('cambiar ruta caja: en borrador también se puede', si(motivoRutaCajaFija({ ...baseCaja, estado: 'borrador', modo: 'aereo' }) == null), 1)
+  check('cambiar ruta caja: con piezas compradas no (ya salió a esa dirección)', si(motivoRutaCajaFija({ ...baseCaja, hayCompradas: true }) != null), 1)
+  check('cambiar ruta caja: con movimientos no', si(motivoRutaCajaFija({ ...baseCaja, hayMovimientos: true }) != null), 1)
+  check('cambiar ruta caja: con flete facturado no', si(motivoRutaCajaFija({ ...baseCaja, hayFleteFacturado: true }) != null), 1)
+  check('cambiar ruta caja: proveedor cotizado no', si(motivoRutaCajaFija({ ...baseCaja, modo: 'aereo', despachaProveedor: true }) != null), 1)
+  check('cambiar ruta caja: marítimo CBM no', si(motivoRutaCajaFija({ ...baseCaja, modo: 'maritimo_cbm' }) != null), 1)
+  check('cambiar ruta caja: compra partida no', si(motivoRutaCajaFija({ ...baseCaja, esCompraPartida: true }) != null), 1)
+  check('cambiar ruta caja: entregada no', si(motivoRutaCajaFija({ ...baseCaja, estado: 'entregado' }) != null), 1)
+  check('cambiar ruta caja: parsearRutaCaja válido', si(parsearRutaCaja('express::shoppre')?.modo === 'express' && parsearRutaCaja('express::shoppre')?.reenvio === 'shoppre'), 1)
+  check('cambiar ruta caja: parsearRutaCaja inválido', si(parsearRutaCaja('maritimo::shoppre') == null), 1)
+  check('cambiar ruta caja: pasar a aérea con pedidos express bloqueado', si(motivoDestinoRutaCaja({ modo: 'aereo', reenvio: 'shoppre' }, true) != null), 1)
+  check('cambiar ruta caja: pasar a aérea sin pedidos express permitido', si(motivoDestinoRutaCaja({ modo: 'aereo', reenvio: 'shoppre' }, false) == null), 1)
+  check('cambiar ruta caja: cambiar entre express directo y por USA con pedidos express permitido', si(motivoDestinoRutaCaja({ modo: 'express', reenvio: 'shoppre' }, true) == null), 1)
 
   // Express por USA: caja express con reenvío por kilo. Depósito → Miami a ₹/kg, One Way aéreo
   // a Caracas ($/lb cobrable + $ por paquete), sin seguro ni processing, sin tope.
@@ -2012,7 +2040,7 @@ console.log('\nENVÍO EXPRESS')
   check('por USA: solo el reempaque, sin processing de Shoppre', usa.envio.processingUsd, 200 / inr, 1e-9)
   check('por USA: One Way se reparte por peso (3 de 4.2 kg)', usa.envio.lines[0].maritimeUsd, owc * (3 / kgUsa), 1e-9)
   check('por USA: el flete del presupuesto suma los dos tramos', usa.fleteUsd, usa.envio.airUsd + usa.envio.maritimeUsd, 1e-9)
-  check('por USA: pasa de $100 y no se pasa del tope', si(usa.paqueteUsd > 100 && !usa.excede && usa.porUsa), 1)
+  check('por USA: pasa de $100 en productos y no se pasa del tope', si(usa.productosUsd > 100 && !usa.excede && usa.porUsa), 1)
   check('por USA: se confirma', si(motivoExpressNoAprobable(usa) == null), 1)
   check('por USA: tarifas de One Way en /config', calcExpress([pieza(3000, 4000)], { ...cfg, oneway_aereo_usd_lb: '4', oneway_aereo_paquete_usd: '2' }, { reenvio: kiloUsa }).envio.maritimeUsd, 3 * 2.20462 * 4 + 2, 1e-9)
   const usaSinTarifa = calcExpress([pieza(3000, 4000)], cfg, { reenvio: { ...kiloUsa, tarifaKgInr: null } })

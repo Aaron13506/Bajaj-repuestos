@@ -53,7 +53,7 @@ export const FIELD_META: Record<string, FieldMeta> = {
   reenvio_kilo_en_catalogo: { label: 'Ruta por kilo en el catálogo', hint: 'Muestra bloque por kilo en catálogo (requiere tarifa cargada).', boolean: true, booleanDefault: true, checkLabel: 'Mostrar la ruta por kilo en el catálogo' },
   // ── Envío express (Shoppre directo India → Venezuela). La tarifa la trae el cron
   // (shoppre_rates_ve_usd); seguro, processing y socio son los mismos de Shoppre.
-  express_tope_usd:   { label: 'Tope del paquete express (USD)', hint: 'Landed máximo por paquete express directo. Vacío = 100.', rango: POSITIVO },
+  express_tope_usd:   { label: 'Tope del paquete express (USD)', hint: 'Valor máximo en productos por paquete express directo (sin flete ni seguro). Vacío = 100.', rango: POSITIVO },
   express_plazo_dias: { label: 'Plazo express (días hábiles)',  hint: 'Plazo mostrado en el PDF. Vacío = 10 a 15.' },
   oneway_aereo_usd_lb:      { label: 'One Way aéreo Miami → CCS (USD/lb)', hint: 'Express por USA: tarifa por libra cobrable. Vacío = 5.', rango: NO_NEGATIVO },
   oneway_aereo_paquete_usd: { label: 'One Way aéreo: recibir el paquete (USD)', hint: 'Express por USA: cargo fijo por paquete en Miami. Vacío = 1.', rango: NO_NEGATIVO },

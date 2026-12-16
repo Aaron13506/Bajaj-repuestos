@@ -122,8 +122,10 @@ export interface ResumenExpress {
   topeUsd: number
   /** De este presupuesto: su parte del paquete. */
   landedUsd: number
-  /** El paquete entero (con lo que ya va en la caja): lo que se mide contra el tope. */
+  /** El paquete entero (con lo que ya va en la caja). */
   paqueteUsd: number
+  /** Valor de los productos del paquete entero (sin flete, seguro ni processing): lo que se mide contra el tope. */
+  productosUsd: number
   paqueteKg: number
   /** La caja elegida ya lleva otras cosas. */
   enCaja: boolean
@@ -369,6 +371,7 @@ function costearExpress(
       topeUsd: e.topeUsd,
       landedUsd: e.landedUsd,
       paqueteUsd: e.paqueteUsd,
+      productosUsd: e.productosUsd,
       paqueteKg: e.envio.air.chargeableKg,
       enCaja: acompanantes.length > 0,
       holguraUsd: e.holguraUsd,

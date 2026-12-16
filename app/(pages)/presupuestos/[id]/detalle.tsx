@@ -888,7 +888,11 @@ export default async function DetallePedido({ params, ruta }: { params: Promise<
                   ? `se pasa $${(-express.holguraUsd).toFixed(2)} del tope`
                   : `entra, quedan $${express.holguraUsd.toFixed(2)}`}
             </h2>
-            <span className="text-sm font-mono text-gray-600">${express.paqueteUsd.toFixed(2)}{express.porUsa ? '' : ` de ${express.topeUsd.toFixed(2)}`}</span>
+            <span className="text-sm font-mono text-gray-600">
+              {express.porUsa
+                ? `$${express.paqueteUsd.toFixed(2)}`
+                : `$${express.productosUsd.toFixed(2)} de $${express.topeUsd.toFixed(2)} en productos`}
+            </span>
           </div>
           <div className="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
             <div>

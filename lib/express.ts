@@ -9,11 +9,11 @@ import { resolveRateTable, CARRIER_EXPRESS_VE } from './shipping-rates'
 // despacha directo a Caracas en vez de a Miami. Más rápido y más caro, y con
 // una regla que la caja aérea no tiene:
 //
-//   EL LANDED DEL PAQUETE NO PUEDE PASAR DE `express_tope_usd` ($100).
+//   EL VALOR DE LOS PRODUCTOS DEL PAQUETE NO PUEDE PASAR DE `express_tope_usd` ($100).
 //
-// Es el landed entero (producto + flete + seguro + processing), y es POR PAQUETE: cada
-// envío express por separado. No es lo que paga el cliente: el precio de venta puede pasar
-// de $100 sin problema.
+// Es solo el valor de la mercancía (sin flete, seguro ni processing), y es POR PAQUETE: cada
+// envío express por separado. Tampoco es lo que paga el cliente: el precio de venta puede
+// pasar de $100 sin problema.
 //
 // El costeo es `calcEnvio` en modo 'express' (tabla de Venezuela, sin marítimo), así que da
 // el mismo número que va a dar la caja real. Acá solo se agrega lo propio del express: el
@@ -67,20 +67,21 @@ export interface Express {
   topeUsd: number
   /** Landed de ESTE presupuesto (su parte del paquete). */
   landedUsd: number
-  /** Landed del paquete entero, el que se mide contra el tope. */
+  /** Landed del paquete entero (con lo que ya va en su caja). */
   paqueteUsd: number
+  /** Valor de los productos del paquete entero (sin flete, seguro ni processing): lo que se mide contra el tope. */
+  productosUsd: number
   /**
    * Kg cobrables y flete (Shoppre → VEN, o depósito → Miami + One Way) de ESTE presupuesto, su parte
    * del paquete. Sin pesar, el volumétrico entra con banda de tolerancia (cobrableConBanda).
    */
   chargeableKg: number
   fleteUsd: number
-  /** tope − landed del paquete. Negativo = te pasaste por esa cantidad. */
+  /** tope − valor de los productos del paquete. Negativo = te pasaste por esa cantidad. */
   holguraUsd: number
   excede: boolean
   /**
-   * Cuánto producto más entra antes del tope SI el flete no cambia de escalón. El seguro va
-   * sobre el producto, así que cada dólar de mercancía cuesta 1 + seguro. 0 si ya te pasaste.
+   * Cuánto producto más entra antes del tope (0 si ya te pasaste o va por USA).
    */
   productoQueEntraUsd: number
   /** Kg cobrables que quedan hasta que la tabla salta al escalón siguiente. null con flete cargado a mano. */
@@ -125,8 +126,8 @@ export function calcExpress(items: EnvioItemInput[], cfg: ConfigMap, opts: Expre
 
   const topeUsd = topeExpressUsd(cfg)
   const landedUsd = propias.reduce((s, l) => s + l.landedUsd, 0)
-  const holguraUsd = topeUsd - envio.landedUsd
-  const seguro = num(cfg, 'shoppre_insurance_pct', 0.03)
+  const productosUsd = envio.productCostUsd
+  const holguraUsd = topeUsd - productosUsd
 
   let kgHastaProximoEscalon: number | null = null
   if (!porUsa && opts.fleteUsd == null && envio.air.chargeableKg > 0) {
@@ -153,6 +154,7 @@ export function calcExpress(items: EnvioItemInput[], cfg: ConfigMap, opts: Expre
     topeUsd,
     landedUsd,
     paqueteUsd: envio.landedUsd,
+    productosUsd,
     chargeableKg: cobrableConBanda(
       propias.reduce((s, l) => s + l.realKg, 0),
       propias.reduce((s, l) => s + l.volKg, 0),
@@ -161,7 +163,7 @@ export function calcExpress(items: EnvioItemInput[], cfg: ConfigMap, opts: Expre
     fleteUsd: propias.reduce((s, l) => s + l.airUsd + l.maritimeUsd, 0),
     holguraUsd,
     excede: !porUsa && holguraUsd < 0,
-    productoQueEntraUsd: !porUsa && holguraUsd > 0 ? holguraUsd / (1 + seguro) : 0,
+    productoQueEntraUsd: !porUsa && holguraUsd > 0 ? holguraUsd : 0,
     kgHastaProximoEscalon,
     margen,
     precioUsd,
@@ -204,7 +206,7 @@ export function motivoExpressNoAprobable(e: Pick<Express, 'excede' | 'holguraUsd
     return 'Va por USA y falta la tarifa ₹/kg del reenvío: sin ella el precio no lleva el tramo a Miami. Cargá la tabla por kilo en Configuración, o anotala en el presupuesto (Ruta express) o en la pestaña Plata de la caja.'
   }
   if (e.excede) {
-    return `El paquete express se pasa ${(-e.holguraUsd).toFixed(2)} USD del tope de ${e.topeUsd.toFixed(2)} USD. Sacá piezas, mandalo por USA (sin tope) o pasalo a envío normal.`
+    return `Los productos del paquete express se pasan ${(-e.holguraUsd).toFixed(2)} USD del tope de ${e.topeUsd.toFixed(2)} USD. Sacá piezas, mandalo por USA (sin tope) o pasalo a envío normal.`
   }
   if (e.sinPeso.length > 0) {
     return `Sin peso cargado: ${e.sinPeso.join(', ')}. Sin peso no se sabe cuánto cuesta el flete del paquete express.`
@@ -279,11 +281,11 @@ export function plazoExpress(cfg: ConfigMap): string {
 }
 
 /**
- * El tope aplicado a una caja express ya armada (su calcEnvio en modo 'express', con la caja
- * pesada y el flete facturado si se cargaron). Misma forma que pide motivoExpressNoAprobable.
+ * El tope aplicado a una caja express ya armada (solo sobre el valor de los productos).
+ * Misma forma que pide motivoExpressNoAprobable.
  */
 export function topeDeCaja(calc: EnvioBreakdown, cfg: ConfigMap): Pick<Express, 'excede' | 'holguraUsd' | 'topeUsd' | 'sinPeso'> {
   const topeUsd = topeExpressUsd(cfg)
-  const holguraUsd = topeUsd - calc.landedUsd
+  const holguraUsd = topeUsd - calc.productCostUsd
   return { topeUsd, holguraUsd, excede: holguraUsd < 0, sinPeso: calc.lines.filter(l => l.missingWeight).map(l => l.name) }
 }

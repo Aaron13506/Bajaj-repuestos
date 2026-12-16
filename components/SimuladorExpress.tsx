@@ -10,8 +10,8 @@ import type { PedidoOpcion } from '@/components/CompararCompra'
 // ─────────────────────────────────────────────────────────────────────────────
 // ¿Entra por express, y a cuánto lo vendo?
 //
-// Express es Shoppre despachando directo a Venezuela: más rápido, más caro, y con un tope de
-// landed por paquete (Config.express_tope_usd). La pregunta del día a día es justo esa:
+// Express es Shoppre despachando directo a Venezuela: más rápido, más caro, y con un tope en
+// valor de productos por paquete (Config.express_tope_usd). La pregunta del día a día es justo esa:
 // "esto que me pidieron, ¿entra?", y si entra, "¿cuánto le cobro?".
 //
 // El flete sale solo de la tabla de Shoppre a Venezuela (la trae el cron). Si Shoppre ya
@@ -183,20 +183,20 @@ export default function SimuladorExpress({ pedidos, cfg }: { pedidos: PedidoOpci
                   : `Entra. Te quedan ${usd(r.holguraUsd)}`}
               </h2>
               <span className="text-sm text-gray-600 font-mono">
-                {usd(r.landedUsd)} de {usd(r.topeUsd)}
+                {usd(r.productosUsd)} de {usd(r.topeUsd)} en productos
               </span>
             </div>
             <div className="mt-3 h-3 rounded-full bg-white overflow-hidden border border-gray-200">
               <div
                 className={`h-full ${r.excede ? 'bg-red-500' : 'bg-green-500'}`}
-                style={{ width: `${Math.min(100, (r.landedUsd / r.topeUsd) * 100)}%` }}
+                style={{ width: `${Math.min(100, (r.productosUsd / r.topeUsd) * 100)}%` }}
               />
             </div>
             <p className="text-xs text-gray-600 mt-3">
               {r.excede
-                ? 'Sacá piezas hasta bajar del tope, o mandalo en dos paquetes (cada uno paga su propio flete).'
-                : <>Entran ≈ <b>{usd(r.productoQueEntraUsd)}</b> más de producto mientras el flete no cambie de escalón
-                  {r.kgHastaProximoEscalon != null && <> (quedan <b>{kg(r.kgHastaProximoEscalon)}</b> cobrables en este escalón)</>}.</>}
+                ? 'Sacá piezas hasta bajar del tope en productos, o mandalo en dos paquetes (cada uno paga su propio flete).'
+                : <>Entran hasta <b>{usd(r.productoQueEntraUsd)}</b> más en productos
+                  {r.kgHastaProximoEscalon != null && <> (quedan <b>{kg(r.kgHastaProximoEscalon)}</b> cobrables antes de saltar de escalón de flete)</>}.</>}
             </p>
             {r.sinPeso.length > 0 && (
               <p className="text-xs text-amber-800 mt-2">
@@ -254,7 +254,7 @@ export default function SimuladorExpress({ pedidos, cfg }: { pedidos: PedidoOpci
                 />
               </label>
               <p className="text-[11px] text-gray-400 mt-3">
-                El tope es sobre el landed, no sobre el precio: venderlo por encima de {usd(r.topeUsd)} no importa.
+                El tope es solo sobre el valor de los productos (sin flete ni seguro), no sobre el precio: venderlo por encima de {usd(r.topeUsd)} no importa.
               </p>
             </div>
           </section>

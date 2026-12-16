@@ -15,7 +15,10 @@ import { inboundDe } from '@/lib/inbound'
 import { isModoApp, llevaPedidos, MODOS_CON_PEDIDOS } from '@/lib/modo'
 import { motivoExpressNoAprobable, motivoViaNoCoincide, topeDeCaja } from '@/lib/express'
 import { contextoCosteo, costearAereo, ENVIO_COSTEO_INCLUDE } from '@/lib/costo-envios'
-import { isReenvio, reenvioDe, ETAPAS_FUERA_DEL_DEPOSITO, motivoReenvioNoCoincide } from '@/lib/reenvio'
+import {
+  isReenvio, reenvioDe, ETAPAS_FUERA_DEL_DEPOSITO, motivoReenvioNoCoincide,
+  motivoRutaCajaFija, motivoDestinoRutaCaja, parsearRutaCaja,
+} from '@/lib/reenvio'
 import { fallo, ok, conErrorDeNegocio, ErrorDeNegocio, type ActionResult } from '@/lib/action-result'
 import { isForeignKeyViolation } from '@/lib/prisma-errors'
 import { compraTrasMover, motivoNoMueve, motivoNoMueveSinEnviar, type CajaParaMover } from '@/lib/mover-caja'
@@ -151,6 +154,139 @@ export async function volverCajaABorrador(envioId: number): Promise<ActionResult
   }
   revalidarCaja(envioId)
   return ok()
+}
+
+// Cambia el tipo de envío (modo + reenvío) de una caja aérea o express mientras no se haya
+// comprado ninguna pieza (comprar significa que ya salió a la dirección de ese depósito) ni haya
+// pagos o flete facturado anotados. Ver motivoRutaCajaFija en lib/reenvio.ts.
+export async function cambiarRutaEnvio(envioId: number, formData: FormData): Promise<ActionResult> {
+  const destino = parsearRutaCaja(formData.get('ruta') as string | null)
+  if (!destino) return fallo('Elegí un tipo de envío válido.')
+
+  let pedidoIds: number[] = []
+  const r = await conErrorDeNegocio(() => db.$transaction(async tx => {
+    const lock = await tx.$queryRaw<{ id: number }[]>`SELECT "id" FROM "Envio" WHERE "id" = ${envioId} FOR UPDATE`
+    if (lock.length === 0) throw new ErrorDeNegocio(`La caja #${envioId} ya no existe.`)
+
+    const contando = await motivoRecepcionAbierta(envioId, tx)
+    if (contando) throw new ErrorDeNegocio(contando)
+
+    const envio = await tx.envio.findUniqueOrThrow({
+      where: { id: envioId },
+      select: {
+        id: true, modo: true, estado: true, reenvio: true, supplierId: true, compraDeId: true,
+        shippingCostRealAereo: true, shippingCostRealMaritimo: true, tramoUsd: true,
+        supplier: { select: { id: true, origen: true, inbound: true } },
+        items: {
+          select: {
+            id: true, pedidoId: true, productId: true, shippingStatus: true, costRealUsd: true,
+            compraId: true, compradoAt: true, isLanded: true,
+            pedido: { select: { via: true } },
+          },
+        },
+        _count: { select: { movimientos: true, partes: true } },
+      },
+    })
+
+    const despachaProveedor = envio.supplier != null && inboundDe(envio.supplier.origen, envio.supplier.inbound) === 'cotizado'
+    const hayCompradas = envio.items.some(
+      it => it.costRealUsd != null || it.shippingStatus !== 'pendiente' || it.compraId != null || it.compradoAt != null,
+    )
+    const hayFleteFacturado = envio.shippingCostRealAereo != null || envio.shippingCostRealMaritimo != null || envio.tramoUsd != null
+    const fijo = motivoRutaCajaFija({
+      modo: envio.modo,
+      estado: envio.estado,
+      despachaProveedor,
+      hayCompradas,
+      hayMovimientos: envio._count.movimientos > 0,
+      hayFleteFacturado,
+      esCompraPartida: envio.compraDeId != null || envio._count.partes > 0,
+    })
+    if (fijo) throw new ErrorDeNegocio(fijo)
+
+    if (envio.modo === destino.modo && reenvioDe(envio.reenvio) === destino.reenvio) return
+
+    const bloqueoDestino = motivoDestinoRutaCaja(destino, envio.items.some(it => it.pedido.via === 'express'))
+    if (bloqueoDestino) throw new ErrorDeNegocio(bloqueoDestino)
+
+    // Si la caja ya está confirmada y pasa a express directo (Shoppre), respeta el tope en productos.
+    if (envio.estado === 'confirmado' && destino.modo === 'express' && destino.reenvio === 'shoppre' && envio.items.length > 0) {
+      const cajaCosteo = await tx.envio.findUniqueOrThrow({ where: { id: envioId }, include: ENVIO_COSTEO_INCLUDE })
+      const ctx = await contextoCosteo([cajaCosteo])
+      const calc = costearAereo({ ...cajaCosteo, modo: 'express', reenvio: 'shoppre', tarifaKgInr: null }, ctx).calc
+      const motivoTope = motivoExpressNoAprobable(topeDeCaja(calc, ctx.cfg))
+      if (motivoTope) throw new ErrorDeNegocio(motivoTope)
+    }
+
+    // Actualización guardada: si mientras tanto se compró una pieza o se anotó un pago, no cambia.
+    const upd = await tx.envio.updateMany({
+      where: {
+        id: envioId,
+        modo: { in: [...MODOS_CON_PEDIDOS] },
+        estado: { not: 'entregado' },
+        compraDeId: null,
+        shippingCostRealAereo: null,
+        shippingCostRealMaritimo: null,
+        tramoUsd: null,
+        movimientos: { none: {} },
+        partes: { none: {} },
+        items: {
+          none: {
+            OR: [
+              { shippingStatus: { not: 'pendiente' } },
+              { costRealUsd: { not: null } },
+              { compraId: { not: null } },
+              { compradoAt: { not: null } },
+            ],
+          },
+        },
+      },
+      data: {
+        modo: destino.modo,
+        reenvio: destino.reenvio,
+        ...(destino.reenvio === 'shoppre' ? { tarifaKgInr: null } : {}),
+      },
+    })
+    if (upd.count === 0) {
+      throw new ErrorDeNegocio('La caja cambió mientras tanto (se compró alguna pieza o se anotó un pago). Recargá la página.')
+    }
+
+    // Invariante de express: nada en express es landed; en aéreo con proveedor sale de SupplierPrice.
+    if (envio.modo !== destino.modo && envio.items.length > 0) {
+      if (destino.modo === 'express') {
+        await tx.pedidoItem.updateMany({ where: { envioId, isLanded: true }, data: { isLanded: false } })
+      } else if (envio.supplier) {
+        const piezaIds = envio.items.flatMap(i => (i.productId != null ? [i.productId] : []))
+        if (piezaIds.length > 0) {
+          const landed = await tx.supplierPrice.findMany({
+            where: { supplierId: envio.supplier.id, productId: { in: piezaIds }, isLanded: true },
+            select: { productId: true },
+          })
+          const landedIds = landed.map(l => l.productId)
+          if (landedIds.length > 0) {
+            await tx.pedidoItem.updateMany({
+              where: { envioId, productId: { in: landedIds } },
+              data: { isLanded: true },
+            })
+          }
+        }
+      }
+    }
+
+    // Si dejó de ser express, ningún presupuesto sin confirmar puede quedar apuntándola como caja express.
+    if (destino.modo !== 'express') {
+      await tx.pedido.updateMany({ where: { cajaExpressId: envioId }, data: { cajaExpressId: null } })
+    }
+
+    pedidoIds = [...new Set(envio.items.map(i => i.pedidoId))]
+  }, { maxWait: 10_000, timeout: 15_000 }))
+
+  if (r.ok) {
+    revalidarCaja(envioId)
+    revalidatePath('/presupuestos')
+    for (const pid of pedidoIds) revalidatePath(`/presupuestos/${pid}`)
+  }
+  return r
 }
 
 function revalidarCaja(envioId: number) {

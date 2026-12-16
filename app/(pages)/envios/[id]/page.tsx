@@ -18,7 +18,11 @@ import { METODOS_PAGO_EGRESO } from '@/lib/pagos'
 import { limpiarNombre } from '@/lib/utils'
 import { calcEnvio, LB_POR_KG, type EnvioItemInput, type ConfigMap, type ProveedorEnvio } from '@/lib/calc'
 import { inboundDe, inboundMeta } from '@/lib/inbound'
-import { reenvioDe, reenvioMeta, tarifaEquilibrioKgInr, motivoReenvioNoCoincide, tablaPorKilo } from '@/lib/reenvio'
+import {
+  reenvioDe, reenvioMeta, tarifaEquilibrioKgInr, motivoReenvioNoCoincide, tablaPorKilo,
+  motivoRutaCajaFija, type RutaCajaKey,
+} from '@/lib/reenvio'
+import CambiarRutaEnvio from '@/components/CambiarRutaEnvio'
 import { modoDeEnvio, MODOS } from '@/lib/modo'
 import { motivoExpressNoAprobable, topeDeCaja } from '@/lib/express'
 import { contextoCosteo, costearAereo, ENVIO_COSTEO_INCLUDE } from '@/lib/costo-envios'
@@ -74,6 +78,7 @@ import {
   registrarPagoProveedor,
   confirmarCajaAerea,
   volverCajaABorrador,
+  cambiarRutaEnvio,
   moverPedidoACaja,
 } from '../actions'
 
@@ -180,6 +185,7 @@ export default async function EnvioDetailPage({ params }: { params: Promise<{ id
           orderBy: { id: 'asc' },
         },
         cajas: { select: CAJA_SELECT, orderBy: { id: 'asc' } },
+        _count: { select: { movimientos: true, partes: true } },
       },
     }),
     db.config.findMany(),
@@ -967,6 +973,18 @@ export default async function EnvioDetailPage({ params }: { params: Promise<{ id
   // paga ni avanza (ver confirmarCajaAerea). Vuelve a borrador solo si no pasó nada todavía.
   const esBorrador = envio.estado === 'borrador'
   const puedeVolverABorrador = !esBorrador && compradas === 0 && lineasConCostoReal === 0
+  const motivoRutaFija = motivoRutaCajaFija({
+    modo: envio.modo,
+    estado: envio.estado,
+    despachaProveedor: inboundCaja === 'cotizado',
+    hayCompradas: envio.items.some(
+      it => it.costRealUsd != null || it.shippingStatus !== 'pendiente' || it.compraId != null || it.compradoAt != null,
+    ),
+    hayMovimientos: envio._count.movimientos > 0,
+    hayFleteFacturado: costoRealAereo != null || costoRealMaritimo != null || tramoUsd != null,
+    esCompraPartida: envio.compraDeId != null || envio._count.partes > 0,
+  })
+  const rutaActual = `${modoEnvio}::${reenvioDe(envio.reenvio)}` as RutaCajaKey
   // Cada paso dice en qué pestaña se resuelve y qué hay que hacer: el próximo es el botón principal.
   const pasos: { texto: string; hecho: boolean; tab: string; accion: string }[] = [
     { texto: 'Asignada', hecho: envio.items.length > 0, tab: 'contenido', accion: 'Agregar pedidos' },
@@ -1065,7 +1083,14 @@ export default async function EnvioDetailPage({ params }: { params: Promise<{ id
               <summary className="list-none cursor-pointer px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white hover:bg-gray-50 font-medium text-gray-700 [&::-webkit-details-marker]:hidden">
                 Más <span aria-hidden="true">▾</span>
               </summary>
-              <div className="absolute right-0 z-20 mt-1 w-64 rounded-lg border border-gray-200 bg-white p-3 shadow-lg space-y-3">
+              <div className="absolute right-0 z-20 mt-1 w-72 rounded-lg border border-gray-200 bg-white p-3 shadow-lg space-y-3">
+                {motivoRutaFija == null ? (
+                  <CambiarRutaEnvio key={rutaActual} actual={rutaActual} action={cambiarRutaEnvio.bind(null, envio.id)} />
+                ) : inboundCaja !== 'cotizado' && envio.estado !== 'entregado' && (
+                  <p className="text-xs text-gray-500 border-b border-gray-100 pb-3">
+                    Tipo de envío fijo: {motivoRutaFija}
+                  </p>
+                )}
                 {puedeVolverABorrador ? (
                   <FormConResultado action={volverCajaABorrador.bind(null, envio.id)}>
                     <PendingButton className="text-sm text-gray-700 hover:text-gray-900 underline disabled:opacity-50">
@@ -1127,15 +1152,15 @@ export default async function EnvioDetailPage({ params }: { params: Promise<{ id
         <dl aria-label="Resumen de la caja" className="grid grid-cols-2 lg:grid-cols-5 gap-px overflow-hidden rounded-xl border border-gray-100 bg-gray-100 shadow-sm mb-5">
           {topeExpress ? (
             <Kpi
-              titulo="Tope del paquete express"
-              valor={usd(calc.landedUsd)}
+              titulo="Tope express (productos)"
+              valor={usd(calc.productCostUsd)}
               tono={topeExpress.excede ? 'text-red-700' : 'text-gray-900'}
-              detalle={`de ${usd(topeExpress.topeUsd)} · ${topeExpress.excede ? `se pasa ${usd(-topeExpress.holguraUsd)}` : `quedan ${usd(topeExpress.holguraUsd)}`}${calc.caja.medido ? '' : ' · suma de piezas'}`}
+              detalle={`de ${usd(topeExpress.topeUsd)} · ${topeExpress.excede ? `se pasa ${usd(-topeExpress.holguraUsd)}` : `quedan ${usd(topeExpress.holguraUsd)}`} · landed ${usd(calc.landedUsd)}`}
             >
               <span aria-hidden="true" className="mt-2 block h-1.5 rounded-full bg-gray-100 overflow-hidden">
                 <span
-                  className={`block h-full rounded-full ${topeExpress.excede ? 'bg-red-500' : calc.landedUsd > topeExpress.topeUsd * 0.85 ? 'bg-amber-500' : 'bg-green-500'}`}
-                  style={{ width: `${Math.min(calc.landedUsd / topeExpress.topeUsd, 1) * 100}%` }}
+                  className={`block h-full rounded-full ${topeExpress.excede ? 'bg-red-500' : calc.productCostUsd > topeExpress.topeUsd * 0.85 ? 'bg-amber-500' : 'bg-green-500'}`}
+                  style={{ width: `${Math.min(calc.productCostUsd / topeExpress.topeUsd, 1) * 100}%` }}
                 />
               </span>
             </Kpi>

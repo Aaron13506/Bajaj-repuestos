@@ -263,3 +263,63 @@ export function motivoReenvioFijo(p: { via: string | null | undefined; status: s
   if (p.enCaja) return 'Ya tiene piezas en una caja: el reenvío es el de la caja.'
   return null
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Cambiar el tipo de envío (modo + reenvío) de una caja antes de comprar
+//
+// Comprar una pieza significa que ya se despachó a la dirección de ese depósito (Shoppre o el
+// reenvío por kilo). Mientras no se haya comprado nada ni haya plata o flete cargado contra la
+// caja, el tipo de envío se puede cambiar libremente entre aéreo/express y Shoppre/por kilo.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface CajaParaCambiarRuta {
+  modo: string
+  estado: string
+  /** El proveedor despacha él mismo (inbound 'cotizado'): no pasa por depósito ni va por express. */
+  despachaProveedor: boolean
+  /** Alguna línea ya se compró, tiene costo real o avanzó de pendiente. */
+  hayCompradas: boolean
+  /** Ya hay pagos o movimientos anotados contra la caja. */
+  hayMovimientos: boolean
+  /** Ya hay un flete facturado cargado en la caja. */
+  hayFleteFacturado: boolean
+  /** Es parte de una compra partida (comparte compra/ruta con otra caja). */
+  esCompraPartida: boolean
+}
+
+/** Por qué no se le puede cambiar el tipo de envío (modo/reenvío) a esta caja, o null si se puede. */
+export function motivoRutaCajaFija(c: CajaParaCambiarRuta): string | null {
+  if (c.modo !== 'aereo' && c.modo !== 'express') return 'Solo se cambia el tipo de envío en cajas aéreas o express.'
+  if (c.estado === 'entregado') return 'Esta caja ya se entregó.'
+  if (c.despachaProveedor) return 'El proveedor de esta caja despacha él mismo: no pasa por depósito ni va por express.'
+  if (c.esCompraPartida) return 'Esta caja es parte de una compra partida: no puede cambiar de tipo por separado.'
+  if (c.hayCompradas) return 'Ya hay piezas compradas o en camino: al comprar ya salieron a esa dirección.'
+  if (c.hayMovimientos) return 'Ya hay pagos anotados contra esta caja.'
+  if (c.hayFleteFacturado) return 'Ya hay un flete facturado cargado en esta caja.'
+  return null
+}
+
+export const RUTAS_CAJA = [
+  { key: 'aereo::shoppre', modo: 'aereo', reenvio: 'shoppre', label: 'Aéreo · Shoppre (por Miami)' },
+  { key: 'aereo::por_kilo', modo: 'aereo', reenvio: 'por_kilo', label: 'Aéreo · Reenvío por kilo (por Miami)' },
+  { key: 'express::shoppre', modo: 'express', reenvio: 'shoppre', label: 'Express · Shoppre directo (tope $100)' },
+  { key: 'express::por_kilo', modo: 'express', reenvio: 'por_kilo', label: 'Express · Por USA (por kilo + One Way)' },
+] as const
+
+export type RutaCajaKey = (typeof RUTAS_CAJA)[number]['key']
+
+export function parsearRutaCaja(raw: string | null | undefined): { modo: 'aereo' | 'express'; reenvio: Reenvio } | null {
+  const encontrada = RUTAS_CAJA.find(r => r.key === raw)
+  return encontrada ? { modo: encontrada.modo, reenvio: encontrada.reenvio } : null
+}
+
+/** Por qué esta caja no puede pasar al destino elegido según los pedidos que ya lleva, o null si puede. */
+export function motivoDestinoRutaCaja(
+  destino: { modo: 'aereo' | 'express'; reenvio: Reenvio },
+  tienePedidosExpress: boolean,
+): string | null {
+  if (destino.modo === 'aereo' && tienePedidosExpress) {
+    return 'Esta caja tiene pedidos express (entrega rápida prometida): quitalos antes de pasarla a aérea normal.'
+  }
+  return null
+}
