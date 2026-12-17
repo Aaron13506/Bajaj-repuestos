@@ -81,6 +81,15 @@ import {
   tieneTraduccionPieza,
 } from '../lib/nombres'
 import { chequearTraduccion, MAX_NOMBRE_TRADUCIDO, parseTraducciones } from '../lib/traducciones-parse'
+import { esMetodoPagoValido, METODOS_PAGO_EGRESO, METODOS_PAGO_INGRESO } from '../lib/pagos'
+import { compraEnvioPrompt } from '../lib/prompts'
+import {
+  conciliarCompra,
+  construirPendientesPrompt,
+  parseCompraIa,
+  resumirFaltantesTrasSeleccion,
+  type LineaParaCompra,
+} from '../lib/compra-ia'
 
 const cfg: ConfigMap = {
   inr_usd_rate: '94.95',
@@ -2742,6 +2751,156 @@ console.log('\nNOMBRES BILINGÜES Y TRADUCCIONES IA')
   }
 }
 
+// ─── Conciliación rápida de compras con IA (lib/compra-ia.ts) ─────────────────
+{
+  const si = (b: unknown) => (b ? 1 : 0)
+  const lineasBase: LineaParaCompra[] = [
+    {
+      itemId: 101, pedidoId: 10, clientName: 'Carlos', propio: false,
+      nombre: 'Pastilla freno', sku: 'JR161036', quantity: 2, esConjunto: false,
+      estimadoUsd: 12, shippingStatus: 'pendiente', siguienteEtapa: 'camino_shoppre', bloqueada: false,
+      piezas: [{ sku: 'JR161036', altSkus: ['JR161099'], etiqueta: null, nombre: 'Pastilla freno', unidades: 2 }],
+    },
+    {
+      itemId: 102, pedidoId: 12, clientName: 'Stock propio', propio: true,
+      nombre: 'Pastilla freno', sku: 'JR161036', quantity: 1, esConjunto: false,
+      estimadoUsd: 6, shippingStatus: 'pendiente', siguienteEtapa: 'camino_shoppre', bloqueada: false,
+      piezas: [{ sku: 'JR161036', altSkus: ['JR161099'], etiqueta: null, nombre: 'Pastilla freno', unidades: 1 }],
+    },
+    {
+      itemId: 103, pedidoId: 15, clientName: 'María', propio: false,
+      nombre: 'Pastilla freno', sku: 'JR161036', quantity: 1, esConjunto: false,
+      estimadoUsd: 6, shippingStatus: 'pendiente', siguienteEtapa: 'camino_shoppre', bloqueada: false,
+      piezas: [{ sku: 'JR161036', altSkus: ['JR161099'], etiqueta: null, nombre: 'Pastilla freno', unidades: 1 }],
+    },
+    {
+      itemId: 104, pedidoId: 16, clientName: 'Luis', propio: false,
+      nombre: 'Kit suspensión', sku: null, quantity: 1, esConjunto: true,
+      estimadoUsd: 25, shippingStatus: 'pendiente', siguienteEtapa: 'camino_shoppre', bloqueada: false,
+      piezas: [
+        { sku: 'AA101', altSkus: [], etiqueta: 'Estopera (AA101)', nombre: 'Estopera', unidades: 2 },
+        { sku: 'BB202', altSkus: [], etiqueta: 'Guardapolvo (BB202)', nombre: 'Guardapolvo', unidades: 2 },
+      ],
+    },
+    {
+      itemId: 105, pedidoId: 17, clientName: 'Ana', propio: false,
+      nombre: 'Accesorio sin SKU', sku: null, quantity: 1, esConjunto: false,
+      estimadoUsd: 10, shippingStatus: 'pendiente', siguienteEtapa: 'camino_shoppre', bloqueada: false,
+      piezas: [{ sku: null, altSkus: [], etiqueta: null, nombre: 'Accesorio sin SKU', unidades: 1 }],
+    },
+    {
+      itemId: 106, pedidoId: 18, clientName: 'Pedro', propio: false,
+      nombre: 'Pieza agotada', sku: 'ZZ999', quantity: 1, esConjunto: false,
+      estimadoUsd: 5, shippingStatus: 'pendiente', siguienteEtapa: 'camino_shoppre', bloqueada: true,
+      piezas: [{ sku: 'ZZ999', altSkus: [], etiqueta: null, nombre: 'Pieza agotada', unidades: 1 }],
+    },
+  ]
+
+  // 1) Prompt consolidado: suma JR161036 (2+1+1=4), incluye altSkus, itemId para sin-SKU y excluye bloqueada
+  const pendPrompt = construirPendientesPrompt(lineasBase)
+  const jrPrompt = pendPrompt.find(p => p.sku === 'JR161036')
+  const sinSkuPrompt = pendPrompt.find(p => p.sku === null)
+  check('compra-ia: construirPendientesPrompt consolida SKU y altSkus', si(
+    jrPrompt?.qtyPendiente === 4 && jrPrompt.altSkus?.includes('JR161099') && !pendPrompt.some(p => p.sku === 'ZZ999'),
+  ), 1)
+  check('compra-ia: construirPendientesPrompt asigna itemId a pieza sin SKU', si(
+    sinSkuPrompt?.itemId === 105 && sinSkuPrompt.qtyPendiente === 1,
+  ), 1)
+
+  const promptTxt = compraEnvioPrompt({ envio: 'Caja #9', proveedor: '99rpm', pendientes: pendPrompt })
+  check('compraEnvioPrompt incluye nombre de caja, proveedor, lista pendiente y prohíbe precios', si(
+    promptTxt.includes('Caja #9') && promptTxt.includes('99rpm') && promptTxt.includes('JR161036') && promptTxt.includes('NO INCLUYAS PRECIOS'),
+  ), 1)
+
+  // 2) Parseo tolerante: texto alrededor del bloque ```json```, ignora qty=0, comprado=false y shipping, suma duplicados
+  const respuestaIa = `Resumen: compraste 3 pastillas y medio kit.
+\`\`\`json
+{
+  "comprados": [
+    { "sku": "JR161099", "qty": 2 },
+    { "sku": "jr-161036", "qty": 1 },
+    { "sku": "AA101", "qty": 2 },
+    { "sku": "BB202", "qty": 0 },
+    { "sku": "NO_COMPRADO", "qty": 1, "comprado": false },
+    { "sku": "Shipping", "qty": 1 },
+    { "itemId": 105, "qty": 1 },
+    { "sku": "ZZ999", "qty": 1 },
+    { "sku": "AJENO123", "qty": 2 }
+  ],
+  "noReconocidos": [{ "texto": "Tornillo raro", "qty": 3, "motivo": "sin código" }]
+}
+\`\`\``
+
+  const parsed = parseCompraIa(respuestaIa)
+  check('parseCompraIa: lee JSON cercado, ignora qty=0/false/shipping y noReconocidos', si(
+    parsed.errores.length === 0 &&
+    parsed.noReconocidos.length === 1 &&
+    !parsed.comprados.some(c => c.sku === 'BB202' || c.sku === 'NO_COMPRADO' || c.sku === 'Shipping'),
+  ), 1)
+
+  // 3) Conciliación: clientes primero (101 + 103 cubiertas con 3 pastillas, 102 propio queda pendiente!),
+  //    105 cubierta por itemId, 104 conjunto queda PARCIAL (falta 2× BB202), ZZ999 bloqueada, AJENO123 no_en_caja.
+  const conc = conciliarCompra(lineasBase, parsed)
+  const idsCompletas = conc.completas.map(c => c.linea.itemId).sort((a, b) => a - b)
+  check('conciliarCompra: prioriza clientes antes que stock propio y cruza altSku + itemId', si(
+    idsCompletas.join(',') === '101,103,105' &&
+    conc.pendientes.length === 1 && conc.pendientes[0].linea.itemId === 102,
+  ), 1)
+  check('conciliarCompra: detecta conjunto parcial y lista exactamente qué falta', si(
+    conc.parciales.length === 1 &&
+    conc.parciales[0].linea.itemId === 104 &&
+    conc.parciales[0].piezas.find(p => p.sku === 'BB202')?.faltan === 2 &&
+    conc.parciales[0].piezas.find(p => p.sku === 'AA101')?.faltan === 0,
+  ), 1)
+  check('conciliarCompra: separa bloqueadas y ajenas a la caja', si(
+    conc.noEnCaja.some(x => x.sku === 'ZZ999' && x.motivo === 'bloqueada') &&
+    conc.noEnCaja.some(x => x.sku === 'AJENO123' && x.motivo === 'no_en_caja'),
+  ), 1)
+  check('conciliarCompra: faltanPorSku suma exactamente 1× JR161036 y 2× BB202', si(
+    conc.faltanPorSku.length === 2 &&
+    conc.faltanPorSku.find(f => f.sku === 'JR161036')?.qty === 1 &&
+    conc.faltanPorSku.find(f => f.sku === 'BB202')?.qty === 2,
+  ), 1)
+
+  // 4) Greedy-with-skip + sobrantes: si compré 1 pastilla y #10 pide 2 mientras #15 pide 1 → cubre #15 y deja #10 pendiente.
+  const concSkip = conciliarCompra(lineasBase, parseCompraIa(JSON.stringify({ comprados: [{ sku: 'JR161036', qty: 1 }, { sku: 'AA101', qty: 5 }, { sku: 'BB202', qty: 2 }] })))
+  check('conciliarCompra: cubre línea que cabe (×1) si la más vieja pide ×2, y reporta sobrante', si(
+    concSkip.completas.some(c => c.linea.itemId === 103) &&
+    concSkip.completas.some(c => c.linea.itemId === 104) &&
+    concSkip.pendientes.some(c => c.linea.itemId === 101) &&
+    concSkip.sobrantes.some(s => s.sku === 'AA101' && s.sobran === 3),
+  ), 1)
+
+  // 5) resumirFaltantesTrasSeleccion recalcula en vivo al tildar/destildar
+  const faltanSel = resumirFaltantesTrasSeleccion(lineasBase, new Set([101, 102, 103, 105]))
+  check('resumirFaltantesTrasSeleccion refleja las líneas no tildadas (excluyendo bloqueadas)', si(
+    faltanSel.length === 2 &&
+    faltanSel.every(f => f.sku === 'AA101' || f.sku === 'BB202') &&
+    !faltanSel.some(f => f.sku === 'ZZ999'),
+  ), 1)
+
+  // 6) Fallback a texto plano
+  const planoCompra = parseCompraIa('JR161036 x2\nAA101 1 Estopera')
+  check('parseCompraIa: tolera texto plano SKU + cantidad', si(
+    planoCompra.errores.length === 0 &&
+    planoCompra.comprados.length === 2 &&
+    planoCompra.comprados[0].qty === 2 &&
+    planoCompra.comprados[1].qty === 1,
+  ), 1)
+
+  // 7) Método de pago obligatorio (esMetodoPagoValido)
+  check('esMetodoPagoValido acepta todos los métodos de ingreso y egreso', si(
+    METODOS_PAGO_INGRESO.every(m => esMetodoPagoValido(m)) &&
+    METODOS_PAGO_EGRESO.every(m => esMetodoPagoValido(m)),
+  ), 1)
+  check('esMetodoPagoValido rechaza vacío, null, undefined e inventados', si(
+    !esMetodoPagoValido(null) &&
+    !esMetodoPagoValido(undefined) &&
+    !esMetodoPagoValido('') &&
+    !esMetodoPagoValido('   ') &&
+    !esMetodoPagoValido('Zelle'),
+  ), 1)
+}
 
 console.log(`\n${fallos === 0 ? '✅ todo ok' : `❌ ${fallos} fallos`}\n`)
 process.exit(fallos === 0 ? 0 : 1)

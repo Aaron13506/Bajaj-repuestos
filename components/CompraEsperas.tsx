@@ -86,6 +86,7 @@ export function SinStockCaja({ filas, ...acciones }: AccionesSinStock & { filas:
 function SinStockItem({ f, proveedor, salio, resolver, sacar, mover, separar, destinos, metodos }: AccionesSinStock & { f: SinStockFila }) {
   const { pending, error, ejecutar } = useAccionDirecta()
   const [reembolso, setReembolso] = useState(false)
+  const [devueltoUsd, setDevueltoUsd] = useState('')
   const [destino, setDestino] = useState(String(destinos[0]?.id ?? ''))
   const campos = (c: Record<string, string>) => {
     const d = new FormData()
@@ -175,13 +176,14 @@ function SinStockItem({ f, proveedor, salio, resolver, sacar, mover, separar, de
           <label className="flex flex-col gap-1 text-xs font-semibold text-gray-700">
             Cuánto te devolvió {proveedor} (USD)
             <input name="devueltoProveedorUsd" required inputMode="decimal" autoComplete="off"
+              value={devueltoUsd} onChange={e => setDevueltoUsd(e.target.value)}
               placeholder={f.pagadoUsd != null ? `pagaste ${f.pagadoUsd.toFixed(2)}` : '0.00'}
               className="w-36 border border-gray-300 rounded-lg px-2 py-1.5 text-sm font-mono font-normal bg-white" />
           </label>
           <label className="flex flex-col gap-1 text-xs font-semibold text-gray-700">
             Por dónde
-            <select name="metodoDevuelto" defaultValue="" className="min-h-9 border border-gray-300 rounded-lg px-2 py-1.5 text-sm font-normal bg-white">
-              <option value="">—</option>
+            <select name="metodoDevuelto" defaultValue="" required={(parseFloat(devueltoUsd.replace(',', '.')) || 0) > 0} className="min-h-9 border border-gray-300 rounded-lg px-2 py-1.5 text-sm font-normal bg-white">
+              <option value="">Elegí…</option>
               {metodos.map(m => <option key={m} value={m}>{m}</option>)}
             </select>
           </label>

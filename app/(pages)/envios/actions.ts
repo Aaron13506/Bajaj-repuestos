@@ -1,6 +1,7 @@
 'use server'
 
 import { cuentaDeMetodo } from '@/lib/cuentas'
+import { esMetodoPagoValido } from '@/lib/pagos'
 import { db } from '@/lib/db'
 import { Prisma } from '@prisma/client'
 import { revalidatePath } from 'next/cache'
@@ -1031,6 +1032,7 @@ export async function pagarFlete(envioId: number, tramo: string, formData: FormD
   const monto = parseFloat(((formData.get('monto') as string) ?? '').trim().replace(',', '.'))
   if (!Number.isFinite(monto) || monto <= 0) return fallo('El monto tiene que ser mayor que 0.')
   const metodoPago = (formData.get('metodoPago') as string)?.trim() || null
+  if (!esMetodoPagoValido(metodoPago)) return fallo('Elegí el método de pago.')
   const descripcion = (formData.get('descripcion') as string)?.trim() || null
   const rawDate = (formData.get('fecha') as string)?.trim()
   const fecha = rawDate ? new Date(`${rawDate}T12:00:00`) : new Date()
@@ -1146,6 +1148,7 @@ export async function registrarPagoProveedor(envioId: number, formData: FormData
   // quedaría anotada como egreso con un nombre que no le corresponde.
   if (!(CATEGORIAS_EGRESO as readonly string[]).includes(categoria)) return fallo('Esa categoría no es un egreso.')
   const metodoPago = (formData.get('metodoPago') as string)?.trim() || null
+  if (!esMetodoPagoValido(metodoPago)) return fallo('Elegí el método de pago.')
   const descripcion = (formData.get('descripcion') as string)?.trim() || null
   const rawDate = (formData.get('fecha') as string)?.trim()
   const fecha = rawDate ? new Date(`${rawDate}T12:00:00`) : new Date()

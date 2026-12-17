@@ -17,7 +17,7 @@ import { escalonBcvVigente } from '@/lib/calc'
 import { toConfigMap, num } from '@/lib/config'
 import { bloquearPedido, cobrarPedido, devolverACliente } from '@/lib/movimientos'
 import { cuentaDeMetodo, leerCobroBs } from '@/lib/cuentas'
-import { METODOS_PAGO_EGRESO } from '@/lib/pagos'
+import { esMetodoPagoValido, METODOS_PAGO_EGRESO } from '@/lib/pagos'
 import { leerDevolucion } from '@/lib/devolucion'
 import { bloquearDescontinuadas } from '@/lib/descontinuadas'
 import { estadoLinea } from '@/lib/pedido-edicion'
@@ -452,7 +452,7 @@ export async function confirmarEntrega(pedidoId: number, formData: FormData): Pr
   // Vacío = no pagó nada en la entrega (ya estaba pago, o se lo lleva debiendo). Ilegible se rechaza.
   const monto = bs.cobro ? bs.cobro.montoUsd : crudo === '' ? 0 : parseFloat(crudo.replace(',', '.'))
   if (!Number.isFinite(monto) || monto < 0) return fallo('Lo que pagó no es un número válido.')
-  if (monto > 0 && !metodoPago) return fallo('Elegí cómo pagó.')
+  if (monto > 0 && !esMetodoPagoValido(metodoPago)) return fallo('Elegí cómo pagó.')
   const vuelto = leerDevolucion(formData)
   if (!vuelto.ok) return fallo(vuelto.error)
   if (vuelto.devolucion && monto === 0) return fallo('Hay vuelto sin pago: anotá lo que entregó el cliente.')
@@ -747,6 +747,9 @@ async function registrarReembolsoProveedor(
   detalle: string[],
 ) {
   if (devuelto == null || devuelto <= 0) return
+  if (!esMetodoPagoValido(metodo)) {
+    throw new ErrorDeNegocio('Elegí por dónde te devolvió la plata el proveedor.')
+  }
   await tx.movimiento.create({
     data: {
       fecha: new Date(),
@@ -786,6 +789,9 @@ export async function resolverIncidencia(incidenciaId: number, formData: FormDat
   const devueltoProveedor = devueltoCrudo === '' ? null : Number(devueltoCrudo)
   const metodoDevuelto = (formData.get('metodoDevuelto') as string)?.trim() || null
   if (metodoDevuelto != null && !(METODOS_PAGO_EGRESO as readonly string[]).includes(metodoDevuelto)) {
+    return fallo('Elegí por dónde te devolvió la plata el proveedor.')
+  }
+  if (resolucion === 'reembolso' && devueltoProveedor != null && devueltoProveedor > 0 && !metodoDevuelto) {
     return fallo('Elegí por dónde te devolvió la plata el proveedor.')
   }
 

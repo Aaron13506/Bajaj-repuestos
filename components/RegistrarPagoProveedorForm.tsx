@@ -59,7 +59,7 @@ export default function RegistrarPagoProveedorForm({ action, methods }: Props) {
 
             <label className="block">
               <span className="block text-xs font-medium text-gray-600 mb-1">Método de pago</span>
-              <select name="metodoPago" defaultValue={methods[0]} className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+              <select name="metodoPago" defaultValue={methods[0]} required className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                 {methods.map(m => <option key={m} value={m}>{m}</option>)}
               </select>
             </label>

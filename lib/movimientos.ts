@@ -7,7 +7,7 @@ import { resumirCbm, costoEmbarque } from '@/lib/cbm'
 import { lookupDeConjuntos, expandCostPieces, type ProductCost } from '@/lib/envio-build'
 import type { BundlePiece } from '@/lib/bundle'
 import { ok, fallo, ErrorDeNegocio, type ActionResult } from '@/lib/action-result'
-import { cobraEnBolivares } from '@/lib/pagos'
+import { cobraEnBolivares, esMetodoPagoValido } from '@/lib/pagos'
 import { CUENTAS, cuentaDeMetodo, datosBs, type Cuenta, type DatosBs } from '@/lib/cuentas'
 import { convertir, usdPorBsAlConvertir, usdPorBsEnCuenta } from '@/lib/conversion'
 import { notaCobroBcv, realDeCobro, resumenCobro } from '@/lib/cobro-bcv'
@@ -159,6 +159,7 @@ export interface IngresoPedido {
 
 // Un cobro de un pedido: el movimiento en el libro y el aumento del depósito, juntos.
 export async function registrarIngresoPedido(tx: Tx, i: IngresoPedido) {
+  if (!esMetodoPagoValido(i.metodoPago)) throw new ErrorDeNegocio('Elegí el método de pago.')
   await ajustarDeposito(tx, i.pedidoId, i.monto)
   await tx.movimiento.create({
     data: {
@@ -195,6 +196,7 @@ export interface DevolucionPedido {
 // el pedido tiene cobrado: devolver de más dejaría un depósito negativo y un libro que dice que
 // salió plata que nunca entró.
 export async function devolverACliente(tx: Tx, d: DevolucionPedido): Promise<void> {
+  if (!esMetodoPagoValido(d.metodoPago)) throw new ErrorDeNegocio('Elegí el método de pago de la devolución.')
   const actual = await bloquearPedido(tx, d.pedidoId)
   if (!actual) throw new ErrorDeNegocio('Ese pedido ya no existe. Recargá la página.')
   const monto = aCentavos(d.monto)
@@ -237,6 +239,7 @@ export interface CobroPedido extends Omit<IngresoPedido, 'bs'> {
 // pasan los dos por acá. Cuando el segundo guardaba el monto tal cual, un pago en Bs entraba
 // en dólares BCV como si fueran reales — inflaba la caja y dejaba corto el saldo del cliente.
 export async function cobrarPedido(tx: Tx, i: CobroPedido): Promise<ActionResult> {
+  if (!esMetodoPagoValido(i.metodoPago)) return fallo('Elegí el método de pago.')
   const actual = await bloquearPedido(tx, i.pedidoId)
   if (!actual) return fallo('Ese pedido ya no existe. Recargá la página.')
   // Un pedido cancelado ya no cobra: lo que dejó se decidió al cancelarlo (devuelto o retenido).
@@ -910,6 +913,7 @@ export async function registrarCompra(formData: FormData): Promise<ResultadoComp
   if (!Number.isFinite(monto) || monto <= 0) return fallo('El total pagado tiene que ser mayor a 0.')
 
   const metodoPago = (formData.get('metodoPago') as string)?.trim() || null
+  if (!esMetodoPagoValido(metodoPago)) return fallo('Elegí el método de pago.')
   const descripcion = (formData.get('descripcion') as string)?.trim() || null
   const rawDate = (formData.get('fecha') as string)?.trim()
   const fecha = rawDate ? new Date(`${rawDate}T12:00:00`) : new Date()

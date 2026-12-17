@@ -24,7 +24,7 @@ import { describirOps, planEdicion, estadoLinea, motivoEdicionSinCliente, type L
 import { pasarAStockPropio, registrarEvento, SELECT_LINEA_MOVIBLE } from '@/lib/pedido-derivado'
 import { cerradosPorEdicion } from '@/lib/incidencias'
 import { notaCobroBcv, realDeCobro, resumenCobro } from '@/lib/cobro-bcv'
-import { cobraEnBolivares } from '@/lib/pagos'
+import { cobraEnBolivares, esMetodoPagoValido } from '@/lib/pagos'
 import { esLineaAvanzada, motivoExpressNoAprobable, viaDe } from '@/lib/express'
 import { expressDelPedido } from '@/lib/express-pedido'
 import { leerRutaPresupuesto, type Reenvio } from '@/lib/reenvio'
@@ -752,6 +752,9 @@ export async function aprobarPedido(id: number, formData: FormData): Promise<Act
     }
 
     const delta = (nuevoDeposito ?? 0) - anterior
+    if (delta > 0.01 && !esMetodoPagoValido(paymentMethod)) {
+      return fallo('Elegí el método de pago.')
+    }
 
     await tx.pedido.update({
       where: { id },
@@ -821,6 +824,7 @@ export async function aprobarPedido(id: number, formData: FormData): Promise<Act
 // guarda como el saldo real exacto (ver realDeCobro).
 export async function registrarPagoPedido(pedidoId: number, formData: FormData): Promise<ActionResult> {
   const metodoPago = (formData.get('metodoPago') as string)?.trim() || null
+  if (!esMetodoPagoValido(metodoPago)) return fallo('Elegí el método de pago.')
   const bs = leerCobroBs(formData, metodoPago)
   if (!bs.ok) return fallo(bs.error)
   const monto = bs.cobro ? bs.cobro.montoUsd : parseFloat((formData.get('monto') as string)?.trim() ?? '')

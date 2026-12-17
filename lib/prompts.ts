@@ -577,3 +577,63 @@ Reglas del JSON:
 - No incluyas nameEn, precios, pesos ni comentarios dentro del JSON.
 - El bloque tiene que ser JSON válido y contener únicamente ese objeto: la tabla de revisión va FUERA.`
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Prompt para anotar rápido qué se compró en un envío (caja aérea / express).
+//
+// Lleva embebida la lista de piezas PENDIENTES de esa caja para que el usuario pegue
+// encima su captura de carrito, confirmación de pedido, PDF o mensaje de WhatsApp, y
+// la IA cruce contra los SKU exactos de la caja y devuelva solo lo que SÍ se compró.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface ContextoCompraEnvioPrompt {
+  envio: string
+  proveedor: string
+  pendientes: {
+    sku: string | null
+    altSkus?: string[]
+    itemId?: number
+    nombre: string
+    qtyPendiente: number
+  }[]
+}
+
+export function compraEnvioPrompt(ctx: ContextoCompraEnvioPrompt): string {
+  const listaJson = JSON.stringify(ctx.pendientes, null, 2)
+  return `Vas a cruzar lo que SÍ compré contra la lista de repuestos PENDIENTES de mi envío «${ctx.envio}» (proveedor: ${ctx.proveedor}).
+Te paso primero la lista pendiente de la caja y al final voy a pegar o adjuntar mi factura, captura de carrito, confirmación de pedido o lista de lo que compré.
+
+REGLAS:
+1. USA EL SKU EXACTO DE LA LISTA PENDIENTE:
+   - Si en mi compra aparece una pieza que coincide por código, por código alterno ("altSkus") o claramente por nombre con una fila de la lista pendiente, devuelve el "sku" EXACTO de la lista pendiente.
+   - Si esa fila de la lista pendiente no tiene "sku" (solo "itemId"), devuélvela con ese "itemId".
+2. SOLO LO QUE SÍ SE COMPRÓ:
+   - En "comprados" pon únicamente las piezas que SÍ se compraron en esta compra, con la cantidad real comprada ("qty", entero >= 1).
+   - Lo que NO compré, quedó agotado/sin stock o no aparece en mi comprobante, NO lo pongas en "comprados" (y tampoco lo pongas con qty 0).
+   - No incluyas líneas de flete, envío, impuestos (GST/IGST), empaque, descuentos ni totales.
+3. NO INCLUYAS PRECIOS NI TOTALES:
+   - El monto pagado lo cargo yo a mano en el sistema. Ignora cualquier columna de precio, subtotal o total.
+4. PIEZAS QUE COMPRÉ PERO NO ESTÁN EN LA LISTA PENDIENTE:
+   - No las fuerces a otro SKU ni las inventes: ponlas en "noReconocidos" con el texto original, su cantidad y el motivo.
+
+QUÉ DEVOLVER:
+1) Un resumen corto FUERA del JSON: cuántas piezas/unidades se compraron, qué piezas de la lista pendiente siguen FALTANDO por comprar, y cualquier duda o ítem fuera de la lista.
+2) Un único bloque \`\`\`json … \`\`\` válido con esta estructura exacta:
+
+\`\`\`json
+{
+  "comprados": [
+    { "sku": "<código exacto de la lista pendiente>", "qty": 2, "nombre": "<nombre de referencia>" }
+  ],
+  "noReconocidos": [
+    { "texto": "<texto del comprobante>", "qty": 1, "motivo": "<por qué no coincidió>" }
+  ]
+}
+\`\`\`
+
+LISTA PENDIENTE DE ESTA CAJA (${ctx.pendientes.length} códigos):
+\`\`\`json
+${listaJson}
+\`\`\`
+
+--- A CONTINUACIÓN PEGO / ADJUNTO LO QUE COMPRÉ ---`
+}

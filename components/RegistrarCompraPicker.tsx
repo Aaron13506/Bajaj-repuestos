@@ -1,9 +1,23 @@
 'use client'
 
-import { useMemo, useRef, useState, useTransition } from 'react'
+import { useCallback, useMemo, useRef, useState, useTransition } from 'react'
 import type { ItemPendienteCosto } from '@/lib/movimientos'
 import type { ActionResult } from '@/lib/action-result'
+import type { LineaParaCompra } from '@/lib/compra-ia'
 import CampoFecha from '@/components/CampoFecha'
+import CompraIA from '@/components/CompraIA'
+
+export interface CompraIaConfig {
+  envioId: number
+  envioNombre: string
+  proveedor: string
+  lineas: LineaParaCompra[]
+  separarConjunto: (
+    envioId: number,
+    itemId: number,
+    piezas: { etiqueta: string; unidades: number }[],
+  ) => Promise<ActionResult>
+}
 
 interface Props {
   items: ItemPendienteCosto[]
@@ -15,6 +29,8 @@ interface Props {
   collapsible?: boolean
   /** Solo en la caja: lo ya pagado contra ella, para ver qué se registró sin ir al libro. */
   pagos?: PagoCaja[]
+  /** Selector rápido con IA embebido arriba del picker (solo tilda ítems; el precio lo pone el usuario). */
+  ia?: CompraIaConfig
 }
 
 export interface PagoCaja {
@@ -30,7 +46,7 @@ export interface PagoCaja {
 
 const usd = (n: number) => `$${n.toFixed(2)}`
 
-export default function RegistrarCompraPicker({ items, action, methods, collapsible = false, pagos = [] }: Props) {
+export default function RegistrarCompraPicker({ items, action, methods, collapsible = false, pagos = [], ia }: Props) {
   const [selected, setSelected] = useState<Set<number>>(new Set())
   // Por SKU junta las líneas que piden el mismo código: sirve para pagar "todas las pastillas".
   const [porSku, setPorSku] = useState(false)
@@ -38,6 +54,7 @@ export default function RegistrarCompraPicker({ items, action, methods, collapsi
   // cerrados: casi siempre se paga todo junto con "Seleccionar todo" y el precio por pieza o
   // por cliente es opcional, así que el detalle no tiene que ocupar la pantalla.
   const [desplegados, setDesplegados] = useState<Set<number>>(new Set())
+  const [avanzarEtapa, setAvanzarEtapa] = useState(true)
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
   // Unidades de cada línea que el proveedor cobró pero no mandó todavía (por id). Vive acá y no en
@@ -46,6 +63,34 @@ export default function RegistrarCompraPicker({ items, action, methods, collapsi
   // `isPending` recién se ve en el próximo render: un segundo submit que entre antes pasaría
   // igual. El ref lo corta en el mismo tick.
   const enVuelo = useRef(false)
+
+  // Info enriquecida de cada línea (SKUs dentro de conjuntos + si sigue en 'pendiente').
+  const infoPorId = useMemo(() => {
+    const m = new Map<number, LineaParaCompra>()
+    for (const l of ia?.lineas ?? []) m.set(l.itemId, l)
+    return m
+  }, [ia])
+
+  const skuVisibleDe = useCallback((i: ItemPendienteCosto): string | null => {
+    if (i.sku) return i.sku
+    const info = infoPorId.get(i.id)
+    if (!info) return null
+    const skus = [...new Set(info.piezas.map(p => p.sku).filter((s): s is string => Boolean(s)))]
+    if (skus.length === 0) return null
+    return skus.length <= 2 ? skus.join(', ') : `${skus.slice(0, 2).join(', ')} +${skus.length - 2}`
+  }, [infoPorId])
+
+  const handleSeleccionarIa = useCallback((ids: number[], pedidosADesplegar: number[]) => {
+    setSelected(new Set(ids))
+    if (pedidosADesplegar.length > 0) {
+      setDesplegados(prev => {
+        const next = new Set(prev)
+        for (const pid of pedidosADesplegar) next.add(pid)
+        return next
+      })
+    }
+    setError(null)
+  }, [])
 
   const grupos = useMemo(() => {
     const porPedido = new Map<number, { pedidoId: number; clientName: string; items: ItemPendienteCosto[] }>()
@@ -63,11 +108,13 @@ export default function RegistrarCompraPicker({ items, action, methods, collapsi
   const grupoSku = useMemo(() => {
     const m = new Map<string, ItemPendienteCosto[]>()
     for (const i of items) {
-      const k = i.sku ?? `linea-${i.id}`
+      const info = infoPorId.get(i.id)
+      const skuUnico = i.sku ?? (info && info.piezas.length === 1 ? info.piezas[0].sku : null)
+      const k = skuUnico ?? `linea-${i.id}`
       m.set(k, [...(m.get(k) ?? []), i])
     }
     return [...m.entries()]
-  }, [items])
+  }, [items, infoPorId])
 
   function toggleDesplegado(pedidoId: number) {
     setDesplegados(prev => {
@@ -100,6 +147,7 @@ export default function RegistrarCompraPicker({ items, action, methods, collapsi
 
   const seleccionados = items.filter(i => selected.has(i.id))
   const estimadoTotal = seleccionados.reduce((s, i) => s + i.estimadoUsd, 0)
+  const seleccionadosPendientes = seleccionados.filter(i => infoPorId.get(i.id)?.shippingStatus === 'pendiente').length
   // Si toda la selección cae en la misma caja, el egreso se linkea a ese envío y
   // "pagado" ahí lo va a contar. Mezclando cajas (o piezas sin asignar) queda suelto.
   const envioIds = new Set(seleccionados.map(i => i.envioId))
@@ -125,6 +173,10 @@ export default function RegistrarCompraPicker({ items, action, methods, collapsi
     for (const id of selected) {
       fd.append('itemIds', String(id))
       if (sinEnviar[id]?.trim()) fd.set(`sinEnviar_${id}`, sinEnviar[id].trim())
+    }
+    if (ia) {
+      fd.set('registrarPago', '1')
+      fd.set('avanzarEtapa', avanzarEtapa ? '1' : '0')
     }
     enVuelo.current = true
     setError(null)
@@ -204,6 +256,17 @@ export default function RegistrarCompraPicker({ items, action, methods, collapsi
     <>
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-x-auto mb-4">
         {collapsible && encabezado}
+        {ia && (
+          <CompraIA
+            envioId={ia.envioId}
+            envioNombre={ia.envioNombre}
+            proveedor={ia.proveedor}
+            lineas={ia.lineas}
+            selected={selected}
+            onSeleccionar={handleSeleccionarIa}
+            separarConjunto={ia.separarConjunto}
+          />
+        )}
         {/* Un solo tilde para agarrar TODO el envío/lista de una — sin esto había que armar
             un pago único para todo tildando pedido por pedido. */}
         <label className="px-4 py-2.5 bg-blue-50/50 border-b border-gray-100 flex flex-wrap items-center gap-x-3 gap-y-1 cursor-pointer">
@@ -234,7 +297,9 @@ export default function RegistrarCompraPicker({ items, action, methods, collapsi
                   onChange={e => toggleGrupo(ids, e.target.checked)}
                   className="size-4 shrink-0 rounded border-gray-300"
                 />
-                <span className="font-mono text-xs text-gray-500 w-28 shrink-0">{its[0].sku ?? 'conjunto'}</span>
+                <span className="font-mono text-xs text-gray-500 w-36 shrink-0 truncate" title={skuVisibleDe(its[0]) ?? undefined}>
+                  {skuVisibleDe(its[0]) ?? 'conjunto'}
+                </span>
                 <span className="flex-1 min-w-0 text-gray-900">
                   {its[0].nombre}
                   <span className="block text-xs text-gray-500">{its.map(i => `#${i.pedidoId} ×${i.quantity}`).join(' · ')}</span>
@@ -306,7 +371,9 @@ export default function RegistrarCompraPicker({ items, action, methods, collapsi
                             />
                           </label>
                         </td>
-                        <td className="px-2 py-2 font-mono text-xs text-gray-500 w-28">{i.sku ?? '—'}</td>
+                        <td className="px-2 py-2 font-mono text-xs text-gray-500 w-36">
+                          {skuVisibleDe(i) ?? '—'}
+                        </td>
                         <td className="px-2 py-2 text-gray-900">{i.nombre}</td>
                         <td className="px-2 py-2 text-xs text-gray-500 w-32">
                           {i.envioId != null ? (i.envioNombre ?? `Envío #${i.envioId}`) : 'sin caja'}
@@ -356,6 +423,17 @@ export default function RegistrarCompraPicker({ items, action, methods, collapsi
                 : 'Mezcla cajas distintas (o piezas sin caja): el egreso queda suelto, sin atribuir a ninguna en particular.'}
             </span>
           )}
+          {ia && seleccionadosPendientes > 0 && (
+            <label className="mt-1.5 inline-flex items-center gap-1.5 text-xs text-gray-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={avanzarEtapa}
+                onChange={e => setAvanzarEtapa(e.target.checked)}
+                className="rounded border-gray-300 accent-blue-600"
+              />
+              Avanzar también {seleccionadosPendientes} {seleccionadosPendientes === 1 ? 'línea pendiente' : 'líneas pendientes'} a en camino
+            </label>
+          )}
         </div>
         <label className="block">
           <span className="block text-xs font-medium text-gray-600 mb-1">Total pagado (USD)</span>
@@ -373,8 +451,8 @@ export default function RegistrarCompraPicker({ items, action, methods, collapsi
         </label>
         <label className="block">
           <span className="block text-xs font-medium text-gray-600 mb-1">Método de pago</span>
-          <select name="metodoPago" defaultValue="" className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-            <option value="">—</option>
+          <select name="metodoPago" defaultValue="" required className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+            <option value="" disabled>Elegí…</option>
             {methods.map(m => <option key={m} value={m}>{m}</option>)}
           </select>
         </label>

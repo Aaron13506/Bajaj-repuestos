@@ -13,6 +13,9 @@ import PendientesCompraButton, {
 } from '@/components/PendientesCompraButton'
 import RegistrarPagoProveedorForm from '@/components/RegistrarPagoProveedorForm'
 import RegistrarCompraPicker, { type PagoCaja } from '@/components/RegistrarCompraPicker'
+import type { LineaParaCompra } from '@/lib/compra-ia'
+import { equivalenciasDe } from '@/lib/alt-sku'
+import { registrarCompraRapidaEnvio, separarPiezasCompradasEnvio } from '../compra-ia-actions'
 import { SinStockCaja, BuscarSinStock, type SinStockFila, type PiezaComprada } from '@/components/CompraEsperas'
 import { METODOS_PAGO_EGRESO } from '@/lib/pagos'
 import { limpiarNombre } from '@/lib/utils'
@@ -43,7 +46,7 @@ import PestanasCaja from '@/components/PestanasCaja'
 import TrayectoCaja from '@/components/TrayectoCaja'
 import SeccionCaja from '@/components/SeccionCaja'
 import { etiquetaPieza, lineaNoViene, perdidaSugerida, sinEnviarDe, textoSinEnviar, tiposPara } from '@/lib/incidencias'
-import { stageSummary, statusIndex } from '@/lib/shipping-status'
+import { nextStatus, routeFor, stageSummary, statusIndex } from '@/lib/shipping-status'
 import AvisarClientes, { type AvisoCliente } from '@/components/AvisarClientes'
 import { resumenCobro } from '@/lib/cobro-bcv'
 import { telefonoIntl } from '@/lib/utils'
@@ -54,7 +57,6 @@ import type { BundlePiece } from '@/lib/bundle'
 import { num, toConfigMap } from '@/lib/config'
 import { armarCompra99rpm } from '@/lib/compra-99rpm'
 import { cabeceraDeLinea, nombreEnsamble } from '@/lib/linea-pedido'
-import { registrarCompra } from '@/app/(pages)/contabilidad/actions'
 import {
   assignPedido,
   assignItems,
@@ -162,7 +164,7 @@ export default async function EnvioDetailPage({ params }: { params: Promise<{ id
   })
   const idsCompra = familia.map(f => f.id)
 
-  const [envio, cfgRows, sinAsignar, suppliers, pedidosCaja, despiece99, repartidos, egresosCaja, itemsPendientesCosto, pagosFlete, couriers] = await Promise.all([
+  const [envio, cfgRows, sinAsignar, suppliers, pedidosCaja, despiece99, repartidos, egresosCaja, itemsPendientesCosto, pagosFlete, couriers, noDisponibles] = await Promise.all([
     db.envio.findUnique({
       where: { id },
       include: {
@@ -292,6 +294,11 @@ export default async function EnvioDetailPage({ params }: { params: Promise<{ id
     }),
     // Los couriers de Track123, para elegir el de cada tracking (lib/track123.ts).
     listaCouriers(),
+    // Líneas con incidencia 'no_disponible' abierta: bloquean compra en CompraIA.
+    db.incidencia.findMany({
+      where: { item: { envioId: id }, estado: 'abierta', tipo: 'no_disponible' },
+      select: { itemId: true },
+    }),
   ])
 
   if (!envio) notFound()
@@ -699,6 +706,61 @@ export default async function EnvioDetailPage({ params }: { params: Promise<{ id
       }
     })(),
   }))
+
+  // Datos para CompraIA: las líneas confirmadas de esta caja que todavía no tienen costo real
+  // (incluyendo sus códigos alternos para cruzar lo que devuelva la IA contra el carrito/factura).
+  const bloqueadasCompra = new Set(noDisponibles.map(i => i.itemId).filter((x): x is number => x != null))
+  const estimadoPorItem = new Map(itemsPendientesCosto.map(i => [i.id, i.estimadoUsd]))
+  const candidatosCompra = envio.items.filter(it => it.pedido.status === 'pedido' && it.costRealUsd == null)
+  const skusCandidatos: string[] = []
+  for (const it of candidatosCompra) {
+    const bundle = (it.bundleItems as BundlePiece[] | null) ?? []
+    if (bundle.length > 0) {
+      for (const bp of bundle) if (bp.bajajCode) skusCandidatos.push(bp.bajajCode)
+    } else if (it.product?.bajajCode) {
+      skusCandidatos.push(it.product.bajajCode)
+    }
+  }
+  const equivCompra = skusCandidatos.length > 0 ? await equivalenciasDe(skusCandidatos) : new Map<string, string[]>()
+  const altsDe = (code: string | null | undefined) => {
+    if (!code) return []
+    const norm = code.trim().toUpperCase()
+    return (equivCompra.get(norm) ?? []).filter(c => c !== norm)
+  }
+  const lineasParaCompra: LineaParaCompra[] = candidatosCompra.map(it => {
+    const cab = cabeceraDeLinea(it)
+    const bundle = (it.bundleItems as BundlePiece[] | null) ?? []
+    const rutaLinea = routeFor(inboundDe(it.origen, it.inbound), it.isLanded, envio.modo, envio.reenvio)
+    return {
+      itemId: it.id,
+      pedidoId: it.pedidoId,
+      clientName: it.pedido.clientName,
+      propio: it.pedido.tipo === 'propio',
+      nombre: limpiarNombre(cab.nameEs),
+      sku: cab.bajajCode,
+      quantity: it.quantity,
+      esConjunto: it.ensambleId != null && bundle.length > 0,
+      estimadoUsd: estimadoPorItem.get(it.id) ?? 0,
+      shippingStatus: it.shippingStatus,
+      siguienteEtapa: it.shippingStatus === 'pendiente' ? nextStatus('pendiente', rutaLinea) : null,
+      bloqueada: bloqueadasCompra.has(it.id),
+      piezas: bundle.length > 0
+        ? bundle.map(bp => ({
+            sku: bp.bajajCode ?? null,
+            altSkus: altsDe(bp.bajajCode),
+            etiqueta: etiquetaPieza(bp),
+            nombre: limpiarNombre(bp.nameEs),
+            unidades: bp.quantity * it.quantity,
+          }))
+        : [{
+            sku: it.product?.bajajCode ?? null,
+            altSkus: altsDe(it.product?.bajajCode),
+            etiqueta: null,
+            nombre: limpiarNombre(cab.nameEs),
+            unidades: it.quantity,
+          }],
+    }
+  })
 
   // Pestaña Comprar: lo que el proveedor avisó que no tiene (un "no lo mandó" abierto) y lo comprado
   // que todavía no despachó, desde donde se anota ese aviso.
@@ -1479,14 +1541,21 @@ export default async function EnvioDetailPage({ params }: { params: Promise<{ id
                       proveedor={proveedorCaja}
                       marcar={marcarSinStock.bind(null, envio.id)}
                     />
-                    {/* Costo real de las piezas de ESTA caja: todo, por pedido o por SKU. La compra se anota
-                        solo acá, nunca desde Contabilidad. */}
+                    {/* Costo real de las piezas de ESTA caja: todo, por pedido, por SKU o seleccionando con IA.
+                        La compra se anota solo acá, nunca desde Contabilidad. */}
                     <RegistrarCompraPicker
                       items={itemsPendientesCosto}
-                      action={registrarCompra}
+                      action={registrarCompraRapidaEnvio.bind(null, envio.id)}
                       methods={METODOS_PAGO_EGRESO}
                       collapsible
                       pagos={pagosCaja}
+                      ia={{
+                        envioId: envio.id,
+                        envioNombre: envio.nombre ?? `Envío #${envio.id}`,
+                        proveedor: proveedorCaja,
+                        lineas: lineasParaCompra,
+                        separarConjunto: separarPiezasCompradasEnvio,
+                      }}
                     />
                   </>
                 )}

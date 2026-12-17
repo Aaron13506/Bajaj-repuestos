@@ -7,7 +7,7 @@ import { exigirTelefono, findOrCreateCliente, revalidateClientes } from '@/lib/c
 import { ErrorDeNegocio, conErrorDeNegocio, type ActionResult } from '@/lib/action-result'
 import { escalonBcvVigente } from '@/lib/calc'
 import { toConfigMap } from '@/lib/config'
-import { cobraEnBolivares } from '@/lib/pagos'
+import { cobraEnBolivares, esMetodoPagoValido } from '@/lib/pagos'
 import { leerCobroBs } from '@/lib/cuentas'
 import { bloquearPedido, cobrarPedido, devolverACliente } from '@/lib/movimientos'
 import { leerDevolucion } from '@/lib/devolucion'
@@ -159,6 +159,7 @@ function leerCobro(formData: FormData, sufijo: string) {
   if (!raw || cobraEnBolivares(metodoPago)) return null
   const monto = parseFloat(raw)
   if (!Number.isFinite(monto) || monto <= 0) throw new ErrorDeNegocio('El monto cobrado tiene que ser mayor que 0 (o dejalo vacío si todavía no pagó).')
+  if (!esMetodoPagoValido(metodoPago)) throw new ErrorDeNegocio('Elegí el método de pago.')
   return { metodoPago, monto, bs: null }
 }
 

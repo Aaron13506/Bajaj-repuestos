@@ -16,6 +16,7 @@ import { revalidateClientes } from '@/lib/clientes'
 import { ok, fallo, type ActionResult } from '@/lib/action-result'
 import { isForeignKeyViolation } from '@/lib/prisma-errors'
 import { CUENTAS, cuentaDeMetodo, datosBs, leerCobroBs, type Cuenta } from '@/lib/cuentas'
+import { esMetodoPagoValido } from '@/lib/pagos'
 
 const CATEGORIAS_VALIDAS = new Set<string>([...CATEGORIAS_INGRESO, ...CATEGORIAS_EGRESO])
 
@@ -39,6 +40,7 @@ export async function crearMovimiento(formData: FormData): Promise<ActionResult>
   if (!CATEGORIAS_VALIDAS.has(categoria)) return fallo('Elegí una categoría.')
 
   const metodoPago = (formData.get('metodoPago') as string)?.trim() || null
+  if (!esMetodoPagoValido(metodoPago)) return fallo('Elegí el método de pago.')
   const tipo = tipoDeCategoria(categoria)
   // Un movimiento en Bs (ingreso o egreso) se escribe en bolívares y tasa; los dólares salen de dividir.
   const bs = leerCobroBs(formData, metodoPago)

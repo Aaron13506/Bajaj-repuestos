@@ -24,3 +24,12 @@ export function cobraEnBolivares(metodo: string | null | undefined): boolean {
 
 export type MetodoPagoIngreso = (typeof METODOS_PAGO_INGRESO)[number]
 export type MetodoPagoEgreso = (typeof METODOS_PAGO_EGRESO)[number]
+export type MetodoPago = MetodoPagoIngreso | MetodoPagoEgreso
+
+const METODOS_VALIDOS = new Set<string>([...METODOS_PAGO_INGRESO, ...METODOS_PAGO_EGRESO])
+
+// Todo ingreso y egreso en el libro tiene que declarar un método de pago válido (así siempre cae
+// en una cuenta real y ningún movimiento queda «sin cuenta»).
+export function esMetodoPagoValido(metodo: string | null | undefined): metodo is MetodoPago {
+  return typeof metodo === 'string' && METODOS_VALIDOS.has(metodo.trim())
+}

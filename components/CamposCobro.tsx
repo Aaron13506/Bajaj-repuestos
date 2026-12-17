@@ -73,7 +73,7 @@ export default function CamposCobro({ methods, modoBcv, saldo, tasaBs, requerido
 
       <label className="block">
         <span className="block text-xs font-medium text-gray-600 mb-1">Método de pago</span>
-        <select name="metodoPago" value={metodo} onChange={e => setMetodo(e.target.value)} className={cls}>
+        <select name="metodoPago" value={metodo} onChange={e => setMetodo(e.target.value)} required={requerido} className={cls}>
           {methods.map(m => <option key={m} value={m}>{m}</option>)}
         </select>
       </label>

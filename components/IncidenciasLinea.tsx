@@ -196,8 +196,8 @@ function FormResolver({
               </div>
               <div>
                 <label className="block text-[11px] font-medium text-gray-600 mb-0.5">Por dónde</label>
-                <select name="metodoDevuelto" defaultValue="" className={cls}>
-                  <option value="">—</option>
+                <select name="metodoDevuelto" defaultValue="" required={(parseFloat(devuelto.replace(',', '.')) || 0) > 0} className={cls}>
+                  <option value="">Elegí…</option>
                   {metodosProveedor.map(m => <option key={m} value={m}>{m}</option>)}
                 </select>
               </div>

@@ -95,8 +95,8 @@ export default function MovimientoForm({
       </label>
       <label className={ETIQUETA}>
         Método de pago
-        <select name="metodoPago" value={metodo} onChange={e => setMetodo(e.target.value)} className={CAMPO}>
-          <option value="">—</option>
+        <select name="metodoPago" value={metodo} onChange={e => setMetodo(e.target.value)} required className={CAMPO}>
+          <option value="" disabled>Elegí…</option>
           {metodos.map(m => <option key={m} value={m}>{m}</option>)}
         </select>
       </label>
