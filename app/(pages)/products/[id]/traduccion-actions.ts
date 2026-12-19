@@ -16,6 +16,7 @@ export async function updateTraducciones(
     revalidatePath('/groups')
     revalidatePath('/presupuestos')
     revalidatePath('/ventas')
+    revalidatePath('/publicaciones')
 
     for (const path of ((formData.get('revalidate') as string) ?? '').split(',')) {
       const clean = path.trim()

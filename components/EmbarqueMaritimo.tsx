@@ -2,7 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
-import VisorEnsamble from '@/components/VisorEnsamble'
+import DespieceManual, { ReferenciaPieza } from '@/components/DespieceManual'
+import type { ReferenciaLamina } from '@/lib/despieces-n160'
+import { compararPosiciones, pendienteDeCotejo } from '@/lib/orden-despiece'
+import { modelByLabel, toModelIds } from '@/lib/modelo'
 import CopiarJson from '@/components/CopiarJson'
 // Pieza que Bajaj dejó de fabricar. Se sigue mostrando, tachada: si la estás buscando es
 // porque la necesitás, y enterarte de que ya no se fabrica es la respuesta — que desaparezca
@@ -92,6 +95,7 @@ interface Componente {
   id: number
   groupName: string
   quantity: number
+  referencias: ReferenciaLamina[]
   child: {
     id: number
     nameEs: string
@@ -348,6 +352,7 @@ export default function EmbarqueMaritimo({
   }, [assemblies, modelFilter, asmSearch])
 
   const selectedAssembly = assemblies.find(a => a.id === selectedAssemblyId) ?? null
+  const modeloDelDespiece = modelByLabel(modelFilter)?.id ?? toModelIds(selectedAssembly?.compatibleModels)[0]
   const componentes = selectedAssemblyId != null ? compCache[selectedAssemblyId] : undefined
 
   async function selectAssembly(id: number | null) {
@@ -379,7 +384,7 @@ export default function EmbarqueMaritimo({
   // Las descontinuadas quedan afuera aunque figuren tildadas: el checkbox está deshabilitado,
   // pero una pieza puede marcarse como descontinuada MIENTRAS tenés el ensamble abierto, y
   // el estado local no se entera. Filtrar acá es lo que hace que eso no termine en la caja.
-  const marcadas = (componentes ?? []).filter(c => checked[c.id] && !c.child.descontinuada)
+  const marcadas = (componentes ?? []).filter(c => checked[c.id] && !c.child.descontinuada && !pendienteDeCotejo(c.referencias, modeloDelDespiece))
   const volumenMarcado = marcadas.reduce(
     (s, c) => s + c.child.volumeM3 * (quantities[c.id] ?? c.quantity), 0,
   )
@@ -566,11 +571,17 @@ export default function EmbarqueMaritimo({
             {/* El despiece se muestra antes que la lista y no espera a que carguen las
                 piezas: es con el dibujo que se decide qué traer — la lista de nombres sola
                 no dice qué es cada cosa. */}
-            {selectedAssembly.imageUrl ? (
-              <VisorEnsamble
-                src={selectedAssembly.imageUrl}
-                nameEs={nombreInterno(selectedAssembly)}
-              />
+            {selectedAssembly.imageUrl || componentes?.some(c => c.referencias.some(r => r.url)) ? (
+              <div className="mb-4">
+                <DespieceManual
+                  key={selectedAssembly.id}
+                  imagen={selectedAssembly.imageUrl}
+                  titulo={nombreInterno(selectedAssembly)}
+                  filas={componentes ?? []}
+                  modelo={modeloDelDespiece}
+                  ancla="embarque-componente"
+                />
+              </div>
             ) : (
               <p className="text-xs text-gray-500 mb-4">Este ensamble no tiene despiece cargado.</p>
             )}
@@ -583,23 +594,26 @@ export default function EmbarqueMaritimo({
                     <div key={groupName}>
                       <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">{groupName}</p>
                       <div className="space-y-0.5">
-                        {items.map(c => {
+                        {items.toSorted((a, b) => compararPosiciones(a.referencias, b.referencias, modeloDelDespiece)).map(c => {
                           const yaLlevas = yaEnCaja.get(c.child.id) ?? 0
                           const motos = chipMotos(c.child.compatibleModels)
                           const sumando = checked[c.id] ? (quantities[c.id] ?? c.quantity) : 0
+                          const bloqueada = c.child.descontinuada || pendienteDeCotejo(c.referencias, modeloDelDespiece)
                           return (
                             <label
                               key={c.id}
-                              className={`flex items-center gap-3 py-2 px-2 rounded-lg ${
-                                c.child.descontinuada
+                              id={`embarque-componente-${c.id}`}
+                              tabIndex={-1}
+                              className={`flex items-center gap-3 py-2 px-2 rounded-lg focus-within:bg-cyan-50 focus-within:ring-1 focus-within:ring-cyan-300 ${
+                                bloqueada
                                   ? 'opacity-60 cursor-not-allowed bg-red-50/40'
                                   : 'cursor-pointer hover:bg-gray-50'
                               }`}
                             >
                               <input
                                 type="checkbox"
-                                checked={!!checked[c.id]}
-                                disabled={c.child.descontinuada}
+                                checked={!!checked[c.id] && !bloqueada}
+                                disabled={bloqueada}
                                 onChange={e => setChecked(prev => ({ ...prev, [c.id]: e.target.checked }))}
                                 className="w-4 h-4 rounded border-gray-300 text-blue-600 shrink-0 disabled:cursor-not-allowed"
                               />
@@ -608,9 +622,7 @@ export default function EmbarqueMaritimo({
                                   {c.child.nameEs}
                                 </span>
                                 <ChipDescontinuada activo={c.child.descontinuada} />
-                                {c.child.bajajCode && (
-                                  <span className="ml-2 text-xs font-mono text-gray-500">{c.child.bajajCode}</span>
-                                )}
+                                <span className="ml-2"><ReferenciaPieza referencias={c.referencias} codigo={c.child.bajajCode} modelo={modeloDelDespiece} /></span>
                                 <CodigoAlterno code={c.child.altCode} />
                                 <ChipMoq
                                   moq={c.child.moq}
@@ -657,7 +669,7 @@ export default function EmbarqueMaritimo({
                                 onChange={e => setQuantities(prev => ({ ...prev, [c.id]: parseInt(e.target.value) || 1 }))}
                                 onClick={e => e.stopPropagation()}
                                 aria-label={`Cantidad de ${c.child.nameEs}`}
-                                disabled={!checked[c.id]}
+                                disabled={!checked[c.id] || bloqueada}
                                 className="w-14 border border-gray-200 rounded px-2 py-0.5 text-sm text-center disabled:opacity-40 shrink-0"
                               />
                             </label>

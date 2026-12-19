@@ -3,7 +3,7 @@ import Link from 'next/link'
 import ProductRow, { type EnsambleDePieza } from '@/components/ProductRow'
 import { costHeaders } from '@/lib/cost-columns'
 import CatalogFilters from '@/components/CatalogFilters'
-import { getCatalogFilters, whereModel } from '@/lib/catalog'
+import { getCatalogFilters, whereEnsambleActivo, whereModel } from '@/lib/catalog'
 import { searchModels, fullModel, toModelIds } from '@/lib/modelo'
 import { type ConfigMap } from '@/lib/calc'
 import { getSupplierPriceMap } from '@/lib/suppliers'
@@ -95,6 +95,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         // Una misma pieza puede estar en varios grupos de un mismo ensamble (la unicidad es
         // ensambleId+productId+groupName): se colapsa por ensamble más abajo.
         assemblies: {
+          where: { ensamble: whereEnsambleActivo() },
           orderBy: { ensamble: { nameEs: 'asc' } },
           select: {
             groupName: true,

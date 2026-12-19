@@ -29,7 +29,8 @@
  * PASS 1b les UNE la moto nueva sin pisar las que ya tenían.
  */
 import { PrismaClient, type MotoModel } from '@prisma/client'
-import { fullModel, parseModels, modelByLabel, sortModels } from '../lib/modelo'
+import { codigoBajajCanonico } from '../lib/codigos-bajaj-confirmados'
+import { compatibleModelsFrom, fullModel, isN160LegacyLabel, N160_LOCAL_MODELS, parseModels, toModelIds } from '../lib/modelo'
 
 try { process.loadEnvFile() } catch {}
 const prisma = new PrismaClient({
@@ -43,7 +44,7 @@ async function pool<T>(items: T[], n: number, fn: (item: T) => Promise<void>): P
   await Promise.all(Array.from({ length: n }, worker))
 }
 
-const norm = (s: string | null | undefined) => (s ?? '').toString().trim().toUpperCase()
+const skuKey = (sku: string | null) => codigoBajajCanonico(sku ?? '')
 
 // ScrapedProduct.model es el enum MotoModel; Product.compatibleModels guarda las
 // ETIQUETAS legibles. fullModel (lib/modelo.ts) hace la traducción, que es la misma
@@ -76,7 +77,10 @@ async function main() {
     where: { bajajCode: { not: null } }, select: { id: true, bajajCode: true },
   })
   const partBySku = new Map<string, number>()
-  for (const p of existingParts) partBySku.set(norm(p.bajajCode), p.id)
+  for (const p of existingParts) {
+    const key = skuKey(p.bajajCode)
+    if (p.bajajCode?.trim().toUpperCase() === key || !partBySku.has(key)) partBySku.set(key, p.id)
+  }
   const preExisting = new Set(partBySku.keys()) // curados previos, para el enrich
 
   const existingAsm = await prisma.ensamble.findMany({
@@ -108,7 +112,7 @@ async function main() {
   for (const sp of sps) {
     const pm = sp.model
     for (const g of sp.groups) for (const pt of g.parts) {
-      const k = norm(pt.sku)
+      const k = skuKey(pt.sku)
       if (!k) continue
       if (!skuInfo.has(k)) skuInfo.set(k, { name: pt.name, sku: pt.sku.trim(), altSku: pt.altSku, priceInr: pt.priceInr, sourceUrl: sp.sourceUrl })
       if (pt.discontinued) nlsBySku.add(k)
@@ -136,7 +140,7 @@ async function main() {
   for (let i = 0; i < newSkus.length; i += BATCH) {
     const chunk = newSkus.slice(i, i + BATCH)
     const rows = await prisma.product.findMany({ where: { bajajCode: { in: chunk } }, select: { id: true, bajajCode: true } })
-    for (const r of rows) if (!partBySku.has(norm(r.bajajCode))) partBySku.set(norm(r.bajajCode), r.id)
+    for (const r of rows) if (!partBySku.has(skuKey(r.bajajCode))) partBySku.set(skuKey(r.bajajCode), r.id)
   }
 
   // ── PASS 1b: enriquecer curados previos que aparecen en el scrape ──
@@ -163,8 +167,12 @@ async function main() {
     // solo se suman las motos que el scrape encontró y no estaban.
     const etiquetas = new Set(parseModels(cur.compatibleModels))
     const before = etiquetas.size
-    for (const m of modelsBySku.get(k) ?? new Set<MotoModel>()) etiquetas.add(fullModel(m))
-    if (etiquetas.size > before) data.compatibleModels = sortModels([...etiquetas].map(l => modelByLabel(l)?.id).filter((x): x is MotoModel => !!x)).map(fullModel).join(', ')
+    const tieneN160Local = N160_LOCAL_MODELS.some(model => etiquetas.has(model.label))
+    for (const m of modelsBySku.get(k) ?? []) {
+      const label = fullModel(m)
+      if (!tieneN160Local || !isN160LegacyLabel(label)) etiquetas.add(label)
+    }
+    if (etiquetas.size > before) data.compatibleModels = compatibleModelsFrom(toModelIds([...etiquetas]), cur.compatibleModels)
     if (Object.keys(data).length) { await prisma.product.update({ where: { id }, data }); enriched++ }
   })
   console.log(`Curados a revisar: ${toEnrich.length} · enriquecidos: ${enriched}`)
@@ -212,7 +220,7 @@ async function main() {
     for (const g of sp.groups) {
       let so = 0
       for (const pt of g.parts) {
-        const k = norm(pt.sku)
+        const k = skuKey(pt.sku)
         let productId: number | undefined
         if (k) {
           productId = partBySku.get(k)

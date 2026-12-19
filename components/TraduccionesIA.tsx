@@ -52,6 +52,8 @@ interface Props {
   grupos: GrupoTraduccion[]
   revalidate?: string
   titulo?: string
+  /** Etiqueta de contexto para los textos (default: "este presupuesto"). */
+  contexto?: string
   defaultOpen?: boolean
 }
 
@@ -83,6 +85,7 @@ export default function TraduccionesIA({
   grupos,
   revalidate,
   titulo = 'Traducir a español para el cliente',
+  contexto = 'este presupuesto',
   defaultOpen = false,
 }: Props) {
   const [state, formAction] = useActionState(updateTraducciones, emptyResult)
@@ -254,8 +257,8 @@ export default function TraduccionesIA({
             </span>
             <span className="block text-xs font-normal text-gray-500 mt-0.5">
               {totales.faltan === 0
-                ? `Los ${totales.total} nombres de este presupuesto ya están traducidos al español.`
-                : `Español venezolano para presupuestos/PDF y etiquetas (universal + sinónimos) para búsquedas. El inglés interno no cambia.`}
+                ? `Los ${totales.total} nombres de ${contexto} ya están traducidos al español.`
+                : `Español venezolano para presupuestos, PDFs y publicaciones (ML/FB), más etiquetas (universal + sinónimos) para búsquedas. El inglés interno no cambia.`}
             </span>
           </span>
           <span aria-hidden="true" className="text-gray-500 text-sm">
@@ -267,7 +270,7 @@ export default function TraduccionesIA({
       {open && activo && (
         <div className="mt-5 space-y-5">
           <p className="text-sm text-gray-500">
-            <strong>1)</strong> Elegí qué traducir (todo el presupuesto o de a un conjunto).{' '}
+            <strong>1)</strong> Elegí qué traducir ({resumen.length > 1 ? 'todo junto o de a un grupo' : 'las piezas de abajo'}).{' '}
             <strong>2)</strong> Copiale la lista y el prompt a la IA. <strong>3)</strong> Pegá acá el JSON que
             devuelve. Actualiza el nombre en español venezolano (<span className="font-mono">nameEs</span>) y las
             etiquetas en español universal / sinónimos (<span className="font-mono">etiquetas</span>); el inglés
@@ -287,7 +290,7 @@ export default function TraduccionesIA({
               {q.length > 0 && (
                 <p role="status" className="text-xs mt-1.5">
                   {conHits.length === 0 ? (
-                    <span className="text-amber-700">Ninguna pieza de este presupuesto coincide con «{q}».</span>
+                    <span className="text-amber-700">Ninguna pieza de {contexto} coincide con «{q}».</span>
                   ) : (
                     <span className="text-gray-500">
                       {conHits.reduce((s, g) => s + g.hits, 0)} coincidencia
@@ -318,7 +321,7 @@ export default function TraduccionesIA({
                         : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'
                   }`}
                 >
-                  {totales.faltan === 0 ? '✓ ' : ''}Todo el presupuesto
+                  {totales.faltan === 0 ? '✓ ' : ''}Todo ({contexto})
                   <span className={`ml-1.5 ${modoTodo ? 'text-blue-100' : 'text-gray-500'}`}>
                     {totales.faltan > 0 ? `${totales.faltan}/${totales.total}` : totales.total}
                   </span>

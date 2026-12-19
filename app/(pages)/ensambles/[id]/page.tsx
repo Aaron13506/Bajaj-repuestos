@@ -12,7 +12,11 @@ import ChipDescontinuada from '@/components/ChipDescontinuada'
 import { costHeaders } from '@/lib/cost-columns'
 import AddComponentForm from '@/components/AddComponentForm'
 import MedidasIA from '@/components/MedidasIA'
+import TraduccionesIA from '@/components/TraduccionesIA'
 import AssemblyImage from '@/components/AssemblyImage'
+import DespieceManual, { ReferenciaPieza } from '@/components/DespieceManual'
+import { despieceEnsamble, referenciasDeComponente } from '@/lib/despieces-n160'
+import { compararPosiciones } from '@/lib/orden-despiece'
 import { addComponent, removeComponent } from '../component-actions'
 import { eliminarEnsamble } from '../actions'
 import { getSupplierPriceMap } from '@/lib/suppliers'
@@ -26,14 +30,15 @@ export default async function EnsambleDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ proveedor?: string }>
+  searchParams: Promise<{ proveedor?: string; modelo?: string }>
 }) {
   const id = parseInt((await params).id)
   if (isNaN(id)) notFound()
 
   // Contra qué proveedor comparar la columna marítima. Filtro de pantalla, no estado
   // global: el proveedor con el que se compra de verdad lo elige cada embarque.
-  const proveedorId = parseInt((await searchParams).proveedor ?? '')
+  const filtros = await searchParams
+  const proveedorId = parseInt(filtros.proveedor ?? '')
   const compararContra = Number.isFinite(proveedorId) ? proveedorId : null
 
   const [ensamble, configRows] = await Promise.all([
@@ -61,14 +66,27 @@ export default async function EnsambleDetailPage({
   const tarifaMaritimaCargada = parseFloat(cfg.cbm_rate_usd ?? '') > 0
 
   const modelIds = toModelIds(ensamble.compatibleModels)
+  const ficha = despieceEnsamble(ensamble.nameEn)
+  const modeloSeleccionado = modelIds.find(id => id === filtros.modelo)
+  const modelo = modeloSeleccionado ?? modelIds[0]
+  const urlArmador = `/presupuestos/new?ensamble=${id}${modelo ? `&modelo=${modelo}` : ''}`
   const nombre = nombreEnsambleInterno(ensamble)
+  const filas = ensamble.componentes.map(componente => ({
+    ...componente,
+    referencias: referenciasDeComponente(ficha, componente),
+  }))
 
   // Group components by groupName
-  const groups = new Map<string, typeof ensamble.componentes>()
-  for (const comp of ensamble.componentes) {
+  const groups = new Map<string, typeof filas>()
+  for (const comp of filas) {
     const key = comp.groupName || '—'
     if (!groups.has(key)) groups.set(key, [])
     groups.get(key)!.push(comp)
+  }
+  if (ficha) {
+    for (const items of groups.values()) {
+      items.sort((a, b) => compararPosiciones(a.referencias, b.referencias, modelo))
+    }
   }
 
   const existingGroups = Array.from(new Set(
@@ -79,12 +97,17 @@ export default async function EnsambleDetailPage({
   // para la carga de peso/dimensiones por JSON. La cantidad es la suma de sus apariciones
   // en el ensamble (x2 suspensión, x4 arandela…), como contexto para la IA.
   const qtyByPieza = new Map<number, number>()
+  const groupByPieza = new Map<number, string>()
   for (const c of ensamble.componentes) {
     qtyByPieza.set(c.product.id, (qtyByPieza.get(c.product.id) ?? 0) + c.quantity)
+    if (c.groupName && !groupByPieza.has(c.product.id)) {
+      groupByPieza.set(c.product.id, c.groupName)
+    }
   }
-  const uniqueParts = Array.from(
+  const uniqueProducts = Array.from(
     new Map(ensamble.componentes.map(c => [c.product.id, c.product])).values()
-  ).map(p => ({
+  )
+  const uniqueParts = uniqueProducts.map(p => ({
     id: p.id,
     bajajCode: p.bajajCode,
     nameEs: p.nameEs,
@@ -100,6 +123,15 @@ export default async function EnsambleDetailPage({
     medido: p.medidoAt != null,
     quantity: qtyByPieza.get(p.id) ?? 1,
   }))
+  const piezasTraducibles = uniqueProducts.map(p => ({
+    id: p.id,
+    bajajCode: p.bajajCode,
+    nameEs: p.nameEs,
+    nameEn: p.nameEn,
+    etiquetas: p.etiquetas,
+    compatibleModels: p.compatibleModels,
+    groupName: groupByPieza.get(p.id) ?? null,
+  }))
 
   return (
     <div className="max-w-7xl space-y-6">
@@ -108,7 +140,7 @@ export default async function EnsambleDetailPage({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="flex items-center gap-2 mb-1 min-w-0">
-            <Link href="/groups" className="text-gray-500 hover:text-gray-600 text-sm">Ensambles</Link>
+            <Link href={modeloSeleccionado ? `/groups?model=${modeloSeleccionado}` : '/groups'} className="text-gray-500 hover:text-gray-600 text-sm">Ensambles</Link>
             <span aria-hidden="true" className="text-gray-300">/</span>
             <span className="text-sm text-gray-600 truncate">{nombre}</span>
           </div>
@@ -117,7 +149,11 @@ export default async function EnsambleDetailPage({
             <p className="text-sm text-gray-500 mt-0.5">{ensamble.nameEs}</p>
           )}
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2">
+          {ficha && <>
+            <Link href={urlArmador} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800">Armar presupuesto</Link>
+            <Link href={`${urlArmador}&tipo=propio`} className="rounded-lg border border-blue-200 bg-white px-3 py-2 text-sm font-semibold text-blue-800 hover:bg-blue-50">Armar pedido de stock</Link>
+          </>}
           <Link
             href={`/ensambles/${id}/edit`}
             className="px-3 py-1.5 text-sm border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
@@ -131,9 +167,33 @@ export default async function EnsambleDetailPage({
         </div>
       </div>
 
-      {/* Imagen del ensamble (con opción de descarga) */}
-      {ensamble.imageUrl && (
-        <AssemblyImage src={ensamble.imageUrl} name={nombre} />
+      {ficha ? (
+        <div>
+          {modelIds.length > 1 && (
+            <nav className="mb-3 flex flex-wrap gap-1.5" aria-label="Variante del despiece">
+              {modelIds.map(model => (
+                <Link
+                  key={model}
+                  href={{ pathname: `/ensambles/${id}`, query: { modelo: model, ...(compararContra != null && { proveedor: compararContra }) } }}
+                  aria-current={model === modelo ? 'page' : undefined}
+                  className={`rounded-md border px-2.5 py-1.5 text-xs ${model === modelo ? 'border-blue-300 bg-blue-50 font-semibold text-blue-800' : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300'}`}
+                >
+                  {fullModel(model)}
+                </Link>
+              ))}
+            </nav>
+          )}
+          <DespieceManual
+            titulo={nombre}
+            filas={filas.map(({ id, referencias }) => ({ id, referencias }))}
+            imagen={ensamble.imageUrl}
+            modelo={modelo}
+            ancla="catalogo-componente"
+            pendientes={[...new Set(ficha.pendientes)]}
+          />
+        </div>
+      ) : (
+        ensamble.imageUrl && <AssemblyImage src={ensamble.imageUrl} name={nombre} />
       )}
 
       {/* Info general */}
@@ -158,17 +218,31 @@ export default async function EnsambleDetailPage({
           )}
         </div>
       </div>
-
-      {/* Carga de peso/dimensiones (solo ensambles con piezas). Un solo grupo: este ensamble.
-          El componente es el mismo que usan los presupuestos y los envíos, donde sí hay
-          varios ensambles que elegir. El ensamble no tiene precio: el de un conjunto se
-          calcula en el presupuesto sobre las piezas elegidas. */}
+      {/* Carga de peso/dimensiones (solo ensambles con piezas) + traducción al español
+          (ensamble y sus componentes). Mismos componentes que usan presupuestos y envíos. */}
       {uniqueParts.length > 0 && (
         <MedidasIA
           ensambleId={id}
           grupos={[{ key: String(id), titulo: nombre, subtitulo: null, piezas: uniqueParts }]}
         />
       )}
+
+      <TraduccionesIA
+        grupos={[{
+          key: String(id),
+          titulo: nombre,
+          ensamble: {
+            id: ensamble.id,
+            nameEs: ensamble.nameEs,
+            nameEn: ensamble.nameEn,
+            compatibleModels: ensamble.compatibleModels,
+          },
+          piezas: piezasTraducibles,
+        }]}
+        revalidate={`/ensambles/${id}`}
+        titulo="Traducir a español para el cliente"
+        contexto="este ensamble"
+      />
 
       {/* Componentes */}
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
@@ -196,7 +270,7 @@ export default async function EnsambleDetailPage({
                 <tr className="border-b border-gray-100 text-xs text-gray-500">
                   <th className="text-right font-medium px-2 py-2 w-10">Cant</th>
                   <th className="text-left font-medium px-2 py-2">Componente</th>
-                  <th className="text-left font-medium px-2 py-2">Código</th>
+                  <th className="text-left font-medium px-2 py-2">{ficha ? 'Pos. / código' : 'Código'}</th>
                   <th className="text-right font-medium px-2 py-2">Peso (g)</th>
                   <th className="text-right font-medium px-2 py-2">L×A×H (cm)</th>
                   {costHeaders('compact', { maritimo: verMaritimo, porKilo: verPorKilo }).map(c => (
@@ -249,7 +323,12 @@ export default async function EnsambleDetailPage({
                         stock: c.stock,
                       }
                       return (
-                        <tr key={comp.id} className="hover:bg-gray-50">
+                        <tr
+                          key={comp.id}
+                          id={ficha ? `catalogo-componente-${comp.id}` : undefined}
+                          tabIndex={ficha ? -1 : undefined}
+                          className="scroll-m-4 hover:bg-gray-50 focus:bg-blue-50"
+                        >
                           <td className="px-2 py-2 text-right text-gray-500">{comp.quantity}×</td>
                           <td className="px-2 py-2">
                             <Link
@@ -263,7 +342,9 @@ export default async function EnsambleDetailPage({
                               <span className="block text-xs text-gray-500">{c.nameEs}</span>
                             )}
                           </td>
-                          <td className="px-2 py-2 font-mono text-xs text-gray-500">{c.bajajCode ?? '—'}</td>
+                          <td className="px-2 py-2 font-mono text-xs text-gray-500">
+                            {ficha ? <ReferenciaPieza referencias={comp.referencias} codigo={c.bajajCode} modelo={modelo} /> : (c.bajajCode ?? '—')}
+                          </td>
                           <td className={`px-2 py-2 text-right font-mono ${lineWeight == null ? 'text-red-600' : 'text-gray-700'}`}>
                             {lineWeight ?? '—'}
                             {comp.quantity > 1 && c.weightGrams != null && (

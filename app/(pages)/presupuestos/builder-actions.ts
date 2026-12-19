@@ -3,6 +3,7 @@
 import { fisicoPorUnidad } from '@/lib/medido'
 import { db } from '@/lib/db'
 import { toModelIds } from '@/lib/modelo'
+import { whereEnsambleActivo } from '@/lib/catalog'
 import { lookupDeConjuntos, expandCostPieces, type ProductCost, type ProductLookup } from '@/lib/envio-build'
 import type { BundlePiece } from '@/lib/bundle'
 import { calcLanded, CM3_PER_FT3, CM3_PER_M3, type ConfigMap, type EnvioItemInput, type ReenvioCaja } from '@/lib/calc'
@@ -13,6 +14,7 @@ import type { RefLinea } from '@/lib/linea-pedido'
 import { codigoContiene } from '@/lib/alt-sku'
 import { productoNombreContiene, nombreInterno } from '@/lib/nombres'
 import { reenvioDelPresupuestoNormal, tarifaKgReferencia, type Reenvio } from '@/lib/reenvio'
+import { despieceEnsamble, referenciasDeComponente } from '@/lib/despieces-n160'
 
 // Componentes de UN ensamble, cargados on-demand cuando se selecciona (evita traer
 // los ~14k componentes de todo el catálogo al abrir el armador de presupuestos).
@@ -20,19 +22,22 @@ export async function getAssemblyComponents(ensambleId: number) {
   const comps = await db.ensambleComponente.findMany({
     where: { ensambleId },
     include: {
+      ensamble: { select: { nameEn: true } },
       product: {
         select: {
-          id: true, nameEs: true, nameEn: true, bajajCode: true, price: true, imageUrl: true,
+          id: true, nameEs: true, nameEn: true, bajajCode: true, altSku: true, price: true, imageUrl: true,
           compatibleModels: true, discontinuedAt: true,
         },
       },
     },
     orderBy: [{ groupName: 'asc' }, { sortOrder: 'asc' }, { id: 'asc' }],
   })
+  const ficha = comps[0] && despieceEnsamble(comps[0].ensamble.nameEn)
   return comps.map(c => ({
     id: c.id,
     groupName: c.groupName,
     quantity: c.quantity,
+    referencias: referenciasDeComponente(ficha, c),
     product: {
       id: c.product.id,
       nameEs: c.product.nameEs,
@@ -397,7 +402,10 @@ export async function searchAssembliesByPiece(term: string) {
   const q = term.trim()
   if (q.length < 2) return []
   const comps = await db.ensambleComponente.findMany({
-    where: { product: { OR: codigoContiene(q) } },
+    where: {
+      ensamble: whereEnsambleActivo(),
+      product: { OR: codigoContiene(q) },
+    },
     select: { ensambleId: true, product: { select: { nameEs: true, nameEn: true, bajajCode: true } } },
     // Una pieza genérica (un tornillo) vive en cientos de ensambles; el tope evita
     // traer esa cola entera para una lista que igual no se puede recorrer a mano.

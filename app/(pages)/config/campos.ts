@@ -79,6 +79,13 @@ export const FIELD_META: Record<string, FieldMeta> = {
   reclamo_horas:          { label: 'Plazo para reclamar (horas)', hint: 'Horas desde la entrega para reclamos en plazo. Vacío = 48.', rango: [1, 10000] },
   terminos_presupuesto:   { label: 'Términos y condiciones — Presupuesto', hint: 'Pie de página del PDF de presupuesto.', multiline: true },
   terminos_pedido:        { label: 'Términos y condiciones — Pedido oficial', hint: 'Pie de página del PDF de pedido confirmado.', multiline: true },
+  // ── Publicaciones multicanal (MercadoLibre Venezuela y Facebook Marketplace) ──
+  ml_tipo_default:         { label: 'MercadoLibre: tipo por defecto', hint: 'Tipo de publicación inicial para nuevos anuncios (Premium 12% o Clásica 10%).', options: ['premium', 'clasica'] },
+  ml_comision_premium_pct: { label: 'MercadoLibre: comisión Premium (%)', hint: 'Cargo por venta MLV con IVA incluido para Premium. Vacío = 12.', rango: [0, 50] },
+  ml_comision_clasica_pct: { label: 'MercadoLibre: comisión Clásica (%)', hint: 'Cargo por venta MLV con IVA incluido para Clásica. Vacío = 10.', rango: [0, 50] },
+  ml_auto_sync:            { label: 'MercadoLibre: actualizar precios automáticamente', hint: 'Cuando cambia la brecha o el costo en el cron horario, sincroniza MLV sin intervención manual (Fase 2).', boolean: true, booleanDefault: false, checkLabel: 'Sincronizar MercadoLibre automáticamente con el cron' },
+  ml_pie_publicacion:      { label: 'MercadoLibre: pie de descripción', hint: 'Texto fijo al final de cada publicación en MLV (se comparte entre repuestos originales, accesorios y alternativos; sin descuentos en divisas ni teléfonos).', multiline: true },
+  fb_pie_publicacion:      { label: 'Facebook Marketplace: pie de descripción', hint: 'Texto fijo al final de cada publicación en Facebook (se comparte entre originales, accesorios y alternativos; precio BCV limpio).', multiline: true },
 }
 
 /** Nombre del campo oculto con el que el formulario dice "así estaba la base cuando me abriste". */

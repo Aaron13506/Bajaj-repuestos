@@ -101,6 +101,9 @@ model Product {
   movimientosStock MovimientoStock[]
   recepcionLineas RecepcionLinea[]
   conteoLineas   ConteoInventarioLinea[]
+  imagenes       ProductImage[]
+  fichaVenta     FichaVenta?
+  publicaciones  PublicacionCanal[]
 
   @@index([bajajCode])
   @@index([ubicacion])
@@ -1023,4 +1026,112 @@ model ConteoInventarioLinea {
   product Product          @relation(fields: [productId], references: [id], onDelete: Restrict)
 
   @@unique([conteoId, productId])
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Sistema de venta multicanal (MercadoLibre Venezuela + Facebook Marketplace).
+// Separado de Product para no mezclar marketing/canales con costeo/logística.
+// Solo se publican piezas con stock físico (Product.stock > 0); el desfase se
+// deriva comparando los snapshots guardados en PublicacionCanal contra la verdad
+// actual (lib/reconciliar-publicaciones.ts).
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Galería multi-foto de una pieza (todas las URLs viven en nuestro bucket S3).
+// La foto con orden = 0 es la portada y se mantiene sincronizada con Product.imageUrl.
+model ProductImage {
+  id        Int      @id @default(autoincrement())
+  productId Int
+  url       String
+  orden     Int      @default(0)
+  // 'portada' | 'empaque' | 'detalle' | 'diagrama'. CHECK en la base.
+  etiqueta  String?
+  createdAt DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, orden])
+}
+
+// Ficha comercial universal de una pieza (1:1 con Product). El título tiene techo
+// estricto de 60 caracteres (regla de MercadoLibre, válida para todos los canales).
+model FichaVenta {
+  productId         Int      @id
+  titulo            String
+  descripcion       String
+  // 'original_bajaj' | 'accesorio' | 'alternativo'. CHECK en la base.
+  // Evita etiquetar accesorios (ej. AMZD4002 de Amazon) o repuestos genéricos como "Bajaj Original".
+  tipoProducto      String   @default("original_bajaj")
+  marca             String   @default("Bajaj")
+  // 'nuevo' | 'usado'. CHECK en la base.
+  condicion         String   @default("nuevo")
+  // Opt-in explícito: solo piezas revisadas entran a la cola de publicación.
+  listoParaPublicar Boolean  @default(false)
+  updatedAt         DateTime @default(now()) @updatedAt
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+// Registro y snapshot de una publicación en un canal externo ('mercadolibre' | 'facebook').
+model PublicacionCanal {
+  id                  Int       @id @default(autoincrement())
+  productId           Int
+  // 'mercadolibre' | 'facebook'. CHECK en la base.
+  canal               String
+  habilitada          Boolean   @default(true)
+  // Qué está vivo en la plataforma: 'no_publicada' | 'activa' | 'pausada'. CHECK en la base.
+  estadoExterno       String    @default("no_publicada")
+  externalId          String?
+  externalUrl         String?
+  // En MercadoLibre: 'premium' (12%, default) o 'clasica' (10%). Null en Facebook.
+  tipoPublicacion     String?
+  categoriaExterna    String?
+  // Override manual de comisión (%) si una categoría difiere del global en Config.
+  comisionPctOverride Decimal?  @db.Decimal(5, 2)
+  // Snapshot de lo último confirmado afuera (en USD BCV). Compararlo contra el
+  // cálculo actual detecta cambios de brecha, costo, stock o contenido sin acoplar
+  // el resto del sistema.
+  precioPublicado     Decimal?  @db.Decimal(10, 2)
+  escalonPublicado    Decimal?  @db.Decimal(5, 2)
+  stockPublicado      Int?
+  contenidoHash       String?
+  ultimoSyncAt        DateTime?
+  ultimoError         String?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @default(now()) @updatedAt
+
+  product Product          @relation(fields: [productId], references: [id], onDelete: Cascade)
+  logs    PublicacionLog[]
+
+  @@unique([productId, canal])
+  @@index([canal, estadoExterno])
+}
+
+// Credenciales OAuth de canales con API oficial (MercadoLibre en Fase 2).
+model CredencialCanal {
+  canal          String    @id
+  accessToken    String
+  refreshToken   String?
+  expiresAt      DateTime?
+  externalUserId String?
+  updatedAt      DateTime  @default(now()) @updatedAt
+}
+
+// Historial auditable de acciones de sincronización sobre cada publicación.
+model PublicacionLog {
+  id            Int      @id @default(autoincrement())
+  publicacionId Int
+  // 'publicar' | 'precio' | 'stock' | 'contenido' | 'pausar' | 'reactivar' | 'error'.
+  accion        String
+  // 'ok' | 'error'.
+  estado        String
+  precioAntes   Decimal? @db.Decimal(10, 2)
+  precioDespues Decimal? @db.Decimal(10, 2)
+  stockAntes    Int?
+  stockDespues  Int?
+  detalle       String?
+  createdAt     DateTime @default(now())
+
+  publicacion PublicacionCanal @relation(fields: [publicacionId], references: [id], onDelete: Cascade)
+
+  @@index([publicacionId, createdAt])
 }

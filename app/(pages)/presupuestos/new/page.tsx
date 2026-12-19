@@ -1,5 +1,6 @@
 import { db } from '@/lib/db'
 import { toModelIds } from '@/lib/modelo'
+import { whereEnsambleActivo } from '@/lib/catalog'
 import { cabeceraDeLinea, nombreEnsamble } from '@/lib/linea-pedido'
 import { nombreEnsambleInterno } from '@/lib/nombres'
 import { type BundlePiece } from '@/lib/bundle'
@@ -11,21 +12,24 @@ import PresupuestoBuilder from '@/components/PresupuestoBuilder'
 import { createPresupuesto } from '../actions'
 import { posicionesParaArmador } from '@/lib/inventario'
 import { cajasExpressAbiertas } from '@/lib/express-pedido'
+import { getAssemblyComponents } from '../builder-actions'
 
 export const metadata = { title: 'Nuevo presupuesto' }
 
 export default async function NewPresupuestoPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tipo?: string; cliente?: string; desde?: string; via?: string }>
+  searchParams: Promise<{ tipo?: string; cliente?: string; desde?: string; via?: string; ensamble?: string; modelo?: string }>
 }) {
   const sp = await searchParams
   const desdeId = parseInt(sp.desde ?? '')
+  const ensambleId = Number(sp.ensamble)
   const cfg = await getConfig()
 
   // Solo headers de ensamble; los componentes se cargan on-demand al seleccionar uno.
   const [assemblies, clientes, posiciones, desde] = await Promise.all([
     db.ensamble.findMany({
+      where: whereEnsambleActivo(),
       select: { id: true, nameEs: true, nameEn: true, imageUrl: true, compatibleModels: true },
       orderBy: [{ nameEn: 'asc' }, { compatibleModels: 'asc' }],
     }),
@@ -78,6 +82,10 @@ export default async function NewPresupuestoPage({
     imageUrl: a.imageUrl,
     models: toModelIds(a.compatibleModels),
   }))
+  const ensambleElegido = assembliesForClient.find(a => a.id === ensambleId)
+  const initialAssembly = ensambleElegido
+    ? { id: ensambleId, modelo: ensambleElegido.models.find(modelo => modelo === sp.modelo) ?? ensambleElegido.models[0], componentes: await getAssemblyComponents(ensambleId) }
+    : undefined
 
   return (
     <div>
@@ -101,6 +109,7 @@ export default async function NewPresupuestoPage({
         )}
       </div>
       <PresupuestoBuilder
+        initialAssembly={initialAssembly}
         assemblies={assembliesForClient}
         action={createPresupuesto}
         tipo={tipo}

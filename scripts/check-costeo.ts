@@ -67,6 +67,46 @@ import { leerTrackingsTramo, MAX_TRACKINGS_POR_TRAMO } from '../lib/tracking'
 import { esCodigoOneway, estadoOneway, fechaOneway, leerDetalle, leerLista } from '../lib/oneway'
 import { cajasQueSeFacturan, leerCajasEtapa, medidasDeCajas, resumenCajas, type CampoCaja } from '../lib/cajas-envio'
 import { buscarCouriers, claveEvento, claveNumero, courierDeFila, cuerpoRegistro, datosDeTracking, ENV_API_KEY, esEstadoFinal, fechaEvento, estadoDeT123, novedadDeTracking, fechaCourier, listaDeCouriers, mensajeErrorGeneral, numeroParaTrack123, resolverCourier, errorDeFila } from '../lib/track123'
+import { brechaSaltoSeguro, calcPrecioCanal, mlTipoDefault } from '../lib/canales-precio'
+import { cuerpoYaIncluyePie, generarBorradorFicha, hashContenidoPublicacion, renderDescripcionCanal, TITULO_MAX_CHARS } from '../lib/plantilla-publicacion'
+import { evaluarSyncCanal, resumirColaCanal, type PublicacionParaSync } from '../lib/reconciliar-publicaciones'
+import { avisoDesfasePublicaciones } from '../lib/aviso-publicaciones'
+import { leerFichaVentaIA } from '../lib/ficha-venta-ia'
+import {
+  analizarComisionRealMl,
+  construirPayloadActualizarItemMl,
+  construirPayloadCrearItemMl,
+  esErrorTituloInmutableMl,
+  formatearErrorMl,
+  sanitizarTextoPlanoMl,
+} from '../lib/mercadolibre-payload'
+import {
+  analizarCodigoSku,
+  esCodigoBajajOem,
+  inferirTipoProducto,
+  marcaDefaultPorTipo,
+  resolverTipoProducto,
+} from '../lib/tipo-producto'
+import {
+  calcularEstadoDespuesResultadoFb,
+  etiquetasParaFb,
+  extraerExternalIdFacebook,
+  filtrarAccionPorModoFb,
+  limpiarTextoParaFb,
+  normalizarUrlItemFacebook,
+  ordenarTareasFb,
+  urlEdicionFacebook,
+  validarResultadoWorkerFb,
+} from '../lib/facebook-worker'
+import { esMetodoPagoValido, METODOS_PAGO_EGRESO, METODOS_PAGO_INGRESO } from '../lib/pagos'
+import { fichaVentaPrompt, compraEnvioPrompt } from '../lib/prompts'
+import {
+  conciliarCompra,
+  construirPendientesPrompt,
+  parseCompraIa,
+  resumirFaltantesTrasSeleccion,
+  type LineaParaCompra,
+} from '../lib/compra-ia'
 import {
   coincideNombre,
   formatearEtiquetas,
@@ -81,15 +121,6 @@ import {
   tieneTraduccionPieza,
 } from '../lib/nombres'
 import { chequearTraduccion, MAX_NOMBRE_TRADUCIDO, parseTraducciones } from '../lib/traducciones-parse'
-import { esMetodoPagoValido, METODOS_PAGO_EGRESO, METODOS_PAGO_INGRESO } from '../lib/pagos'
-import { compraEnvioPrompt } from '../lib/prompts'
-import {
-  conciliarCompra,
-  construirPendientesPrompt,
-  parseCompraIa,
-  resumirFaltantesTrasSeleccion,
-  type LineaParaCompra,
-} from '../lib/compra-ia'
 
 const cfg: ConfigMap = {
   inr_usd_rate: '94.95',
@@ -2564,6 +2595,335 @@ console.log('\nCOSTO REAL EN DEPÓSITO Y PISO DE MARGEN')
   check('piso: sin costo no marca ajustado', si(sinCosto.ajustadoPorCosto), 0)
 }
 
+// ── Publicaciones multicanal (MercadoLibre Venezuela + Facebook Marketplace) ──
+console.log('\n── publicaciones multicanal (precios, plantillas, reconciliación y avisos)')
+{
+  const si = (b: boolean) => (b ? 1 : 0)
+  // Brecha 25% → descuento 20% → escalón 25% (factor real 0.75).
+  const cfgPub: ConfigMap = {
+    bcv_usd_rate: '924.35',
+    bcv_brecha_pct: '25',
+    ml_comision_premium_pct: '12',
+    ml_comision_clasica_pct: '10',
+    ml_tipo_default: 'premium',
+  }
+
+  check('canales: default ML es premium', si(mlTipoDefault(cfgPub) === 'premium'), 1)
+
+  // Pieza de $20.00 reales con escalón 25% → P_BCV = $26.67.
+  const fb20 = calcPrecioCanal(20, 'facebook', cfgPub)!
+  check('canales FB: redondea al entero superior ($26.67 → $27)', fb20.precioCanalBcv, 27)
+  check('canales FB: comisión 0%', fb20.comisionPct, 0)
+  check('canales FB: piso divisas = precio real ($20)', fb20.pisoDivisasReal, 20)
+  check('canales FB: neto real no pierde margen (>= $20)', si(fb20.netoReal >= 20), 1)
+
+  // MercadoLibre Premium (12%): $26.67 / 0.88 = $30.31.
+  const ml20 = calcPrecioCanal(20, 'mercadolibre', cfgPub)!
+  check('canales ML Premium: precio publicado $30.31', ml20.precioCanalBcv, 30.31)
+  check('canales ML Premium: comisión 12%', ml20.comisionPct, 12)
+  check('canales ML Premium: neto real vuelve exacto a $20.00', ml20.netoReal, 20)
+  // Piso divisas ML: $20 + (3.64 * 0.75 = $2.73) = $22.73.
+  check('canales ML Premium: piso divisas cubre comisión ML ($22.73)', ml20.pisoDivisasReal, 22.73)
+
+  // MercadoLibre Clásica (10%): $26.67 / 0.90 = $29.63.
+  const mlClasica = calcPrecioCanal(20, 'mercadolibre', cfgPub, { tipoMl: 'clasica' })!
+  check('canales ML Clásica: precio publicado $29.63', mlClasica.precioCanalBcv, 29.63)
+  check('canales ML Clásica: neto real vuelve exacto a $20.00', mlClasica.netoReal, 20)
+
+  // Pieza de $50.00 reales: FB $67, ML Premium $75.76.
+  const fb50 = calcPrecioCanal(50, 'facebook', cfgPub)!
+  const ml50 = calcPrecioCanal(50, 'mercadolibre', cfgPub)!
+  check('canales $50 FB: entero $67', fb50.precioCanalBcv, 67)
+  check('canales $50 ML Premium: $75.76', ml50.precioCanalBcv, 75.76)
+  check('canales $50: Facebook más barato que ML', si(fb50.precioCanalBcv < ml50.precioCanalBcv), 1)
+
+  // Override manual de comisión ML (ej. 15%): $26.67 / 0.85 = $31.38.
+  const mlOv = calcPrecioCanal(20, 'mercadolibre', cfgPub, { comisionPctOverride: 15 })!
+  check('canales ML override 15%: $31.38', mlOv.precioCanalBcv, 31.38)
+
+  // Sin tasa BCV o precio <= 0 → null.
+  check('canales sin BCV → null', si(calcPrecioCanal(20, 'facebook', {}) === null), 1)
+  check('canales precio 0 → null', si(calcPrecioCanal(0, 'mercadolibre', cfgPub) === null), 1)
+
+  // Guardrail de salto de brecha.
+  check('brecha salto seguro: 25% → 30% OK', si(brechaSaltoSeguro(25, 30)), 1)
+  check('brecha salto seguro: 25% → 40% (15 pts exactos) OK', si(brechaSaltoSeguro(25, 40)), 1)
+  check('brecha salto inseguro: 25% → 45% (20 pts) bloquea', si(brechaSaltoSeguro(25, 45)), 0)
+  check('brecha salto inseguro: 95% bloquea', si(brechaSaltoSeguro(25, 95)), 0)
+
+  // Plantilla comercial y política BCV limpia (sin mencionar "descuento").
+  const prodBase = {
+    id: 1,
+    nameEs: 'Pastillas de Freno Delantero',
+    bajajCode: 'JR131801',
+    altSku: '36JR0001',
+    compatibleModels: 'Pulsar N250 Dual ABS 2022 23, Pulsar N160 Dual ABS 2022 23',
+    description: 'Juego completo original.',
+    price: 20,
+    stock: 3,
+    discontinuedAt: null,
+  }
+  const borrador = generarBorradorFicha(prodBase)
+  check('borrador: título <= 60 chars', si(borrador.titulo.length > 0 && borrador.titulo.length <= TITULO_MAX_CHARS), 1)
+  const descMl = renderDescripcionCanal('mercadolibre', borrador, prodBase, cfgPub)
+  const descFb = renderDescripcionCanal('facebook', borrador, prodBase, cfgPub)
+  check('plantilla ML: incluye código Bajaj', si(descMl.includes('JR131801')), 1)
+  check('plantilla ML: NO menciona descuento', si(!/descuento/i.test(descMl)), 1)
+  check('plantilla FB: NO menciona descuento (política BCV limpia)', si(!/descuento/i.test(descFb)), 1)
+
+  const fotos = ['https://motokira-images.s3.us-east-1.amazonaws.com/productos/a.webp']
+  const fichaLista = { ...borrador, listoParaPublicar: true }
+  const hashMl = hashContenidoPublicacion(fichaLista.titulo, descMl, fotos)
+
+  const pubBase: PublicacionParaSync = {
+    canal: 'mercadolibre',
+    habilitada: true,
+    estadoExterno: 'no_publicada',
+    externalId: null,
+    externalUrl: null,
+    tipoPublicacion: 'premium',
+    comisionPctOverride: null,
+    precioPublicado: null,
+    escalonPublicado: null,
+    stockPublicado: null,
+    contenidoHash: null,
+    ultimoError: null,
+  }
+
+  // 1. Lista para publicar (tiene foto, ficha lista, stock > 0, BCV vigente).
+  const evPub = evaluarSyncCanal(pubBase, prodBase, fichaLista, fotos, cfgPub)
+  check('sync: lista para publicar', si(evPub.accion === 'publicar'), 1)
+
+  // 2. Sin foto → bloqueada.
+  const evSinFoto = evaluarSyncCanal(pubBase, prodBase, fichaLista, [], cfgPub)
+  check('sync: sin foto → bloqueada', si(evSinFoto.accion === 'bloqueada'), 1)
+
+  // 3. Activa y exactamente igual → al_dia.
+  const pubActiva: PublicacionParaSync = {
+    ...pubBase,
+    estadoExterno: 'activa',
+    externalId: 'MLV1',
+    precioPublicado: 30.31,
+    escalonPublicado: 25,
+    stockPublicado: 3,
+    contenidoHash: hashMl,
+  }
+  const evAlDia = evaluarSyncCanal(pubActiva, prodBase, fichaLista, fotos, cfgPub)
+  check('sync: activa sincronizada → al_dia', si(evAlDia.accion === 'al_dia'), 1)
+
+  // 4. Salta la brecha (escalón 25% → 30%) → actualizar (precio).
+  const cfgBrechaAlta: ConfigMap = { ...cfgPub, bcv_brecha_pct: '35' }
+  const evBrecha = evaluarSyncCanal(pubActiva, prodBase, fichaLista, fotos, cfgBrechaAlta)
+  check('sync: salto brecha → actualizar', si(evBrecha.accion === 'actualizar'), 1)
+  check('sync: salto brecha detecta cambio de precio', si(evBrecha.cambios.includes('precio')), 1)
+
+  // 5. Stock baja a 0 → pausar (solo stock).
+  const evSinStock = evaluarSyncCanal(pubActiva, { ...prodBase, stock: 0 }, fichaLista, fotos, cfgPub)
+  check('sync: stock 0 en activa → pausar', si(evSinStock.accion === 'pausar'), 1)
+
+  // 6. Pausada y vuelve a entrar stock → reactivar.
+  const evReactivar = evaluarSyncCanal({ ...pubActiva, estadoExterno: 'pausada' }, prodBase, fichaLista, fotos, cfgPub)
+  check('sync: pausada con stock nuevo → reactivar', si(evReactivar.accion === 'reactivar'), 1)
+
+  // 7. Facebook no marca cambio de stock si sigue > 0 (3 → 2 uds sigue al día).
+  const descFbHash = hashContenidoPublicacion(fichaLista.titulo, descFb, fotos)
+  const pubFbActiva: PublicacionParaSync = {
+    ...pubBase,
+    canal: 'facebook',
+    tipoPublicacion: null,
+    estadoExterno: 'activa',
+    precioPublicado: 27,
+    escalonPublicado: 25,
+    stockPublicado: 3,
+    contenidoHash: descFbHash,
+  }
+  const evFbStock2 = evaluarSyncCanal(pubFbActiva, { ...prodBase, stock: 2 }, fichaLista, fotos, cfgPub)
+  check('sync FB: stock 3 → 2 sigue al_dia', si(evFbStock2.accion === 'al_dia'), 1)
+
+  // Resumen de cola + aviso ntfy.
+  const res = resumirColaCanal([
+    { eval: evBrecha, ultimoError: null },
+    { eval: evSinStock, ultimoError: null },
+  ])
+  check('resumen cola: 1 por actualizar precio', res.porActualizarPrecio, 1)
+  check('resumen cola: 1 por pausar', res.porPausar, 1)
+
+  const aviso = avisoDesfasePublicaciones({
+    escalonAntes: 25,
+    escalonDespues: 30,
+    pendientesMlPrecio: 2,
+    pendientesFbPrecio: 3,
+    pendientesPausar: 1,
+  }, 'https://motokira.example')
+  check('aviso ntfy: se construye con prioridad 4', aviso?.priority ?? 0, 4)
+  const avisoCero = avisoDesfasePublicaciones({
+    escalonAntes: 25,
+    escalonDespues: 25,
+    pendientesMlPrecio: 0,
+    pendientesFbPrecio: 0,
+    pendientesPausar: 0,
+  })
+  check('aviso ntfy: 0 pendientes → null', si(avisoCero === null), 1)
+
+  const avisoAuto = avisoDesfasePublicaciones({
+    escalonAntes: 25,
+    escalonDespues: 30,
+    pendientesMlPrecio: 0,
+    pendientesFbPrecio: 0,
+    pendientesPausar: 0,
+    mlAutoActualizadas: 4,
+    mlAutoPausadas: 1,
+    mlAutoErrores: 0,
+  })
+  check('aviso ntfy auto-sync ML ok: prioridad 3', avisoAuto?.priority ?? 0, 3)
+  check('aviso ntfy auto-sync ML ok: menciona 4 actualizadas', si(Boolean(avisoAuto?.message.includes('4 actualizadas'))), 1)
+}
+
+console.log('\nMERCADOLIBRE VENEZUELA (payloads, texto plano, comisiones, errores)')
+{
+  const si = (b: boolean) => (b ? 1 : 0)
+
+  // Sanitizador de texto plano (sin HTML ni emojis, preservando acentos y viñetas).
+  const limpio = sanitizarTextoPlanoMl('<b>Pastillas</b> originales 🏍️✨\r\n\r\n\r\n• Bajaj N250 ñandú')
+  check('ML texto plano: elimina HTML y emojis', si(!limpio.includes('<b>') && !limpio.includes('🏍') && !limpio.includes('✨')), 1)
+  check('ML texto plano: preserva español y viñeta', si(limpio.includes('• Bajaj N250 ñandú')), 1)
+
+  // Payload POST /items en MLV.
+  const payloadCrear = construirPayloadCrearItemMl({
+    titulo: 'Pastillas Freno Delantero Pulsar N250 Bajaj Original',
+    categoryId: 'MLV1747',
+    precioBcv: 30.314,
+    stock: 3,
+    condicion: 'nuevo',
+    tipoMl: 'premium',
+    urlsFotos: Array.from({ length: 12 }, (_, i) => `https://img.example/${i}.webp`),
+    marca: 'Bajaj Original',
+    bajajCode: 'JR131801',
+    altSku: '36JR0001',
+    compatibleModels: 'Pulsar N250 Dual ABS 2022 23',
+  })
+  check('ML crear: currency USD', si(payloadCrear.currency_id === 'USD'), 1)
+  check('ML crear: listing_type_id gold_pro (Premium)', si(payloadCrear.listing_type_id === 'gold_pro'), 1)
+  check('ML crear: redondea precio a 2 decimales', payloadCrear.price, 30.31)
+  check('ML crear: limita fotos a 10 máximo', payloadCrear.pictures.length, 10)
+  check('ML crear: sin Envío Gratis y retiro en persona', si(payloadCrear.shipping.mode === 'not_specified' && !payloadCrear.shipping.free_shipping && payloadCrear.shipping.local_pick_up), 1)
+  check('ML crear: incluye BRAND y PART_NUMBER', si(payloadCrear.attributes.some(a => a.id === 'BRAND') && payloadCrear.attributes.some(a => a.id === 'PART_NUMBER' && a.value_name === 'JR131801')), 1)
+
+  // Payload PUT /items/{id}: pausar, actualizar solo precio, reactivar.
+  const planPausa = construirPayloadActualizarItemMl({
+    accion: 'pausar',
+    cambios: [],
+    precioBcv: 30.31,
+    stock: 0,
+    titulo: 'X',
+    urlsFotos: [],
+  })
+  check('ML pausar: envía solo status=paused (no available_quantity=0)', si(planPausa.body.status === 'paused' && planPausa.body.available_quantity === undefined && !planPausa.actualizarDescripcion), 1)
+
+  const planPrecio = construirPayloadActualizarItemMl({
+    accion: 'actualizar',
+    cambios: ['precio'],
+    precioBcv: 32.5,
+    stock: 3,
+    titulo: 'X',
+    urlsFotos: ['https://img.example/1.webp'],
+  })
+  check('ML actualizar precio: solo manda price', si(planPrecio.body.price === 32.5 && planPrecio.body.available_quantity === undefined && planPrecio.body.title === undefined && !planPrecio.actualizarDescripcion), 1)
+
+  const planReactivar = construirPayloadActualizarItemMl({
+    accion: 'reactivar',
+    cambios: [],
+    precioBcv: 32.5,
+    stock: 4,
+    titulo: 'X',
+    urlsFotos: ['https://img.example/1.webp'],
+    contenidoCambio: true,
+  })
+  check('ML reactivar: envía status=active + stock + precio + desc', si(planReactivar.body.status === 'active' && planReactivar.body.available_quantity === 4 && planReactivar.body.price === 32.5 && planReactivar.actualizarDescripcion), 1)
+
+  // Análisis de comisión real (/sites/MLV/listing_prices).
+  const comOk = analizarComisionRealMl(
+    [{ listing_type_id: 'gold_pro', sale_fee_amount: 3.64 }],
+    'premium',
+    12,
+    30.31,
+  )!
+  check('ML comisión real igual a Config (12%): sin alerta', si(comOk.alerta === null), 1)
+
+  const comDiff = analizarComisionRealMl(
+    [{ listing_type_id: 'gold_pro', sale_fee_amount: 4.85 }],
+    'premium',
+    12,
+    30.31,
+  )!
+  check('ML comisión real 16% vs 12%: genera alerta', si(comDiff.alerta !== null && comDiff.diferenciaPts > 3), 1)
+
+  // Errores de API ML.
+  const errFmt = formatearErrorMl(400, {
+    message: 'Validation error',
+    cause: [{ code: 'item.title.not_modifiable', message: 'Title cannot be modified after bids', type: 'error' }],
+  })
+  check('ML error formatter: incluye causa legible', si(errFmt.includes('Validation error') && errFmt.includes('Title cannot be modified')), 1)
+  check('ML título inmutable detectado', si(esErrorTituloInmutableMl(400, { cause: [{ code: 'item.title.not_modifiable' }] })), 1)
+}
+
+// ── Fase 3: Worker local de Facebook Marketplace ─────────────────────────────────────────
+console.log('\nWORKER FACEBOOK MARKETPLACE (FASE 3)')
+{
+  const si = (b: boolean) => (b ? 1 : 0)
+
+  // Orden de prioridad: pausar → actualizar → reactivar → publicar; desempate por stock desc.
+  const ordenadas = ordenarTareasFb([
+    { accion: 'publicar', stock: 5, productId: 10 },
+    { accion: 'actualizar', stock: 2, productId: 20 },
+    { accion: 'pausar', stock: 0, productId: 30 },
+    { accion: 'actualizar', stock: 8, productId: 21 },
+    { accion: 'reactivar', stock: 3, productId: 40 },
+  ])
+  check('FB orden: pausar primero (evitar venta sin stock)', ordenadas[0].productId, 30)
+  check('FB orden: actualizar con mayor stock antes que menor stock', ordenadas[1].productId, 21)
+  check('FB orden: segundo actualizar', ordenadas[2].productId, 20)
+  check('FB orden: reactivar antes de publicar', ordenadas[3].productId, 40)
+  check('FB orden: publicar al final', ordenadas[4].productId, 10)
+
+  // Filtrado por modo (fb:publish vs fb:sync)
+  check('FB modo publish incluye publicar y reactivar', si(filtrarAccionPorModoFb('publish', 'publicar') && filtrarAccionPorModoFb('publish', 'reactivar') && !filtrarAccionPorModoFb('publish', 'pausar')), 1)
+  check('FB modo sync incluye pausar y actualizar', si(filtrarAccionPorModoFb('sync', 'pausar') && filtrarAccionPorModoFb('sync', 'actualizar') && !filtrarAccionPorModoFb('sync', 'publicar')), 1)
+
+  // Extracción de ID numérico y normalización de URLs de Marketplace
+  check('FB ID desde URL /item/', si(extraerExternalIdFacebook('https://www.facebook.com/marketplace/item/123456789012345/?ref=search') === '123456789012345'), 1)
+  check('FB ID desde URL /edit/?listing_id=', si(extraerExternalIdFacebook('https://www.facebook.com/marketplace/edit/?listing_id=987654321098') === '987654321098'), 1)
+  check('FB ID desde string numérico puro', si(extraerExternalIdFacebook('555444333222') === '555444333222'), 1)
+  check('FB ID texto inválido → null', si(extraerExternalIdFacebook('https://facebook.com/marketplace') === null), 1)
+  check('FB URL normalizada canónica', si(normalizarUrlItemFacebook('https://m.facebook.com/marketplace/item/1234567890/?ref=x') === 'https://www.facebook.com/marketplace/item/1234567890/'), 1)
+  check('FB URL de edición directa', si(urlEdicionFacebook(null, 'https://www.facebook.com/marketplace/item/1234567890/') === 'https://www.facebook.com/marketplace/edit/?listing_id=1234567890'), 1)
+
+  // Transiciones de estado externo (fallo nunca pisa estado previo)
+  check('FB estado: publicar ok → activa', si(calcularEstadoDespuesResultadoFb('publicar', true, 'no_publicada') === 'activa'), 1)
+  check('FB estado: pausar ok → pausada', si(calcularEstadoDespuesResultadoFb('pausar', true, 'activa') === 'pausada'), 1)
+  check('FB estado: fallo conserva estado previo', si(calcularEstadoDespuesResultadoFb('pausar', false, 'activa') === 'activa'), 1)
+
+  // Validación estricta del payload POST /api/worker/facebook/[id]/resultado
+  const okPayload = validarResultadoWorkerFb({
+    ok: true,
+    accion: 'publicar',
+    externalUrl: 'https://www.facebook.com/marketplace/item/112233445566/',
+    precioAplicado: 25,
+  })
+  check('FB payload válido deriva externalId desde URL', si(okPayload.ok && okPayload.data.externalId === '112233445566' && okPayload.data.precioAplicado === 25), 1)
+
+  const errSinMsg = validarResultadoWorkerFb({ ok: false, accion: 'actualizar' })
+  check('FB payload ok=false sin error → rechazado', si(!errSinMsg.ok), 1)
+
+  const errUrl = validarResultadoWorkerFb({ ok: true, accion: 'publicar', externalUrl: 'ftp://malo' })
+  check('FB payload URL inválida → rechazado', si(!errUrl.ok), 1)
+
+  const errPrecio = validarResultadoWorkerFb({ ok: true, accion: 'actualizar', precioAplicado: -5 })
+  check('FB payload precio negativo → rechazado', si(!errPrecio.ok), 1)
+
+  check('FB limpiarTexto normaliza saltos', si(limpiarTextoParaFb('A\r\n\r\n\r\nB  ') === 'A\n\nB'), 1)
+}
+
 // ── Nombres bilingües y traducciones IA ───────────────────────────────────────────────────
 console.log('\nNOMBRES BILINGÜES Y TRADUCCIONES IA')
 {
@@ -2749,6 +3109,267 @@ console.log('\nNOMBRES BILINGÜES Y TRADUCCIONES IA')
       1,
     )
   }
+}
+
+console.log('\nTIPO DE PRODUCTO, SKU INTERNO Y AUTOMATIZACIONES EN ESPAÑOL')
+{
+  const si = (b: boolean) => (b ? 1 : 0)
+
+  // Análisis de SKU: caso real /products/6020 (AMZD4002 = Amazon + Dominar 400 + #2)
+  const amzD400 = analizarCodigoSku('AMZD4002')
+  check('AMZD4002: no es código Bajaj OEM', si(!amzD400.esCodigoBajajOem), 1)
+  check('AMZD4002: origen = interno', si(amzD400.origen === 'interno'), 1)
+  check('AMZD4002: etiqueta indica Amazon + Dominar 400 + #2', si(amzD400.etiqueta.includes('Amazon') && amzD400.etiqueta.includes('Dominar 400') && amzD400.etiqueta.includes('#2')), 1)
+  check('AMZD4002: tipo inferido = accesorio', si(inferirTipoProducto({ bajajCode: 'AMZD4002' }) === 'accesorio'), 1)
+
+  // Otros SKUs internos reales del catálogo
+  check('AMZN2503 → accesorio', si(inferirTipoProducto({ bajajCode: 'AMZN2503' }) === 'accesorio'), 1)
+  check('MEGN2502 → accesorio', si(inferirTipoProducto({ bajajCode: 'MEGN2502' }) === 'accesorio'), 1)
+  check('AMZ01234 (bomba gasolina Amazon) → alternativo', si(inferirTipoProducto({ bajajCode: 'AMZ01234' }) === 'alternativo'), 1)
+  check('WSP12345 → alternativo', si(inferirTipoProducto({ bajajCode: 'WSP12345' }) === 'alternativo'), 1)
+  check('sin código pero ensamble Accesorios N250 → accesorio', si(inferirTipoProducto({ bajajCode: null, ensambles: ['Accesorios N250'] }) === 'accesorio'), 1)
+
+  // Códigos Bajaj OEM reales (incluyendo ensamble 99rpm "Petrol Tank Accessories")
+  check('JR131801 es código Bajaj OEM', si(esCodigoBajajOem('JR131801')), 1)
+  check('36JR0001 es código Bajaj OEM', si(esCodigoBajajOem('36JR0001')), 1)
+  check('DK141013 de 99rpm en "Petrol Tank Accessories" sigue siendo original_bajaj', si(
+    inferirTipoProducto({
+      bajajCode: 'DK141013',
+      sourceUrl: 'https://www.99rpm.com/bajaj/cap-tank-dk141013.html',
+      ensambles: ['Petrol Tank Accessories'],
+    }) === 'original_bajaj',
+  ), 1)
+
+  // resolverTipoProducto respeta el tipo guardado y cae a inferido cuando falta
+  check('resolverTipoProducto usa valor guardado válido', si(resolverTipoProducto('alternativo', { bajajCode: 'JR131801' }) === 'alternativo'), 1)
+  check('resolverTipoProducto infiere si null', si(resolverTipoProducto(null, { bajajCode: 'AMZD4002' }) === 'accesorio'), 1)
+  check('marcaDefaultPorTipo: original → Bajaj, accesorio → Genérico, alternativo → Alternativo', si(
+    marcaDefaultPorTipo('original_bajaj') === 'Bajaj' &&
+    marcaDefaultPorTipo('accesorio') === 'Genérico' &&
+    marcaDefaultPorTipo('alternativo') === 'Alternativo',
+  ), 1)
+
+  // Plantilla comercial para accesorio (/products/6020): español + sin "original Bajaj" + sin código OEM falso
+  const acc6020 = {
+    id: 6020,
+    nameEs: 'Elevador de manubrio',
+    nameEn: 'Handlebar Riser',
+    etiquetas: 'Alza manubrio, Elevador de timón',
+    bajajCode: 'AMZD4002',
+    altSku: null,
+    sourceUrl: 'https://www.amazon.com/dp/B0EXAMPLE',
+    compatibleModels: 'Dominar 400 UG',
+    description: 'Aluminio CNC anodizado negro.',
+    ensambles: ['Accesorios Dominar 400'],
+    price: 35,
+    stock: 2,
+    discontinuedAt: null,
+  }
+  const borradorAcc = generarBorradorFicha(acc6020)
+  check('borrador 6020: tipoProducto = accesorio', si(borradorAcc.tipoProducto === 'accesorio'), 1)
+  check('borrador 6020: marca = Genérico', si(borradorAcc.marca === 'Genérico'), 1)
+  check('borrador 6020: título en español sin "Original"', si(
+    borradorAcc.titulo.includes('Elevador de manubrio') &&
+    !/original/i.test(borradorAcc.titulo) &&
+    borradorAcc.titulo.length <= TITULO_MAX_CHARS,
+  ), 1)
+  check('borrador 6020: descripción NO mete etiquetas, original Bajaj ni AMZD4002', si(
+    !borradorAcc.descripcion.includes('Alza manubrio') &&
+    !/tambi[eé]n conocido como/i.test(borradorAcc.descripcion) &&
+    !/original\s+bajaj/i.test(borradorAcc.descripcion) &&
+    !borradorAcc.descripcion.includes('AMZD4002'),
+  ), 1)
+  const descMlAcc = renderDescripcionCanal('mercadolibre', borradorAcc, acc6020, {})
+  const descFbAcc = renderDescripcionCanal('facebook', borradorAcc, acc6020, {})
+  check('render ML/FB 6020: pie por defecto y cuerpo NO dicen "original Bajaj" ni "Código Bajaj: AMZD4002"', si(
+    !/original\s+bajaj/i.test(descMlAcc) &&
+    !/original\s+bajaj/i.test(descFbAcc) &&
+    !descMlAcc.includes('AMZD4002') &&
+    !descFbAcc.includes('AMZD4002'),
+  ), 1)
+  check('pie por defecto ML/FB menciona zonas céntricas de Caracas y NO menciona Zelle', si(
+    descMlAcc.includes('zonas céntricas de Caracas') &&
+    descFbAcc.includes('zonas céntricas de Caracas') &&
+    !/zelle/i.test(descMlAcc) &&
+    !/zelle/i.test(descFbAcc),
+  ), 1)
+  check('descripción ML/FB no agrega bloque de Compatibilidad ni Modelos compatibles', si(
+    !borradorAcc.descripcion.includes('Modelos compatibles:') &&
+    !descMlAcc.includes('Compatibilidad:') &&
+    !descFbAcc.includes('Compatibilidad:'),
+  ), 1)
+
+  // Si la descripción redactada con IA ya incluye métodos de pago / entregas en Caracas, NO duplica el pie.
+  const descConPiePropio = 'Filtro de gasolina original Bajaj.\n\n• Entregas personales en zonas céntricas de Caracas.\n• Métodos de pago: Pago Móvil BCV, efectivo y Binance.'
+  check('cuerpoYaIncluyePie detecta métodos de pago', si(cuerpoYaIncluyePie(descConPiePropio)), 1)
+  const descRenderSinDup = renderDescripcionCanal(
+    'mercadolibre',
+    { titulo: 'Filtro gasolina', descripcion: descConPiePropio, marca: 'Bajaj', condicion: 'nuevo', tipoProducto: 'original_bajaj' },
+    acc6020,
+    {},
+  )
+  check('renderDescripcionCanal no duplica métodos de pago si ya vienen en el cuerpo', (descRenderSinDup.match(/Pago Móvil/gi) ?? []).length, 1)
+
+  // Plantilla comercial para repuesto original traducido al español venezolano (etiquetas aparte)
+  const repOriginal = {
+    id: 100,
+    nameEs: 'Estopera de barra delantera',
+    nameEn: 'Oil Seal Fork',
+    etiquetas: 'Retén de horquilla delantera, Sello de aceite',
+    bajajCode: 'JR161036',
+    altSku: null,
+    sourceUrl: 'https://www.99rpm.com/bajaj/oil-seal-jr161036.html',
+    compatibleModels: 'Pulsar N250 Dual ABS 2022 23',
+    description: null,
+    price: 8,
+    stock: 4,
+    discontinuedAt: null,
+  }
+  const borradorOrig = generarBorradorFicha(repOriginal)
+  check('borrador original: usa español venezolano + marca Bajaj y NO mete etiquetas en descripción', si(
+    borradorOrig.titulo.includes('Estopera') &&
+    !borradorOrig.titulo.includes('Oil Seal') &&
+    borradorOrig.marca === 'Bajaj' &&
+    borradorOrig.descripcion.includes('Código de parte Bajaj: JR161036') &&
+    !borradorOrig.descripcion.includes('Retén de horquilla delantera') &&
+    !/tambi[eé]n conocido como/i.test(borradorOrig.descripcion),
+  ), 1)
+
+  // Las etiquetas van al campo dedicado de Facebook Marketplace (máx. 20) y NO en el prompt de descripción IA
+  const tagsFb = etiquetasParaFb('Retén de horquilla delantera, Sello de aceite, Reten de horquilla delantera')
+  check('etiquetasParaFb limpia y deduplica etiquetas para la sección aparte de FB', si(
+    tagsFb.length === 2 && tagsFb[0] === 'Retén de horquilla delantera' && tagsFb[1] === 'Sello de aceite',
+  ), 1)
+  const promptSinTags = fichaVentaPrompt({
+    nombre: 'Estopera de barra delantera',
+    etiquetas: 'Retén de horquilla delantera, Sello de aceite',
+    tipoProducto: 'original_bajaj',
+    codigoBajajOem: 'JR161036',
+  })
+  check('fichaVentaPrompt NO inyecta etiquetas en los datos y prohíbe meterlas en la descripción', si(
+    !promptSinTags.includes('Retén de horquilla delantera') &&
+    promptSinTags.includes('NO incluyas etiquetas'),
+  ), 1)
+
+  // Atributos de MercadoLibre: accesorio AMZD4002 → SELLER_SKU + BRAND Genérico, SIN OEM ni PART_NUMBER
+  const payloadAcc = construirPayloadCrearItemMl({
+    titulo: borradorAcc.titulo,
+    categoryId: 'MLV1747',
+    precioBcv: 50,
+    stock: 2,
+    condicion: 'nuevo',
+    tipoMl: 'premium',
+    urlsFotos: ['https://img.example/6020.webp'],
+    marca: '',
+    tipoProducto: 'accesorio',
+    bajajCode: 'AMZD4002',
+    altSku: null,
+    sourceUrl: acc6020.sourceUrl,
+    compatibleModels: acc6020.compatibleModels,
+  })
+  const attrAcc = (id: string) => payloadAcc.attributes.find(a => a.id === id)?.value_name
+  check('ML accesorio 6020: BRAND = Genérico', si(attrAcc('BRAND') === 'Genérico'), 1)
+  check('ML accesorio 6020: SELLER_SKU = AMZD4002', si(attrAcc('SELLER_SKU') === 'AMZD4002'), 1)
+  check('ML accesorio 6020: NO envía OEM ni PART_NUMBER', si(!attrAcc('OEM') && !attrAcc('PART_NUMBER')), 1)
+
+  // Atributos de MercadoLibre: original JR161036 → OEM + PART_NUMBER + BRAND Bajaj
+  const payloadOrig = construirPayloadCrearItemMl({
+    titulo: borradorOrig.titulo,
+    categoryId: 'MLV1747',
+    precioBcv: 12,
+    stock: 4,
+    condicion: 'nuevo',
+    tipoMl: 'premium',
+    urlsFotos: ['https://img.example/100.webp'],
+    marca: '',
+    tipoProducto: 'original_bajaj',
+    bajajCode: 'JR161036',
+    altSku: null,
+    sourceUrl: repOriginal.sourceUrl,
+    compatibleModels: repOriginal.compatibleModels,
+  })
+  const attrOrig = (id: string) => payloadOrig.attributes.find(a => a.id === id)?.value_name
+  check('ML original JR161036: BRAND = Bajaj', si(attrOrig('BRAND') === 'Bajaj'), 1)
+  check('ML original JR161036: envía SELLER_SKU, OEM y PART_NUMBER', si(
+    attrOrig('SELLER_SKU') === 'JR161036' &&
+    attrOrig('OEM') === 'JR161036' &&
+    attrOrig('PART_NUMBER') === 'JR161036',
+  ), 1)
+
+  // Parser de ficha de venta IA (JSON + recorte >60 + avisos + fallback texto plano)
+  const iaJson = leerFichaVentaIA(`\`\`\`json
+{
+  "titulo": "Filtro de Gasolina Pulsar N160 N250 Bajaj Original Nuevo En Caja Sellada",
+  "marca": "Bajaj",
+  "descripcion": "Filtro de gasolina original Bajaj.\\n• Entregas personales en zonas céntricas de Caracas."
+}
+\`\`\``)
+  check('leerFichaVentaIA JSON ok', si(iaJson.ok), 1)
+  if (iaJson.ok) {
+    check('leerFichaVentaIA recorta título > 60 chars y avisa', si(
+      (iaJson.ficha.titulo?.length ?? 99) <= TITULO_MAX_CHARS &&
+      iaJson.avisos.some(a => a.includes('recortó')),
+    ), 1)
+    check('leerFichaVentaIA extrae marca Bajaj y descripción', si(
+      iaJson.ficha.marca === 'Bajaj' && Boolean(iaJson.ficha.descripcion?.includes('Caracas')),
+    ), 1)
+  }
+  const iaAvisos = leerFichaVentaIA(
+    JSON.stringify({
+      titulo: 'Elevador de Manubrio Dominar 400',
+      descripcion: 'Accesorio AMZD4002 con descuento en divisas, escribe al 0414-1234567.',
+    }),
+    { skuInternoProhibido: 'AMZD4002' },
+  )
+  check('leerFichaVentaIA avisa por descuento, teléfono y SKU interno', si(
+    iaAvisos.ok && iaAvisos.avisos.length === 3,
+  ), 1)
+  const iaAvisoTags = leerFichaVentaIA(
+    JSON.stringify({
+      titulo: 'Estopera de Barra Pulsar N250 Bajaj Original',
+      descripcion: 'Estopera original Bajaj.\nTambién conocido como: retén de horquilla.',
+    }),
+  )
+  check('leerFichaVentaIA avisa si la IA mete "También conocido como" en la descripción', si(
+    iaAvisoTags.ok && iaAvisoTags.avisos.some(a => a.includes('sección aparte')),
+  ), 1)
+  const iaPlano = leerFichaVentaIA('Filtro nuevo 🏍️\nEntregas en zonas céntricas de Caracas.')
+  check('leerFichaVentaIA acepta texto plano como descripción y limpia emojis', si(
+    iaPlano.ok && iaPlano.ficha.titulo === null && Boolean(iaPlano.ficha.descripcion?.includes('Caracas')) && !iaPlano.ficha.descripcion?.includes('🏍'),
+  ), 1)
+
+  // Flag sinTraducir en evaluarSyncCanal
+  const cfgMin: ConfigMap = { bcv_usd_rate: '50', bcv_brecha_pct: '25' }
+  const pubMin: PublicacionParaSync = {
+    canal: 'mercadolibre',
+    habilitada: true,
+    estadoExterno: 'no_publicada',
+    externalId: null,
+    externalUrl: null,
+    tipoPublicacion: 'premium',
+    comisionPctOverride: null,
+    precioPublicado: null,
+    escalonPublicado: null,
+    stockPublicado: null,
+    contenidoHash: null,
+    ultimoError: null,
+  }
+  const evSinTrad = evaluarSyncCanal(
+    pubMin,
+    { ...repOriginal, nameEs: 'Oil Seal Fork', nameEn: 'Oil Seal Fork' },
+    null,
+    ['https://img.example/100.webp'],
+    cfgMin,
+  )
+  const evTrad = evaluarSyncCanal(
+    pubMin,
+    repOriginal,
+    null,
+    ['https://img.example/100.webp'],
+    cfgMin,
+  )
+  check('evaluarSyncCanal: marca sinTraducir=true cuando nameEs === nameEn', si(evSinTrad.sinTraducir), 1)
+  check('evaluarSyncCanal: marca sinTraducir=false cuando ya está traducida', si(!evTrad.sinTraducir), 1)
 }
 
 // ─── Conciliación rápida de compras con IA (lib/compra-ia.ts) ─────────────────

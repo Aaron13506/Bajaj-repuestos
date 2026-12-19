@@ -1,4 +1,4 @@
-import { MOTO_MODELS } from '@/lib/modelo'
+import { ALL_MODELS } from '@/lib/modelo'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Prompt de investigación de peso y dimensiones.
@@ -353,7 +353,7 @@ Reglas del JSON:
 // ─────────────────────────────────────────────────────────────────────────────
 
 export function productoPrompt(): string {
-  const motos = MOTO_MODELS.map(m => `   - ${m.label}`).join('\n')
+  const motos = ALL_MODELS.map(m => `   - ${m.label}`).join('\n')
   return `Eres un especialista en accesorios y repuestos de motocicleta. Te voy a dar un producto: su SKU, su
 NOMBRE EN INGLÉS, las MOTOS en las que va y lo que tenga (enlace, fotos, precio). Necesito su ficha en JSON para
 cargarla en mi catálogo. Lo compro en India y lo revendo en Venezuela.
@@ -457,16 +457,16 @@ Reglas del JSON:
 //    genéricas, y nunca se pierden lado, posición, medida ni color.
 // ─────────────────────────────────────────────────────────────────────────────
 
-export const TRANSLATION_PROMPT = `Eres un especialista en repuestos de motocicletas Bajaj que redacta presupuestos y notas de venta para clientes y mecánicos en VENEZUELA.
+export const TRANSLATION_PROMPT = `Eres un especialista en repuestos y accesorios de motocicletas Bajaj que redacta presupuestos, notas de venta y publicaciones (MercadoLibre / Facebook) para clientes y mecánicos en VENEZUELA.
 
-Te paso un JSON con uno o más ENSAMBLES (opcional) y una lista de PIEZAS tomadas del catálogo en inglés de 99rpm (con id, bajajCode, nameEn, y contexto como ensamble, subgrupo y modelos compatibles). Necesito:
+Te paso un JSON con uno o más ENSAMBLES (opcional) y una lista de PIEZAS o ACCESORIOS (con id, bajajCode o SKU interno, nameEn, y contexto como ensamble, subgrupo y modelos compatibles). Necesito:
 - Para cada ENSAMBLE: su nombre limpio en español (nameEs).
 - Para cada PIEZA:
-  1) "nameEs": el nombre PRINCIPAL en español de taller en VENEZUELA (es el que va en presupuestos y PDFs).
-  2) "etiquetas": una lista de nombres alternativos / sinónimos en español para búsquedas (con el nombre NEUTRO UNIVERSAL de primero cuando difiere del venezolano, seguido de 1 a 4 formas comunes con que un cliente o mecánico buscaría esa pieza).
+  1) "nameEs": el nombre PRINCIPAL en español de taller en VENEZUELA (es el que va en presupuestos, PDFs y publicaciones).
+  2) "etiquetas": una lista de nombres alternativos / sinónimos en español para búsquedas y publicaciones (con el nombre NEUTRO UNIVERSAL de primero cuando difiere del venezolano, seguido de 1 a 4 formas comunes con que un cliente o mecánico buscaría esa pieza).
 
 EL INGLÉS INTERNO NO SE TOCA:
-Mi sistema sigue trabajando y buscando internamente con nameEn. Lo que devuelves en nameEs es el nombre que leerá el cliente en Venezuela en el presupuesto; lo que devuelves en etiquetas alimenta el buscador de toda la app (para encontrar la pieza aunque la pidan por el nombre universal o por otro sinónimo).
+Mi sistema sigue trabajando y buscando internamente con nameEn. Lo que devuelves en nameEs es el nombre que leerá el cliente en Venezuela en el presupuesto y en las publicaciones; lo que devuelves en etiquetas alimenta el buscador de toda la app y ayuda a que los compradores encuentren la pieza aunque la busquen por el nombre universal o por otro sinónimo.
 
 REGLA CENTRAL — nameEs (VENEZOLANO PRINCIPAL PARA PRESUPUESTOS):
 1. En "nameEs" usa el nombre con el que se pide y se factura la pieza en una venta de repuestos de moto en Venezuela, en tono claro y profesional (como va en un presupuesto impreso, sin jerga vulgar):
@@ -578,6 +578,99 @@ Reglas del JSON:
 - El bloque tiene que ser JSON válido y contener únicamente ese objeto: la tabla de revisión va FUERA.`
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Prompt para redactar título y descripción comercial (MercadoLibre / Facebook).
+//
+// Se arma con los datos exactos del producto abierto en la ficha de venta para que el
+// usuario copie y pegue en su IA sin escribir nada a mano, y luego pegue el JSON de vuelta.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface ContextoFichaVentaPrompt {
+  nombre: string
+  nameEn?: string | null
+  etiquetas?: string | null
+  tipoProducto: 'original_bajaj' | 'accesorio' | 'alternativo'
+  marcaActual?: string | null
+  /** Código OEM Bajaj real (pasar SOLO si es original_bajaj + OEM; nunca SKUs internos). */
+  codigoBajajOem?: string | null
+  codigoAlternoOem?: string | null
+  modelos?: string | null
+  descripcionCatalogo?: string | null
+}
+
+export function fichaVentaPrompt(ctx: ContextoFichaVentaPrompt): string {
+  const tipoTexto =
+    ctx.tipoProducto === 'original_bajaj'
+      ? 'Repuesto 100% original Bajaj'
+      : ctx.tipoProducto === 'accesorio'
+        ? 'Accesorio para motocicleta (NO es repuesto original de fábrica Bajaj)'
+        : 'Repuesto alternativo / genérico (NO es repuesto original de fábrica Bajaj)'
+
+  const datos: string[] = [
+    `- Nombre: ${ctx.nombre}`,
+    `- Tipo de producto: ${tipoTexto}`,
+  ]
+  if (ctx.nameEn?.trim() && ctx.nameEn.trim().toLowerCase() !== ctx.nombre.trim().toLowerCase()) {
+    datos.push(`- Nombre catálogo en inglés (referencia): ${ctx.nameEn.trim()}`)
+  }
+  if (ctx.modelos?.trim()) {
+    datos.push(`- Moto(s): ${ctx.modelos.trim()}`)
+  }
+  if (ctx.tipoProducto === 'original_bajaj' && ctx.codigoBajajOem?.trim()) {
+    const cods = [ctx.codigoBajajOem.trim(), ctx.codigoAlternoOem?.trim()].filter(Boolean).join(' / ')
+    datos.push(`- Código de parte Bajaj OEM: ${cods}`)
+  }
+  if (ctx.marcaActual?.trim()) {
+    datos.push(`- Marca sugerida: ${ctx.marcaActual.trim()}`)
+  }
+  if (ctx.descripcionCatalogo?.trim()) {
+    datos.push(`- Nota del catálogo: ${ctx.descripcionCatalogo.trim()}`)
+  }
+
+  const reglaMarca =
+    ctx.tipoProducto === 'original_bajaj'
+      ? 'Marca: usa exactamente "Bajaj" (NO "Bajaj Original"; lo de Original va en el título y la descripción).'
+      : 'Marca: usa la marca real si se conoce por los datos, si no usa "Genérico" (accesorio) o "Alternativo" (repuesto). NUNCA pongas "Bajaj".'
+
+  const reglaTitulo =
+    ctx.tipoProducto === 'original_bajaj'
+      ? 'Título: máximo 60 caracteres exactos. Español venezolano claro + moto(s) separadas con espacios (NO uses barras "/" entre modelos) + "Bajaj Original" al final si cabe. No uses "OEM".'
+      : 'Título: máximo 60 caracteres exactos. Español venezolano claro + "para" + moto(s) separadas con espacios (sin "/"). NUNCA pongas "Original" ni "OEM".'
+
+  const reglaCodigo =
+    ctx.tipoProducto === 'original_bajaj' && ctx.codigoBajajOem?.trim()
+      ? `Incluye el código OEM Bajaj (${ctx.codigoBajajOem.trim()}) en una línea corta.`
+      : 'NO inventes ni pongas ningún código de parte Bajaj ni SKU interno.'
+
+  return `Redacta el título y una descripción SENCILLA y clara para publicar este producto en MercadoLibre Venezuela y Facebook Marketplace.
+
+DATOS DEL PRODUCTO:
+${datos.join('\n')}
+
+REGLAS:
+- Tono: español de Venezuela natural, directo y profesional (sin relleno de marketing, sin exageraciones).
+- Texto plano puro: SIN emojis, SIN HTML, SIN negritas markdown (**), SIN teléfonos, SIN enlaces y SIN mencionar descuentos en divisas ni dólar paralelo.
+- ${reglaTitulo}
+- ${reglaMarca}
+- Descripción sencilla y corta (fácil de leer en el celular):
+  1) 1 o 2 líneas básicas sobre el producto: qué es, para qué sirve y que es producto nuevo (${ctx.tipoProducto === 'original_bajaj' ? 'repuesto original Bajaj' : ctx.tipoProducto === 'accesorio' ? 'accesorio para moto' : 'repuesto alternativo'}). No inventes medidas, materiales ni especificaciones que no estén en los datos.
+  2) ${reglaCodigo}
+  3) NO incluyas etiquetas, listas de sinónimos ("También conocido como: ..."), bloque de "Compatibilidad:" ni listas largas de años de motos en la descripción (MercadoLibre y Facebook ya tienen su propia sección aparte para eso).
+  4) Cierra con estas viñetas simples:
+     • Entregas personales en zonas céntricas de Caracas y envíos nacionales (cobro en destino).
+     • Métodos de pago: Pago Móvil y transferencias a tasa oficial BCV, efectivo y Binance.
+     • Consulte disponibilidad antes de ofertar.
+
+DEVUELVE ÚNICAMENTE UN BLOQUE JSON VÁLIDO ASÍ:
+\`\`\`json
+{
+  "titulo": "<máximo 60 caracteres>",
+  "marca": "<Bajaj | Genérico | Alternativo | marca real>",
+  "descripcion": "<descripción en texto plano con saltos de línea \\n>"
+}
+\`\`\``
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Prompt para anotar rápido qué se compró en un envío (caja aérea / express).
 //
 // Lleva embebida la lista de piezas PENDIENTES de esa caja para que el usuario pegue
@@ -637,3 +730,6 @@ ${listaJson}
 
 --- A CONTINUACIÓN PEGO / ADJUNTO LO QUE COMPRÉ ---`
 }
+
+
+

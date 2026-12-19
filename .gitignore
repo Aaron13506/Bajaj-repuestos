@@ -145,3 +145,18 @@ dist
 
 data/*
 .claude/skills/security-audit
+
+# Worker local de Facebook Marketplace (cookies de sesión + capturas de error)
+.fb-profile/
+.fb-debug/
+
+# Carpetas temporales de trabajo para redibujos de láminas
+laminas-n160/
+laminas-catalogo/
+
+# Archivos de trabajo locales (manuales PDF, respaldos de redibujos y caché Python)
+n250/
+n160-carburada-spare-parts.pdf
+scripts/data/redibujos-n160/
+scripts/data/redibujos-n250/
+**/__pycache__/

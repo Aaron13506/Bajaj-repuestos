@@ -2,6 +2,9 @@
 
 import { useState, useMemo, useEffect } from 'react'
 import ChipDescontinuada from '@/components/ChipDescontinuada'
+import DespieceManual, { ReferenciaPieza } from '@/components/DespieceManual'
+import type { ReferenciaLamina } from '@/lib/despieces-n160'
+import { compararPosiciones, pendienteDeCotejo } from '@/lib/orden-despiece'
 import StockBadge from '@/components/StockBadge'
 import type { PosicionesStock } from '@/lib/inventario'
 import { type BundlePiece, groupBundlePieces } from '@/lib/bundle'
@@ -41,6 +44,7 @@ interface AssemblyComponent {
   id: number
   groupName: string
   quantity: number
+  referencias: ReferenciaLamina[]
   product: Product
 }
 
@@ -112,6 +116,7 @@ interface ClienteOption {
 
 interface Props {
   assemblies: Assembly[]
+  initialAssembly?: { id: number; modelo?: MotoModelId; componentes: AssemblyComponent[] }
   action: (formData: FormData) => Promise<ActionResult | void>
   initialClientName?: string
   initialNotas?: string
@@ -163,6 +168,7 @@ const sinProductos: Product[] = []
 
 export default function PresupuestoBuilder({
   assemblies,
+  initialAssembly,
   action,
   initialClientName = '',
   initialNotas = '',
@@ -202,7 +208,7 @@ export default function PresupuestoBuilder({
   const tarifaKgNum = tarifaKg.trim() === '' ? null : Number(tarifaKg.replace(',', '.'))
   const tarifaKgValida = tarifaKgNum != null && Number.isFinite(tarifaKgNum) && tarifaKgNum >= 0 ? tarifaKgNum : null
   const cajasDeRuta = cajasExpress.filter(c => (c.reenvio === 'por_kilo') === porUsa)
-  const [selectedAssemblyId, setSelectedAssemblyId] = useState<number | null>(null)
+  const [selectedAssemblyId, setSelectedAssemblyId] = useState<number | null>(initialAssembly?.id ?? null)
   const [checked, setChecked] = useState<Record<number, boolean>>({})
   const [quantities, setQuantities] = useState<Record<number, number>>({})
   // Lo que ya estaba en el presupuesto entra como precio fijado: son precios que ya se
@@ -213,7 +219,7 @@ export default function PresupuestoBuilder({
   // Término de la última búsqueda de pieza que volvió, y si falló: para poder decir "no hay"
   // (o "no se pudo buscar") en vez de no mostrar nada.
   const [piezaBuscada, setPiezaBuscada] = useState<{ q: string; error: boolean }>({ q: '', error: false })
-  const [modelFilter, setModelFilter] = useState('')
+  const [modelFilter, setModelFilter] = useState<string>(initialAssembly?.modelo ?? '')
   const [asmSearch, setAsmSearch] = useState('')
   const [clientName, setClientName] = useState(initialClientName)
   // Un solo campo para buscar o crear: si el texto es el nombre de un cliente, es ese; si no, uno nuevo.
@@ -228,7 +234,8 @@ export default function PresupuestoBuilder({
   const [avisoBloqueo, setAvisoBloqueo] = useState<string | null>(null)
 
   // Componentes cargados on-demand por ensamble (cache en memoria).
-  const [compCache, setCompCache] = useState<Record<number, AssemblyComponent[]>>({})
+  const [compCache, setCompCache] = useState<Record<number, AssemblyComponent[]>>(() =>
+    initialAssembly ? { [initialAssembly.id]: initialAssembly.componentes } : {})
   const [loadingComps, setLoadingComps] = useState(false)
 
   // Qué piezas tienen desplegada la lista de motos compatibles (por EnsambleComponente.id).
@@ -308,8 +315,9 @@ export default function PresupuestoBuilder({
       if (!map.has(key)) map.set(key, [])
       map.get(key)!.push(comp)
     }
+    for (const items of map.values()) items.sort((a, b) => compararPosiciones(a.referencias, b.referencias, currentModel))
     return map
-  }, [selectedComponents])
+  }, [selectedComponents, currentModel])
 
   // Cuántas unidades de una pieza hay ya en la lista: sueltas y dentro de conjuntos (cada pieza
   // del conjunto por la cantidad de conjuntos). El desglose de un conjunto solo guarda el código,
@@ -332,7 +340,7 @@ export default function PresupuestoBuilder({
       // El checkbox de una descontinuada está deshabilitado, pero puede haberse marcado
       // como tal mientras tenías el ensamble abierto: el filtro va acá, que es por donde
       // pasa todo lo que entra al carrito.
-      if (!checked[comp.id] || comp.product.descontinuada) continue
+      if (!checked[comp.id] || comp.product.descontinuada || pendienteDeCotejo(comp.referencias, currentModel)) continue
       const qty = quantities[comp.id] ?? comp.quantity
       const existing = byChild.get(comp.product.id)
       if (existing) existing.qty += qty
@@ -386,7 +394,7 @@ export default function PresupuestoBuilder({
     for (const comp of selectedComponents ?? []) {
       // Igual que en las piezas sueltas: una descontinuada no entra ni escondida adentro de
       // un conjunto — ahí sería peor, porque el precio único la tapa.
-      if (!checked[comp.id] || comp.product.descontinuada) continue
+      if (!checked[comp.id] || comp.product.descontinuada || pendienteDeCotejo(comp.referencias, currentModel)) continue
       const qty = quantities[comp.id] ?? comp.quantity
       pieces.push({
         nameEs: comp.product.nameEs,
@@ -631,7 +639,7 @@ export default function PresupuestoBuilder({
     [searchResults, cart],
   )
 
-  const anyChecked = Object.values(checked).some(Boolean)
+  const anyChecked = selectedComponents?.some(comp => checked[comp.id] && !pendienteDeCotejo(comp.referencias, currentModel)) ?? false
   const assemblyInCart = !!selectedAssembly && !!cart.find(c => c.ensambleId === selectedAssembly.id)
   const isEditing = editando
 
@@ -971,22 +979,17 @@ export default function PresupuestoBuilder({
 
             {selectedAssembly && (
               <>
-                {selectedAssembly.imageUrl && (
-                  <div className="flex items-center gap-3 mb-3 pb-3 border-b border-gray-100">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={selectedAssembly.imageUrl}
-                      alt={nombreInterno(selectedAssembly)}
-                      className="w-16 h-16 object-contain rounded-lg border border-gray-100 bg-white shrink-0"
-                    />
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-gray-900 truncate">{nombreInterno(selectedAssembly)}</p>
-                      {tieneTraduccionPieza(selectedAssembly) && (
-                        <p className="text-xs text-gray-500 truncate">{selectedAssembly.nameEs}</p>
-                      )}
-                    </div>
-                  </div>
-                )}
+                <div className="mb-4">
+                  <h3 className="mb-2 text-sm font-semibold text-slate-900">{selectedAssembly.nameEs}</h3>
+                  <DespieceManual
+                    key={selectedAssembly.id}
+                    titulo={selectedAssembly.nameEs}
+                    imagen={selectedAssembly.imageUrl}
+                    filas={selectedComponents ?? []}
+                    modelo={currentModel}
+                    ancla="presupuesto-componente"
+                  />
+                </div>
                 {loadingComps && !selectedComponents ? (
                   <p className="text-sm text-gray-500 py-6 text-center">Cargando piezas…</p>
                 ) : (
@@ -1005,13 +1008,16 @@ export default function PresupuestoBuilder({
                           const yaLlevas = isPropio ? cuantoLlevo(comp.product.id, comp.product.bajajCode) : 0
                           const alreadyInCart = !!enCarrito && !isPropio
                           const nls = !!comp.product.descontinuada
-                          const bloqueada = alreadyInCart || nls
+                          const pendiente = pendienteDeCotejo(comp.referencias, currentModel)
+                          const bloqueada = alreadyInCart || nls || pendiente
                           const compat = compatBadge(comp.product.models, currentModel)
                           const compatShown = compat?.shared && compatOpen[comp.id]
                           return (
                             <label
                               key={comp.id}
-                              className={`flex items-center gap-3 py-2 px-2 rounded-lg ${
+                              id={`presupuesto-componente-${comp.id}`}
+                              tabIndex={-1}
+                              className={`flex items-center gap-3 py-2 px-2 rounded-lg focus-within:bg-blue-50 focus-within:ring-1 focus-within:ring-blue-300 ${
                                 nls ? 'opacity-60 cursor-not-allowed bg-red-50/40'
                                   : alreadyInCart ? 'opacity-40 cursor-not-allowed'
                                   : 'cursor-pointer hover:bg-gray-50'
@@ -1022,7 +1028,7 @@ export default function PresupuestoBuilder({
                                 // `checked` arranca vacío: sin el !! la primera marca pasa
                                 // de undefined a booleano y React lo lee como cambio de
                                 // input no controlado a controlado.
-                                checked={checked[comp.id]}
+                                checked={!!checked[comp.id] && !bloqueada}
                                 disabled={bloqueada}
                                 onChange={e =>
                                   setChecked(prev => ({ ...prev, [comp.id]: e.target.checked }))
@@ -1034,11 +1040,7 @@ export default function PresupuestoBuilder({
                                   {nombreInterno(comp.product)}
                                 </span>
                                 <ChipDescontinuada activo={nls} />
-                                {comp.product.bajajCode && (
-                                  <span className="ml-2 text-xs font-mono text-gray-500">
-                                    {comp.product.bajajCode}
-                                  </span>
-                                )}
+                                <span className="ml-2"><ReferenciaPieza referencias={comp.referencias} codigo={comp.product.bajajCode} modelo={currentModel} /></span>
                                 {alreadyInCart && !nls && (
                                   <span className="ml-2 text-xs text-blue-500">ya agregado</span>
                                 )}

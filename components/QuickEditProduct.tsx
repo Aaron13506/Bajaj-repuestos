@@ -304,8 +304,8 @@ function EditModal({ product: d, cfg, onClose, onOptimistic, onError, packQty, a
                 <input name="nameEn" defaultValue={d.nameEn ?? ''} className={input} />
               </label>
               <label className="block">
-                <span className={label}>Código Bajaj</span>
-                <input name="bajajCode" defaultValue={d.bajajCode ?? ''} className={`${input} font-mono`} />
+                <span className={label}>Código Bajaj / SKU</span>
+                <input name="bajajCode" defaultValue={d.bajajCode ?? ''} placeholder="Ej: JR161036 o AMZD4002" className={`${input} font-mono`} />
               </label>
               <div className="sm:col-span-2">
                 <label className={label}>Motos</label>

@@ -1,5 +1,5 @@
 import { db } from './db'
-import { MOTO_MODELS, modelById, modelByLabel, type MotoModelInfo } from './modelo'
+import { ALL_MODELS, RETIRED_INDIA_LABELS, modelById, modelByLabel, type MotoModelInfo } from './modelo'
 import { nombreEnsambleInterno } from './nombres'
 
 // Orden lógico de los modelos (por cilindrada/familia) para los dropdowns de filtro.
@@ -8,7 +8,16 @@ import { nombreEnsambleInterno } from './nombres'
 // Sale de MOTO_MODELS (lib/modelo.ts) en vez de repetir la lista acá: esa tabla ya es la
 // única descripción de las motos del catálogo, y tener dos copias garantizaba que se
 // desincronizaran — pasó con la Boxer, que entró en una y no en la otra.
-export const MODEL_ORDER: string[] = MOTO_MODELS.map(m => m.label)
+export const MODEL_ORDER: string[] = ALL_MODELS.map(m => m.label)
+
+/** Excluye los ensambles de variantes India de N160 y N250 retiradas del catálogo activo. */
+export function whereEnsambleActivo() {
+  return {
+    NOT: RETIRED_INDIA_LABELS.map(label => ({
+      compatibleModels: { contains: label, mode: 'insensitive' as const },
+    })),
+  }
+}
 
 export function sortModels(models: string[]): string[] {
   return [...models].sort((a, b) => {
@@ -52,24 +61,24 @@ export async function getCatalogFilters(
 ): Promise<{ models: MotoModelInfo[]; categories: string[] }> {
   const [modelRows, catRows] = await Promise.all([
     db.ensamble.findMany({
+      where: whereEnsambleActivo(),
       distinct: ['compatibleModels'],
       select: { compatibleModels: true },
     }),
     // /products ya no filtra por categoría: se ahorra la consulta.
     categorias
       ? db.ensamble.findMany({
-          where: whereModel(model),
+          where: { AND: [whereEnsambleActivo(), whereModel(model)] },
           select: { nameEs: true, nameEn: true },
         })
       : Promise.resolve([] as { nameEs: string | null; nameEn: string }[]),
   ])
-  // Las etiquetas presentes se resuelven contra la tabla de motos: lo que no matchea es
-  // texto viejo o mal escrito y no puede ser una opción del dropdown, porque al elegirla
-  // el filtro no devolvería nada. Se ordenan por MOTO_MODELS, que ya está por cilindrada.
+  // Las etiquetas presentes se resuelven contra la tabla de motos activas: lo que no matchea es
+  // texto viejo o una variante India retirada y no puede ser una opción del dropdown.
   const presentes = new Set(
     modelRows.flatMap((r) => r.compatibleModels.split(',')).map((m) => m.trim()).filter(Boolean)
   )
-  const models = MOTO_MODELS.filter((m) => presentes.has(m.label))
+  const models = ALL_MODELS.filter((m) => presentes.has(m.label))
   // Se agrupan por el nombre interno en inglés (sin sufijo de moto tras "|") para que
   // traducir nameEs al español no fragmente el filtro por categoría.
   const categories = Array.from(

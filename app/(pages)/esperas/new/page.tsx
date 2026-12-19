@@ -5,6 +5,7 @@ import { agregarEsperas } from '../../clientes/actions'
 import { nombreEnsamble } from '@/lib/linea-pedido'
 import { nombreEnsambleInterno } from '@/lib/nombres'
 import { toModelIds } from '@/lib/modelo'
+import { whereEnsambleActivo } from '@/lib/catalog'
 
 export const metadata = { title: 'Anotar espera' }
 
@@ -12,6 +13,7 @@ export default async function NuevaEsperaPage() {
   const [clientes, ensambles] = await Promise.all([
     db.cliente.findMany({ select: { nombre: true }, orderBy: { nombre: 'asc' } }),
     db.ensamble.findMany({
+      where: whereEnsambleActivo(),
       select: { id: true, nameEs: true, nameEn: true, imageUrl: true, compatibleModels: true },
       orderBy: [{ nameEn: 'asc' }, { compatibleModels: 'asc' }],
     }),

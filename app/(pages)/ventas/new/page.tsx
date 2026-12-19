@@ -8,6 +8,7 @@ import { METODOS_PAGO_INGRESO } from '@/lib/pagos'
 import { nombreEnsamble } from '@/lib/linea-pedido'
 import { nombreEnsambleInterno } from '@/lib/nombres'
 import { toModelIds, type MotoModelId } from '@/lib/modelo'
+import { whereEnsambleActivo } from '@/lib/catalog'
 
 export const metadata = { title: 'Nueva venta' }
 
@@ -27,7 +28,7 @@ export default async function NuevaVentaPage({ searchParams }: { searchParams: P
     // Solo los ensambles que tienen al menos una pieza en el depósito: el resto no se puede
     // vender, y listarlos solo esconde los que sí.
     db.ensamble.findMany({
-      where: { componentes: { some: enStock } },
+      where: { AND: [whereEnsambleActivo(), { componentes: { some: enStock } }] },
       select: {
         id: true, nameEs: true, nameEn: true, imageUrl: true, compatibleModels: true,
         componentes: { where: enStock, select: { product: { select: { id: true, nameEs: true, nameEn: true, stock: true } } } },

@@ -21,14 +21,64 @@ import type { $Enums } from '@prisma/client'
 // Módulo puro (sin `db`): lo importa tanto el server como el armador, que es cliente.
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Las motos del catálogo. `id` es EXACTAMENTE el valor del enum MotoModel del schema
-// (lib/catalog.ts falla la compilación si se desincronizan), así que esta tabla es la
-// traducción única entre lo guardado y todo lo que se ve.
+// Los IDs de origen 99rpm siguen el enum MotoModel. Las versiones locales solo viven
+// en los campos de compatibilidad por texto, como el resto del catálogo visible.
 //
 // Cada moto se parte en familia + variante porque así se leen: "N160 Single y Dual ABS"
 // dice lo mismo que dos etiquetas de 30 caracteres y entra en una fila. Los años solo
 // aparecen cuando hacen falta para desempatar dos variantes homónimas.
 // ─────────────────────────────────────────────────────────────────────────────
+export const N160_LOCAL_MODELS = [
+  { id: 'PULSAR_N160_FI_DOBLE_BUJIA', label: 'Pulsar N160 FI doble bujía', family: 'N160', variant: 'FI doble bujía', years: null },
+  { id: 'PULSAR_N160_FI_UNA_BUJIA', label: 'Pulsar N160 FI una bujía', family: 'N160', variant: 'FI una bujía', years: null },
+  { id: 'PULSAR_N160_CARB_ANALOGICA', label: 'Pulsar N160 Carburada tablero analógico', family: 'N160', variant: 'Carburada tablero analógico', years: null },
+  { id: 'PULSAR_N160_CARB_DIGITAL', label: 'Pulsar N160 Carburada tablero digital', family: 'N160', variant: 'Carburada tablero digital', years: null },
+] as const
+
+export const N250_LOCAL_MODELS = [
+  { id: 'PULSAR_N250_ESTANDAR_VE', label: 'Pulsar N250 Estándar Venezuela', family: 'N250', variant: 'Estándar Venezuela', years: null },
+  { id: 'PULSAR_N250_UG_VE', label: 'Pulsar N250 UG Venezuela', family: 'N250', variant: 'UG Venezuela', years: null },
+] as const
+
+export const N160_LEGACY_LABELS = [
+  'Pulsar N160 Single ABS 2022 23',
+  'Pulsar N160 Dual ABS 2022 23',
+] as const
+
+export const N250_LEGACY_LABELS = [
+  'Pulsar N250 Single ABS 2021 23',
+  'Pulsar N250 Dual ABS 2022 23',
+  'Pulsar N250 USD Fork 2024 25',
+] as const
+
+export const RETIRED_INDIA_MODEL_IDS = [
+  'PULSAR_N160_SINGLE_ABS_2022_23',
+  'PULSAR_N160_DUAL_ABS_2022_23',
+  'PULSAR_N250_SINGLE_ABS_2021_23',
+  'PULSAR_N250_DUAL_ABS_2022_23',
+  'PULSAR_N250_USD_FORK_2024_25',
+] as const
+
+export const RETIRED_INDIA_LABELS = [
+  ...N160_LEGACY_LABELS,
+  ...N250_LEGACY_LABELS,
+] as const
+
+const RETIRED_INDIA_ID_SET = new Set<string>(RETIRED_INDIA_MODEL_IDS)
+const RETIRED_INDIA_LABEL_SET = new Set<string>(RETIRED_INDIA_LABELS)
+
+export function isN160LegacyLabel(label: string): boolean {
+  return N160_LEGACY_LABELS.some(legacy => legacy === label)
+}
+
+export function isRetiredIndiaModelId(id: string | null | undefined): boolean {
+  return !!id && RETIRED_INDIA_ID_SET.has(id)
+}
+
+export function isRetiredIndiaLabel(label: string | null | undefined): boolean {
+  return !!label && RETIRED_INDIA_LABEL_SET.has(label.trim())
+}
+
 export const MOTO_MODELS = [
   // La única no-Pulsar: va primera porque el resto es la línea Pulsar ordenada por
   // cilindrada, y meter una commuter en el medio del orden rompe esa lectura.
@@ -43,23 +93,30 @@ export const MOTO_MODELS = [
   { id: 'PULSAR_NS200_BS6_2020',          label: 'Pulsar NS200 BS6 2020',          family: 'NS200', variant: 'BS6',        years: '2020'    },
   { id: 'PULSAR_NS200_BS6_2021_23',       label: 'Pulsar NS200 BS6 2021 23',       family: 'NS200', variant: 'BS6',        years: '2021-23' },
   { id: 'PULSAR_NS200_USD_FORK_2023',     label: 'Pulsar NS200 USD Fork 2023',     family: 'NS200', variant: 'USD Fork',   years: '2023'    },
-  { id: 'PULSAR_N160_SINGLE_ABS_2022_23', label: 'Pulsar N160 Single ABS 2022 23', family: 'N160',  variant: 'Single ABS', years: '2022-23' },
-  { id: 'PULSAR_N160_DUAL_ABS_2022_23',   label: 'Pulsar N160 Dual ABS 2022 23',   family: 'N160',  variant: 'Dual ABS',   years: '2022-23' },
-  { id: 'PULSAR_N250_SINGLE_ABS_2021_23', label: 'Pulsar N250 Single ABS 2021 23', family: 'N250',  variant: 'Single ABS', years: '2021-23' },
-  { id: 'PULSAR_N250_DUAL_ABS_2022_23',   label: 'Pulsar N250 Dual ABS 2022 23',   family: 'N250',  variant: 'Dual ABS',   years: '2022-23' },
-  { id: 'PULSAR_N250_USD_FORK_2024_25',   label: 'Pulsar N250 USD Fork 2024 25',   family: 'N250',  variant: 'USD Fork',   years: '2024-25' },
+  { id: 'PULSAR_N160_SINGLE_ABS_2022_23', label: N160_LEGACY_LABELS[0], family: 'N160', variant: 'Single ABS', years: '2022-23' },
+  { id: 'PULSAR_N160_DUAL_ABS_2022_23', label: N160_LEGACY_LABELS[1], family: 'N160', variant: 'Dual ABS', years: '2022-23' },
+  ...N160_LOCAL_MODELS,
+  { id: 'PULSAR_N250_SINGLE_ABS_2021_23', label: N250_LEGACY_LABELS[0], family: 'N250',  variant: 'Single ABS', years: '2021-23' },
+  { id: 'PULSAR_N250_DUAL_ABS_2022_23',   label: N250_LEGACY_LABELS[1], family: 'N250',  variant: 'Dual ABS',   years: '2022-23' },
+  { id: 'PULSAR_N250_USD_FORK_2024_25',   label: N250_LEGACY_LABELS[2], family: 'N250',  variant: 'USD Fork',   years: '2024-25' },
+  ...N250_LOCAL_MODELS,
   // Fuera de la línea Pulsar y la de más cilindrada: va al final. Entró con los accesorios
   // (no viene del scrape de 99rpm). Familia "Dominar 400" y no "Dominar": así una versión
   // futura (UG, 250) se agrupa o se separa como las Pulsar.
   { id: 'DOMINAR_400_BS6',                label: 'Dominar 400 BS6',                family: 'Dominar 400', variant: 'BS6',  years: null      },
 ] as const
 
-/** El id del enum MotoModel de Prisma, como unión de literales. */
+/** Identificador de una moto del catálogo, incluidas las versiones locales. */
 export type MotoModelId = typeof MOTO_MODELS[number]['id']
 export type MotoFamily = typeof MOTO_MODELS[number]['family']
 export type MotoModelInfo = typeof MOTO_MODELS[number]
 
-export const ALL_MODELS: readonly MotoModelInfo[] = MOTO_MODELS
+// Modelos activos en la interfaz: excluye las variantes India de N160 y N250
+// reemplazadas por las versiones locales de Venezuela. `MOTO_MODELS` conserva
+// todos los IDs para mantener compatibilidad con el enum de Prisma y pedidos históricos.
+export const ALL_MODELS: readonly MotoModelInfo[] = MOTO_MODELS.filter(
+  m => !RETIRED_INDIA_ID_SET.has(m.id),
+)
 
 // `MotoModel` ya no tipa a Product, pero sigue vivo en `ScrapedProduct.model`, y de ahí
 // salen las motos al materializar el catálogo. Si los ids de esta tabla y los del enum se
@@ -68,7 +125,8 @@ export const ALL_MODELS: readonly MotoModelInfo[] = MOTO_MODELS
 // pantalla. (Import de solo-tipo: no arrastra el cliente de Prisma a los componentes.)
 type Assert<T extends true> = T
 type Equal<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false
-type _ModelosEnSync = Assert<Equal<MotoModelId, $Enums.MotoModel>>
+type LocalModelId = typeof N160_LOCAL_MODELS[number]['id'] | typeof N250_LOCAL_MODELS[number]['id']
+type _ModelosEnSync = Assert<Equal<Exclude<MotoModelId, LocalModelId>, $Enums.MotoModel>>
 
 const BY_ID = new Map<string, MotoModelInfo>(MOTO_MODELS.map(m => [m.id, m]))
 const BY_LABEL = new Map<string, MotoModelInfo>(MOTO_MODELS.map(m => [m.label, m]))
@@ -92,7 +150,7 @@ export function sortModels(ids: readonly string[]): MotoModelId[] {
 // Variantes que se repiten dentro de una familia (NS200 BS6 2020 y NS200 BS6 2021-23):
 // solo esas necesitan el año para no ser el mismo texto dos veces.
 const NEEDS_YEAR = new Set(
-  MOTO_MODELS.filter(m => MOTO_MODELS.some(o => o !== m && o.family === m.family && o.variant === m.variant)).map(m => m.id),
+  ALL_MODELS.filter(m => ALL_MODELS.some(o => o !== m && o.family === m.family && o.variant === m.variant)).map(m => m.id),
 )
 
 /** Nombre corto de UNA moto: "N160 Dual ABS". Sin "Pulsar" ni años redundantes. */
@@ -128,8 +186,10 @@ export function formatModels(ids: readonly string[]): string {
 
   return [...byFamily.entries()]
     .map(([family, list]) => {
-      const inFamily = MOTO_MODELS.filter(m => m.family === family)
-      if (list.length === inFamily.length && inFamily.length > 1) return `${family} (todas)`
+      const inFamily = ALL_MODELS.filter(m => m.family === family)
+      if (list.length === inFamily.length && inFamily.length > 1 && list.every(m => !RETIRED_INDIA_ID_SET.has(m.id))) {
+        return `${family} (todas)`
+      }
 
       // El año solo desempata variantes homónimas dentro de la familia — y se mira
       // contra el catálogo, no contra `list`: "NS200 BS6" a secas es ambiguo aunque en
@@ -169,7 +229,7 @@ function joinVariants(variants: string[]): string {
 export function searchModels(term: string): MotoModelId[] {
   const q = term.trim().toLowerCase()
   if (!q) return []
-  return MOTO_MODELS.filter(
+  return ALL_MODELS.filter(
     m => m.label.toLowerCase().includes(q) || shortModel(m.id).toLowerCase().includes(q),
   ).map(m => m.id)
 }

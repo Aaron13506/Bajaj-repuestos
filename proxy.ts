@@ -42,6 +42,13 @@ const PASS_POR_DEFECTO = 'admin123'
 const ADMIN_USER = process.env.ADMIN_USER ?? (ES_LOCAL ? USER_POR_DEFECTO : '')
 const ADMIN_PASS = process.env.ADMIN_PASSWORD ?? (ES_LOCAL ? PASS_POR_DEFECTO : '')
 
+const WORKER_TOKEN = process.env.WORKER_API_TOKEN?.trim() ?? ''
+const WORKER_TOKEN_MIN_LEN = ES_LOCAL ? 12 : 24
+const WORKER_MAL_CONFIGURADO =
+  !WORKER_TOKEN ||
+  WORKER_TOKEN.length < WORKER_TOKEN_MIN_LEN ||
+  /^cambiar/i.test(WORKER_TOKEN)
+
 // Sin credenciales, o con la clave del README fuera de local. En los dos casos no se
 // atiende a nadie: es un error de despliegue, no un intento de entrar.
 const MAL_CONFIGURADO =
@@ -66,8 +73,14 @@ interface Intentos {
 
 // Igual que el cliente de Prisma: colgado de globalThis para sobrevivir al
 // hot-reload de dev, que si no reinicia el contador en cada guardado.
-const globalForAuth = globalThis as unknown as { intentosAuth?: Map<string, Intentos> }
+// Contadores SEPARADOS para admin (Basic Auth) y worker (Bearer): un token mal
+// puesto en el worker local nunca puede dejar bloqueado el panel de administración.
+const globalForAuth = globalThis as unknown as {
+  intentosAuth?: Map<string, Intentos>
+  intentosWorker?: Map<string, Intentos>
+}
 const intentos = (globalForAuth.intentosAuth ??= new Map<string, Intentos>())
+const intentosWorker = (globalForAuth.intentosWorker ??= new Map<string, Intentos>())
 
 // Detrás de oauth2-proxy (127.0.0.1) el ÚLTIMO valor de X-Forwarded-For es el que él
 // agrega, y el único que el cliente no puede falsificar: tomar el primero —lo habitual—
@@ -87,23 +100,23 @@ function clienteIp(request: NextRequest): string {
 
 // Saca las entradas ya vencidas cuando el Map se pasa de tamaño. Sin esto, un escaneo
 // con IPs rotativas lo hace crecer sin techo.
-function podar(ahora: number): void {
-  if (intentos.size <= MAX_IPS) return
-  for (const [ip, e] of intentos) {
-    if (e.bloqueoHasta < ahora && ahora - e.desde > VENTANA_MS) intentos.delete(ip)
+function podar(mapa: Map<string, Intentos>, ahora: number): void {
+  if (mapa.size <= MAX_IPS) return
+  for (const [ip, e] of mapa) {
+    if (e.bloqueoHasta < ahora && ahora - e.desde > VENTANA_MS) mapa.delete(ip)
   }
 }
 
 /** Milisegundos que faltan para que la IP pueda volver a intentar. 0 = puede. */
-function bloqueoRestante(ip: string, ahora: number): number {
-  const e = intentos.get(ip)
+function bloqueoRestante(mapa: Map<string, Intentos>, ip: string, ahora: number): number {
+  const e = mapa.get(ip)
   if (!e || e.bloqueoHasta <= ahora) return 0
   return e.bloqueoHasta - ahora
 }
 
 /** Anota un fallo y devuelve cuántos intentos quedan antes del bloqueo. */
-function registrarFallo(ip: string, ahora: number): number {
-  const previo = intentos.get(ip)
+function registrarFallo(mapa: Map<string, Intentos>, ip: string, ahora: number): number {
+  const previo = mapa.get(ip)
   // Ventana vencida: los fallos de hace media hora no se suman a los de ahora. Los
   // BLOQUEOS sí se conservan, y por eso la escalada funciona — si se reiniciaran,
   // alcanzaría con esperar la ventana para volver a tener el castigo más blando.
@@ -122,13 +135,13 @@ function registrarFallo(ip: string, ahora: number): number {
     e.desde = ahora
   }
 
-  intentos.set(ip, e)
-  podar(ahora)
+  mapa.set(ip, e)
+  podar(mapa, ahora)
   return e.bloqueoHasta > ahora ? 0 : MAX_INTENTOS - e.fallos
 }
 
-function registrarExito(ip: string): void {
-  intentos.delete(ip)
+function registrarExito(mapa: Map<string, Intentos>, ip: string): void {
+  mapa.delete(ip)
 }
 
 // ── Comparación en tiempo constante ──────────────────────────────────────────
@@ -155,6 +168,11 @@ async function credencialesValidas(user: string, pass: string): Promise<boolean>
   const okUser = iguales(u, uOk)
   const okPass = iguales(p, pOk)
   return okUser && okPass
+}
+
+async function tokenWorkerValido(token: string): Promise<boolean> {
+  const [t, tOk] = await Promise.all([digest(token), digest(WORKER_TOKEN)])
+  return iguales(t, tOk)
 }
 
 function decodificar(b64: string): { user: string; pass: string } | null {
@@ -198,6 +216,13 @@ function bloqueado(restanteMs: number): NextResponse {
   )
 }
 
+function jsonErrorWorker(status: number, error: string, extra?: Record<string, string>): NextResponse {
+  return NextResponse.json(
+    { ok: false, error },
+    { status, headers: { 'Cache-Control': 'no-store', ...extra } },
+  )
+}
+
 function malConfigurado(): NextResponse {
   return new NextResponse(
     'El servidor no tiene credenciales de administracion validas. ' +
@@ -207,13 +232,61 @@ function malConfigurado(): NextResponse {
   )
 }
 
-export async function proxy(request: NextRequest) {
-  if (MAL_CONFIGURADO) return malConfigurado()
+function esRutaWorker(pathname: string): boolean {
+  return pathname === '/api/worker' || pathname.startsWith('/api/worker/')
+}
 
+async function autenticarWorker(request: NextRequest, ip: string, ahora: number): Promise<NextResponse> {
+  if (WORKER_MAL_CONFIGURADO) {
+    return jsonErrorWorker(
+      503,
+      `WORKER_API_TOKEN no está configurado (mínimo ${WORKER_TOKEN_MIN_LEN} caracteres).`,
+    )
+  }
+
+  const restante = bloqueoRestante(intentosWorker, ip, ahora)
+  if (restante > 0) {
+    const minutos = Math.max(1, Math.ceil(restante / 60_000))
+    return jsonErrorWorker(
+      429,
+      `Demasiados intentos inválidos del worker. Bloqueado por ${minutos} minuto(s).`,
+      { 'Retry-After': String(Math.ceil(restante / 1000)) },
+    )
+  }
+
+  const header = request.headers.get('authorization')
+  if (!header?.startsWith('Bearer ')) {
+    return jsonErrorWorker(401, 'Falta header Authorization: Bearer <WORKER_API_TOKEN>.')
+  }
+
+  const token = header.slice('Bearer '.length).trim()
+  const ok = token.length > 0 && (await tokenWorkerValido(token))
+  if (!ok) {
+    const quedan = registrarFallo(intentosWorker, ip, ahora)
+    if (quedan === 0) {
+      const ms = bloqueoRestante(intentosWorker, ip, ahora)
+      return jsonErrorWorker(429, 'Token inválido. IP bloqueada temporalmente.', {
+        'Retry-After': String(Math.ceil(ms / 1000)),
+      })
+    }
+    return jsonErrorWorker(401, `Token inválido. Quedan ${quedan} intento(s).`)
+  }
+
+  registrarExito(intentosWorker, ip)
+  return NextResponse.next()
+}
+
+export async function proxy(request: NextRequest) {
   const ahora = Date.now()
   const ip = clienteIp(request)
 
-  const restante = bloqueoRestante(ip, ahora)
+  if (esRutaWorker(request.nextUrl.pathname)) {
+    return autenticarWorker(request, ip, ahora)
+  }
+
+  if (MAL_CONFIGURADO) return malConfigurado()
+
+  const restante = bloqueoRestante(intentos, ip, ahora)
   if (restante > 0) return bloqueado(restante)
 
   const header = request.headers.get('authorization')
@@ -226,12 +299,12 @@ export async function proxy(request: NextRequest) {
   const ok = cred != null && (await credencialesValidas(cred.user, cred.pass))
 
   if (!ok) {
-    const quedan = registrarFallo(ip, ahora)
-    if (quedan === 0) return bloqueado(bloqueoRestante(ip, ahora))
+    const quedan = registrarFallo(intentos, ip, ahora)
+    if (quedan === 0) return bloqueado(bloqueoRestante(intentos, ip, ahora))
     return pedirCredenciales(`Credenciales invalidas. Quedan ${quedan} intento(s) antes del bloqueo.`)
   }
 
-  registrarExito(ip)
+  registrarExito(intentos, ip)
   return NextResponse.next()
 }
 

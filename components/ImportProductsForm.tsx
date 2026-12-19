@@ -13,7 +13,7 @@ const SCHEMA_EXAMPLE = `{
     "nameEs": "Pedal de freno trasero",
     "nameEn": "Rear Brake Pedal",
     "bajajCode": "JR161036",
-    "models": ["PULSAR_N250_DUAL_ABS_2022_23", "PULSAR_N160_DUAL_ABS_2022_23"],
+    "models": ["PULSAR_N250_ESTANDAR_VE", "PULSAR_N160_FI_UNA_BUJIA"],
     "sourceUrl": "https://...",
     "subgroups": [
       {

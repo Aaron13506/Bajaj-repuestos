@@ -1,7 +1,7 @@
 import { db } from '@/lib/db'
 import Link from 'next/link'
-import { getCatalogFilters, whereModel } from '@/lib/catalog'
-import { formatModels, toModelIds } from '@/lib/modelo'
+import { getCatalogFilters, whereEnsambleActivo, whereModel } from '@/lib/catalog'
+import { formatModels, modelById, modelByLabel, toModelIds } from '@/lib/modelo'
 import CatalogFilters from '@/components/CatalogFilters'
 import { toInt } from '@/lib/parse'
 import { nombreEnsambleInterno, nombreInterno, tieneTraduccionEnsamble, tieneTraduccionPieza } from '@/lib/nombres'
@@ -19,6 +19,7 @@ interface SearchParams {
 export default async function GroupsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const sp = await searchParams
   const model = sp.model ?? ''
+  const modelId = (modelById(model) ?? modelByLabel(model))?.id
   const category = sp.category ?? ''
   const search = sp.search ?? ''
   // NaN sobrevive a Math.max y entra como `skip: NaN`, que Prisma rechaza: `?page=x`
@@ -28,6 +29,7 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
 
   const where = {
     AND: [
+      whereEnsambleActivo(),
       whereModel(model),
       category
         ? {
@@ -129,6 +131,8 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
       ) : (
         <div className="space-y-4">
           {groups.map((group) => {
+            const modelos = toModelIds(group.compatibleModels)
+            const href = `/ensambles/${group.id}${modelId && modelos.includes(modelId) ? `?modelo=${modelId}` : ''}`
             const subGroups = new Map<string, typeof group.componentes>()
             for (const comp of group.componentes) {
               const key = comp.groupName || 'Sin sub-grupo'
@@ -151,11 +155,11 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
                       />
                     )}
                     <div className="min-w-0">
-                      <Link href={`/ensambles/${group.id}`} className="font-semibold text-gray-900 hover:text-blue-600">
+                      <Link href={href} className="font-semibold text-gray-900 hover:text-blue-600">
                         {nombreEnsambleInterno(group)}
                       </Link>
-                      {toModelIds(group.compatibleModels).length > 0 && (
-                        <span className="ml-2 text-xs font-medium text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">{formatModels(toModelIds(group.compatibleModels))}</span>
+                      {modelos.length > 0 && (
+                        <span className="ml-2 text-xs font-medium text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">{formatModels(modelos)}</span>
                       )}
                       {tieneTraduccionEnsamble(group) && (
                         <p className="text-xs text-gray-500 truncate">{group.nameEs}</p>
@@ -167,7 +171,7 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
                       {group.componentes.length} {group.componentes.length === 1 ? 'pieza' : 'piezas'}
                       {subGroups.size > 0 && ` · ${subGroups.size} ${subGroups.size === 1 ? 'sub-grupo' : 'sub-grupos'}`}
                     </span>
-                    <Link href={`/ensambles/${group.id}`} className="text-sm text-blue-600 hover:text-blue-800 font-medium">
+                    <Link href={href} className="text-sm text-blue-600 hover:text-blue-800 font-medium">
                       Editar
                     </Link>
                   </div>

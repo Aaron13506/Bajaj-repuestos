@@ -4,6 +4,7 @@ import ProductForm from '@/components/ProductForm'
 import type { ConfigMap } from '@/lib/calc'
 import { createProduct, createProductYVolver } from '../actions'
 import { nombreEnsambleInterno } from '@/lib/nombres'
+import { whereEnsambleActivo } from '@/lib/catalog'
 import { toConfigMap, margenPorDefecto } from '@/lib/config'
 
 export const metadata = { title: 'Nuevo producto' }
@@ -14,6 +15,7 @@ export default async function NewProductPage({ searchParams }: { searchParams: P
   const { sku, volver } = await searchParams
   const [groups, configRows] = await Promise.all([
     db.ensamble.findMany({
+      where: whereEnsambleActivo(),
       orderBy: [{ nameEs: 'asc' }, { compatibleModels: 'asc' }],
       select: { id: true, nameEs: true, nameEn: true, compatibleModels: true },
     }),

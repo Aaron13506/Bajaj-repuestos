@@ -1,4 +1,5 @@
 import { db } from './db'
+import { codigosBajajConfirmados } from './codigos-bajaj-confirmados'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Doble SKU
@@ -20,11 +21,11 @@ import { db } from './db'
 
 const norm = (s: string) => s.trim().toUpperCase()
 
-/** Los dos códigos de una pieza para el `OR` de un buscador: tipear cualquiera la encuentra. */
-export const codigoContiene = (q: string) => [
-  { bajajCode: { contains: q, mode: 'insensitive' as const } },
-  { altSku: { contains: q, mode: 'insensitive' as const } },
-]
+/** Filtros de búsqueda por código principal y alternos confirmados. */
+export const codigoContiene = (q: string) => codigosBajajConfirmados(q).flatMap(codigo => [
+  { bajajCode: { contains: codigo, mode: 'insensitive' as const } },
+  { altSku: { contains: codigo, mode: 'insensitive' as const } },
+])
 
 // Pares (bajajCode, altSku) cargados en el catálogo que tocan alguno de estos códigos.
 function paresDelCatalogo(codigos: string[]) {
@@ -43,7 +44,7 @@ function paresDelCatalogo(codigos: string[]) {
  */
 export async function equivalenciasDe(codigos: string[]): Promise<Map<string, string[]>> {
   const base = [...new Set(codigos.map(norm).filter(Boolean))]
-  const out = new Map(base.map(c => [c, [c]]))
+  const out = new Map(base.map(c => [c, codigosBajajConfirmados(c)]))
   if (base.length === 0) return out
 
   const [scrape, catalogo] = await Promise.all([

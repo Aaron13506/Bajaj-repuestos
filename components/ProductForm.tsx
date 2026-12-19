@@ -204,7 +204,7 @@ export default function ProductForm({ action, groups = [], defaultValues: d = {}
             <span className="block text-sm font-medium text-gray-700 mb-1">Nombre (español · Venezuela) <span className="text-red-600">*</span></span>
             <input name="nameEs" required defaultValue={d.nameEs ?? ''} placeholder="Ej: Estopera de barra delantera"
               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
-            <p className="text-xs text-gray-500 mt-1">Nombre principal en presupuestos y PDF</p>
+            <p className="text-xs text-gray-500 mt-1">Nombre principal en presupuestos, PDF y publicaciones (ML/FB)</p>
           </label>
           <label className="block">
             <span className="block text-sm font-medium text-gray-700 mb-1">Nombre (inglés)</span>
@@ -216,12 +216,13 @@ export default function ProductForm({ action, groups = [], defaultValues: d = {}
             <span className="block text-sm font-medium text-gray-700 mb-1">Etiquetas / otros nombres en español</span>
             <input name="etiquetas" defaultValue={d.etiquetas ?? ''} placeholder="Ej: Retén de horquilla delantera, Sello de aceite de barra, Retén telescópico"
               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
-            <p className="text-xs text-gray-500 mt-1">Nombre universal primero y sinónimos separados por comas; se usan en las búsquedas de toda la app</p>
+            <p className="text-xs text-gray-500 mt-1">Nombre universal primero y sinónimos separados por comas; se usan en búsquedas y publicaciones</p>
           </label>
           <label className="block">
-            <span className="block text-sm font-medium text-gray-700 mb-1">Código Bajaj</span>
-            <input name="bajajCode" defaultValue={d.bajajCode ?? ''} placeholder="Ej: JR161036"
+            <span className="block text-sm font-medium text-gray-700 mb-1">Código Bajaj / SKU</span>
+            <input name="bajajCode" defaultValue={d.bajajCode ?? ''} placeholder="Ej: JR161036 o AMZD4002"
               className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+            <p className="text-xs text-gray-500 mt-1">Código OEM Bajaj (ej. JR161036) o SKU interno (ej. AMZD4002 para accesorio Amazon)</p>
           </label>
           <label className="block">
             <span className="block text-sm font-medium text-gray-700 mb-1">Código alterno</span>

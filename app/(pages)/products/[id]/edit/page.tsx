@@ -6,6 +6,7 @@ import ProductForm from '@/components/ProductForm'
 import type { ConfigMap } from '@/lib/calc'
 import { updateProduct } from '../../actions'
 import { nombreEnsambleInterno, nombreInterno } from '@/lib/nombres'
+import { whereEnsambleActivo } from '@/lib/catalog'
 import { toConfigMap } from '@/lib/config'
 
 export const metadata = { title: 'Editar producto' }
@@ -17,6 +18,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
   const [product, groups, configRows] = await Promise.all([
     db.product.findUnique({ where: { id } }),
     db.ensamble.findMany({
+      where: whereEnsambleActivo(),
       orderBy: [{ nameEs: 'asc' }, { compatibleModels: 'asc' }],
       select: { id: true, nameEs: true, nameEn: true, compatibleModels: true },
     }),

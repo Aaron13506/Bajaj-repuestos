@@ -20,7 +20,7 @@ import { cbmParams, type ConfigMap } from '@/lib/calc'
 import { getSupplierPriceMap } from '@/lib/suppliers'
 import { cumpleMoq } from '@/lib/moq'
 import { alternosDe } from '@/lib/alt-sku'
-import { sortModels } from '@/lib/catalog'
+import { sortModels, whereEnsambleActivo } from '@/lib/catalog'
 import { modelosDistintos, parseModelos } from '@/lib/modelos'
 import { deleteEnvio, saveCostosProveedor } from '../actions'
 import { cerrarEmbarque, reabrirEmbarque } from '../linea-actions'
@@ -96,6 +96,7 @@ export default async function EnvioMaritimo({ envioId }: { envioId: number }) {
   const [headersEnsamble, posiciones] = esBorrador
     ? await Promise.all([
         db.ensamble.findMany({
+          where: whereEnsambleActivo(),
           select: { id: true, nameEs: true, nameEn: true, imageUrl: true, compatibleModels: true },
           orderBy: [{ nameEs: 'asc' }, { compatibleModels: 'asc' }],
         }),

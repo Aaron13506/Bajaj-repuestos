@@ -1,5 +1,6 @@
 import { db } from '@/lib/db'
 import { toModelIds } from '@/lib/modelo'
+import { whereEnsambleActivo } from '@/lib/catalog'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { esLineaAvanzada, plazoExpress, viaDe } from '@/lib/express'
@@ -43,6 +44,7 @@ export default async function EditPresupuestoPage({ params }: { params: Promise<
     }),
     // Solo headers de ensamble; los componentes se cargan on-demand al seleccionar uno.
     db.ensamble.findMany({
+      where: whereEnsambleActivo(),
       select: { id: true, nameEs: true, nameEn: true, imageUrl: true, compatibleModels: true },
       orderBy: [{ nameEn: 'asc' }, { compatibleModels: 'asc' }],
     }),

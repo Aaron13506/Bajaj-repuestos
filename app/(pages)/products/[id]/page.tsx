@@ -1,12 +1,14 @@
 import { db } from '@/lib/db'
 import IndicadorMedido from '@/components/IndicadorMedido'
 import { formatModels, fullModel, toModelIds } from '@/lib/modelo'
+import { whereEnsambleActivo } from '@/lib/catalog'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import DeleteButton from '@/components/DeleteButton'
 import AddToAssemblyForm from '@/components/AddToAssemblyForm'
 import AssemblyImage from '@/components/AssemblyImage'
 import ListaEspera from '@/components/ListaEspera'
+import FichaVentaPanel, { type PublicacionCanalDTO } from '@/components/FichaVentaPanel'
 import { addToAssembly } from '../../ensambles/component-actions'
 import { deleteProduct } from '../actions'
 import { calcLanded } from '@/lib/calc'
@@ -14,7 +16,12 @@ import { tarifaKgReferencia, verPorKiloEnCatalogo } from '@/lib/reenvio'
 import { getSupplierPriceMap } from '@/lib/suppliers'
 import { toConfigMap } from '@/lib/config'
 import { MOTIVO_STOCK_LABEL, type MotivoStock } from '@/lib/stock'
-import { nombreEnsambleInterno, nombreInterno, parseEtiquetas, tieneTraduccionPieza } from '@/lib/nombres'
+import { esCanalVenta, esTipoMl, mlTipoDefault } from '@/lib/canales-precio'
+import { estadoConexionMl } from '@/lib/mercadolibre'
+import type { EstadoExterno } from '@/lib/reconciliar-publicaciones'
+import { nombreEnsambleInterno, nombreInterno, necesitaTraduccionPieza, parseEtiquetas, tieneTraduccionPieza } from '@/lib/nombres'
+import { analizarCodigoSku } from '@/lib/tipo-producto'
+import TraduccionesIA from '@/components/TraduccionesIA'
 
 export const metadata = { title: 'Producto' }
 
@@ -33,14 +40,18 @@ export default async function ProductDetailPage({
   const proveedorId = parseInt((await searchParams).proveedor ?? '')
   const compararContra = Number.isFinite(proveedorId) ? proveedorId : null
 
-  const [product, configRows, clientes] = await Promise.all([
+  const [product, configRows, clientes, mlEstado] = await Promise.all([
     db.product.findUnique({
       where: { id },
       include: {
         assemblies: {
+          where: { ensamble: whereEnsambleActivo() },
           include: { ensamble: { select: { id: true, nameEs: true, nameEn: true, compatibleModels: true } } },
         },
         esperas: { include: { cliente: { select: { id: true, nombre: true, telefono: true } } }, orderBy: { createdAt: 'asc' } },
+        imagenes: { orderBy: [{ orden: 'asc' }, { id: 'asc' }] },
+        fichaVenta: true,
+        publicaciones: true,
         // El kardex entero, del más viejo al más nuevo: el saldo acumulado se suma en ese orden.
         movimientosStock: {
           orderBy: { id: 'asc' },
@@ -53,6 +64,7 @@ export default async function ProductDetailPage({
     }),
     db.config.findMany(),
     db.cliente.findMany({ select: { nombre: true }, orderBy: { nombre: 'asc' } }),
+    estadoConexionMl(db),
   ])
 
   if (!product) {
@@ -101,6 +113,11 @@ export default async function ProductDetailPage({
     : null
   const nombre = nombreInterno(product)
   const traducido = tieneTraduccionPieza(product)
+  const sinTraducir = necesitaTraduccionPieza(product)
+  const skuInfo = analizarCodigoSku(product.bajajCode, product.sourceUrl)
+  const ensamblesTexto = product.assemblies
+    .flatMap(a => [a.ensamble.nameEs, a.ensamble.nameEn])
+    .filter((s): s is string => Boolean(s))
 
   return (
     <div className="max-w-7xl space-y-6">
@@ -154,9 +171,18 @@ export default async function ProductDetailPage({
             ) : null
           })()}
           {product.bajajCode && (
-            <p className="text-sm font-mono text-gray-500 mt-0.5">
-              {product.bajajCode}{product.altSku && <span className="text-gray-500"> · alt {product.altSku}</span>}
-            </p>
+            <div className="flex flex-wrap items-center gap-2 mt-1">
+              <p className="text-sm font-mono text-gray-500">
+                {product.bajajCode}{product.altSku && <span className="text-gray-500"> · alt {product.altSku}</span>}
+              </p>
+              <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${
+                skuInfo.esCodigoBajajOem
+                  ? 'bg-slate-100 text-slate-700'
+                  : 'bg-purple-100 text-purple-800'
+              }`}>
+                {skuInfo.etiqueta}
+              </span>
+            </div>
           )}
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -402,6 +428,84 @@ export default async function ProductDetailPage({
           action={addToAssembly}
         />
       </div>
+
+      {sinTraducir && (
+        <TraduccionesIA
+          grupos={[{
+            key: `pieza-${product.id}`,
+            titulo: 'Esta pieza',
+            piezas: [{
+              id: product.id,
+              bajajCode: product.bajajCode,
+              nameEs: product.nameEs,
+              nameEn: product.nameEn,
+              etiquetas: product.etiquetas,
+              compatibleModels: product.compatibleModels,
+              groupName: ensamblesTexto[0] ?? null,
+            }],
+          }]}
+          revalidate={`/products/${product.id}`}
+          titulo="Traducir esta pieza al español"
+          contexto="esta pieza"
+        />
+      )}
+
+      {(() => {
+        const toPubDto = (canal: 'mercadolibre' | 'facebook'): PublicacionCanalDTO | null => {
+          const p = product.publicaciones.find(x => esCanalVenta(x.canal) && x.canal === canal)
+          if (!p) return null
+          return {
+            id: p.id,
+            canal,
+            habilitada: p.habilitada,
+            estadoExterno: p.estadoExterno as EstadoExterno,
+            externalId: p.externalId,
+            externalUrl: p.externalUrl,
+            tipoPublicacion: esTipoMl(p.tipoPublicacion) ? p.tipoPublicacion : null,
+            categoriaExterna: p.categoriaExterna,
+            comisionPctOverride: p.comisionPctOverride != null ? Number(p.comisionPctOverride) : null,
+            precioPublicado: p.precioPublicado != null ? Number(p.precioPublicado) : null,
+            escalonPublicado: p.escalonPublicado != null ? Number(p.escalonPublicado) : null,
+            stockPublicado: p.stockPublicado,
+            contenidoHash: p.contenidoHash,
+            ultimoError: p.ultimoError,
+            ultimoSyncAt: p.ultimoSyncAt ? p.ultimoSyncAt.toISOString() : null,
+          }
+        }
+        return (
+          <FichaVentaPanel
+            productId={product.id}
+            producto={{
+              nameEs: product.nameEs,
+              nameEn: product.nameEn,
+              etiquetas: product.etiquetas,
+              bajajCode: product.bajajCode,
+              altSku: product.altSku,
+              sourceUrl: product.sourceUrl,
+              compatibleModels: product.compatibleModels,
+              description: product.description,
+              ensambles: ensamblesTexto,
+              price: Number(product.price),
+              stock: product.stock,
+              discontinuedAt: product.discontinuedAt ? product.discontinuedAt.toISOString() : null,
+            }}
+            fotos={product.imagenes.map(i => ({ id: i.id, url: i.url, orden: i.orden, etiqueta: i.etiqueta }))}
+            ficha={product.fichaVenta ? {
+              titulo: product.fichaVenta.titulo,
+              descripcion: product.fichaVenta.descripcion,
+              tipoProducto: product.fichaVenta.tipoProducto,
+              marca: product.fichaVenta.marca,
+              condicion: product.fichaVenta.condicion,
+              listoParaPublicar: product.fichaVenta.listoParaPublicar,
+            } : null}
+            mlPub={toPubDto('mercadolibre')}
+            fbPub={toPubDto('facebook')}
+            cfg={cfg}
+            mlTipoDefault={mlTipoDefault(cfg)}
+            mlConectado={mlEstado.conectado}
+          />
+        )
+      })()}
 
       <ListaEspera
         productId={product.id}

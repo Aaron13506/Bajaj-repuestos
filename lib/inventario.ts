@@ -7,6 +7,7 @@ import { ENVIO_COSTEO_INCLUDE, contextoCosteo, costearAereo, costearMaritimo } f
 import { costosEnDepositoDb } from './costo-stock'
 import { ensamblesDePieza, type EnsambleDePieza } from './inventario-vista'
 import { MODOS_CON_PEDIDOS } from './modo'
+import { whereEnsambleActivo } from './catalog'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Inventario PROPIO: lo que tengo y lo que ya compré y viene, pieza por pieza.
@@ -260,6 +261,7 @@ export async function resumenInventario(): Promise<ResumenInventario> {
           select: {
             id: true, nameEs: true, nameEn: true, etiquetas: true, bajajCode: true, ubicacion: true, compatibleModels: true, landedCostUsd: true, price: true,
             assemblies: {
+              where: { ensamble: whereEnsambleActivo() },
               select: {
                 groupName: true,
                 ensamble: { select: { nameEs: true, nameEn: true, imageUrl: true, compatibleModels: true } },

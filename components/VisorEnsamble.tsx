@@ -19,9 +19,11 @@ interface Props {
   src: string
   nameEs: string
   bajajCode?: string | null
+  verOriginal?: boolean
+  onToggleOriginal?: (original: boolean) => void
 }
 
-export default function VisorEnsamble({ src, nameEs, bajajCode }: Props) {
+export default function VisorEnsamble({ src, nameEs, bajajCode, verOriginal, onToggleOriginal }: Props) {
   const [abierto, setAbierto] = useState(false)
   const [zoom, setZoom] = useState(1)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -105,6 +107,34 @@ export default function VisorEnsamble({ src, nameEs, bajajCode }: Props) {
               {bajajCode && <p className="text-xs font-mono text-white/70">{bajajCode}</p>}
             </div>
             <div className="flex items-center gap-2 shrink-0">
+              {onToggleOriginal && (
+                <div
+                  role="group"
+                  aria-label="Versión de la lámina"
+                  className="inline-flex rounded-lg border border-white/25 bg-white/10 p-0.5 text-xs"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={!verOriginal}
+                    onClick={() => onToggleOriginal(false)}
+                    className={`rounded-md px-2.5 py-0.5 font-medium transition-colors ${
+                      !verOriginal ? 'bg-white text-gray-900' : 'text-white/75 hover:text-white'
+                    }`}
+                  >
+                    Redibujo
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={!!verOriginal}
+                    onClick={() => onToggleOriginal(true)}
+                    className={`rounded-md px-2.5 py-0.5 font-medium transition-colors ${
+                      verOriginal ? 'bg-white text-gray-900' : 'text-white/75 hover:text-white'
+                    }`}
+                  >
+                    Original
+                  </button>
+                </div>
+              )}
               {NIVELES.map(n => (
                 <button
                   key={n}

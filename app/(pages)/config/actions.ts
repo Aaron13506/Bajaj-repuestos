@@ -90,3 +90,11 @@ export async function saveConfig(formData: FormData) {
   if (delCron.length > 0) params.set('cron', delCron.join(','))
   redirect(`/config?${params}`)
 }
+
+export async function desconectarMercadoLibre() {
+  const { desconectarMl } = await import('@/lib/mercadolibre')
+  await desconectarMl(db)
+  revalidatePath('/config')
+  revalidatePath('/publicaciones')
+  redirect('/config?ml=desconectado')
+}

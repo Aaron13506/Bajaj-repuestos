@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import Miniatura from '@/components/Miniatura'
 import { resumenInventario, type FilaInventario } from '@/lib/inventario'
 import { agruparPorEnsamble, margenAPrecioDeHoy, SE_PIERDE } from '@/lib/inventario-vista'
-import { MOTO_MODELS, formatModels, modelById, toModelIds, type MotoFamily } from '@/lib/modelo'
+import { ALL_MODELS, formatModels, modelById, toModelIds, type MotoFamily } from '@/lib/modelo'
 import { coincideNombre, nombreInterno, tieneTraduccionPieza } from '@/lib/nombres'
 
 export const metadata = { title: 'Inventario' }
@@ -23,7 +23,7 @@ const VER = [
 ] as const
 type Ver = (typeof VER)[number]['value']
 type Por = 'pieza' | 'ensamble'
-const FAMILIAS = [...new Set(MOTO_MODELS.map(m => m.family))]
+const FAMILIAS = [...new Set(ALL_MODELS.map(m => m.family))]
 
 interface Estado { por: Por; ver: Ver; caja: number | null; moto: MotoFamily | null; pierde: boolean; q: string }
 

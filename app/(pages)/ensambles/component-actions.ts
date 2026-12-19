@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { fallo, ok, type ActionResult } from '@/lib/action-result'
 import { codigoContiene } from '@/lib/alt-sku'
 import { nombreContiene, nombreEnsambleInterno, nombreInterno, productoNombreContiene } from '@/lib/nombres'
+import { whereEnsambleActivo } from '@/lib/catalog'
 
 // Búsqueda de piezas para el selector de "agregar componente", server-side, en vez de mandar
 // los ~4.2k productos con cada ficha.
@@ -32,9 +33,14 @@ export async function buscarEnsambles(term: string) {
   if (q.length < 2) return []
   const filas = await db.ensamble.findMany({
     where: {
-      OR: [
-        ...nombreContiene(q),
-        { compatibleModels: { contains: q, mode: 'insensitive' } },
+      AND: [
+        whereEnsambleActivo(),
+        {
+          OR: [
+            ...nombreContiene(q),
+            { compatibleModels: { contains: q, mode: 'insensitive' } },
+          ],
+        },
       ],
     },
     select: { id: true, nameEs: true, nameEn: true, compatibleModels: true },

@@ -10,6 +10,7 @@ import { fisicoPorUnidad } from '@/lib/medido'
 import { toConfigMap } from '@/lib/config'
 import { fallo, ok, type ActionResult } from '@/lib/action-result'
 import { isForeignKeyViolation } from '@/lib/prisma-errors'
+import { despieceEnsamble, referenciasDeComponente } from '@/lib/despieces-n160'
 
 // Costo de compra y MOQ de una pieza para ESTE embarque. El costo sale del proveedor de la
 // caja si tiene precio cargado para ese SKU; si no, del precio base de 99rpm en ₹
@@ -166,9 +167,10 @@ export async function componentesDeEnsamble(ensambleId: number, envioId: number)
   const comps = await db.ensambleComponente.findMany({
     where: { ensambleId },
     include: {
+      ensamble: { select: { nameEn: true } },
       product: {
         select: {
-          id: true, nameEs: true, nameEn: true, bajajCode: true, priceInr: true, compatibleModels: true,
+          id: true, nameEs: true, nameEn: true, bajajCode: true, altSku: true, priceInr: true, compatibleModels: true,
           weightGrams: true, dimL: true, dimA: true, dimH: true, discontinuedAt: true,
         },
       },
@@ -178,6 +180,7 @@ export async function componentesDeEnsamble(ensambleId: number, envioId: number)
   // El otro código del par, para las piezas que tienen dos: es el número con el que el
   // proveedor la lista, y sin él la fila parece otra pieza distinta.
   const alternos = await alternosDe(comps.map(c => c.product.id))
+  const ficha = comps[0] && despieceEnsamble(comps[0].ensamble.nameEn)
 
   return comps.map(c => {
     const { costoUsd, moq } = costoDe(c.product.id, c.product.priceInr)
@@ -186,6 +189,7 @@ export async function componentesDeEnsamble(ensambleId: number, envioId: number)
       id: c.id,
       groupName: c.groupName,
       quantity: c.quantity,
+      referencias: referenciasDeComponente(ficha, c),
       child: {
         id: c.product.id,
         nameEs: nombreInterno(c.product),
