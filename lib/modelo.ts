@@ -29,15 +29,15 @@ import type { $Enums } from '@prisma/client'
 // aparecen cuando hacen falta para desempatar dos variantes homónimas.
 // ─────────────────────────────────────────────────────────────────────────────
 export const N160_LOCAL_MODELS = [
-  { id: 'PULSAR_N160_FI_DOBLE_BUJIA', label: 'Pulsar N160 FI doble bujía', family: 'N160', variant: 'FI doble bujía', years: null },
-  { id: 'PULSAR_N160_FI_UNA_BUJIA', label: 'Pulsar N160 FI una bujía', family: 'N160', variant: 'FI una bujía', years: null },
-  { id: 'PULSAR_N160_CARB_ANALOGICA', label: 'Pulsar N160 Carburada tablero analógico', family: 'N160', variant: 'Carburada tablero analógico', years: null },
-  { id: 'PULSAR_N160_CARB_DIGITAL', label: 'Pulsar N160 Carburada tablero digital', family: 'N160', variant: 'Carburada tablero digital', years: null },
+  { id: 'PULSAR_N160_FI_DOBLE_BUJIA', label: 'Pulsar N160 FI doble bujía', family: 'N160', variant: 'FI Dual', years: null },
+  { id: 'PULSAR_N160_FI_UNA_BUJIA', label: 'Pulsar N160 FI una bujía', family: 'N160', variant: 'FI Single', years: null },
+  { id: 'PULSAR_N160_CARB_ANALOGICA', label: 'Pulsar N160 Carburada tablero analógico', family: 'N160', variant: 'Carb V1', years: null },
+  { id: 'PULSAR_N160_CARB_DIGITAL', label: 'Pulsar N160 Carburada tablero digital', family: 'N160', variant: 'Carb V2', years: null },
 ] as const
 
 export const N250_LOCAL_MODELS = [
-  { id: 'PULSAR_N250_ESTANDAR_VE', label: 'Pulsar N250 Estándar Venezuela', family: 'N250', variant: 'Estándar Venezuela', years: null },
-  { id: 'PULSAR_N250_UG_VE', label: 'Pulsar N250 UG Venezuela', family: 'N250', variant: 'UG Venezuela', years: null },
+  { id: 'PULSAR_N250_ESTANDAR_VE', label: 'Pulsar N250 Estándar Venezuela', family: 'N250', variant: 'Base', years: null },
+  { id: 'PULSAR_N250_UG_VE', label: 'Pulsar N250 UG Venezuela', family: 'N250', variant: 'UG (USD)', years: null },
 ] as const
 
 export const N160_LEGACY_LABELS = [

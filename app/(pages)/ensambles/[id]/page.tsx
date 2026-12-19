@@ -1,6 +1,6 @@
 import { Fragment } from 'react'
 import { db } from '@/lib/db'
-import { formatModels, fullModel, toModelIds } from '@/lib/modelo'
+import { formatModels, shortModel, toModelIds } from '@/lib/modelo'
 import { nombreEnsambleInterno, nombreInterno, tieneTraduccionEnsamble, tieneTraduccionPieza } from '@/lib/nombres'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -178,7 +178,7 @@ export default async function EnsambleDetailPage({
                   aria-current={model === modelo ? 'page' : undefined}
                   className={`rounded-md border px-2.5 py-1.5 text-xs ${model === modelo ? 'border-blue-300 bg-blue-50 font-semibold text-blue-800' : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300'}`}
                 >
-                  {fullModel(model)}
+                  {shortModel(model)}
                 </Link>
               ))}
             </nav>
@@ -201,7 +201,7 @@ export default async function EnsambleDetailPage({
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
           <div>
             <p className="text-gray-500 text-xs uppercase tracking-wide mb-1">Modelos</p>
-            <p className="font-medium text-gray-900" title={modelIds.length ? modelIds.map(fullModel).join(', ') : undefined}>
+            <p className="font-medium text-gray-900" title={modelIds.length ? modelIds.map(shortModel).join(', ') : undefined}>
               {modelIds.length ? formatModels(modelIds) : '—'}
             </p>
           </div>

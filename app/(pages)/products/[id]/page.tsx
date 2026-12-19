@@ -1,6 +1,6 @@
 import { db } from '@/lib/db'
 import IndicadorMedido from '@/components/IndicadorMedido'
-import { formatModels, fullModel, toModelIds } from '@/lib/modelo'
+import { formatModels, shortModel, toModelIds } from '@/lib/modelo'
 import { whereEnsambleActivo } from '@/lib/catalog'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
@@ -209,7 +209,7 @@ export default async function ProductDetailPage({
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
           <div>
             <p className="text-gray-500 text-xs uppercase tracking-wide mb-1">Modelos</p>
-            <p className="font-medium text-gray-900" title={toModelIds(product.compatibleModels).length ? toModelIds(product.compatibleModels).map(fullModel).join(', ') : undefined}>
+            <p className="font-medium text-gray-900" title={toModelIds(product.compatibleModels).length ? toModelIds(product.compatibleModels).map(shortModel).join(', ') : undefined}>
               {toModelIds(product.compatibleModels).length ? formatModels(toModelIds(product.compatibleModels)) : '—'}
             </p>
           </div>

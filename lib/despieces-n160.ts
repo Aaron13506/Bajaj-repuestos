@@ -7,12 +7,12 @@ import { N160_LOCAL_MODELS, N250_LOCAL_MODELS } from './modelo'
 import { laminaOriginalDe } from './originales-despiece'
 
 const fuentes = {
-  'carburada-v1': 'N160 Carburada V1',
-  'carburada-v2': 'N160 Carburada V2',
+  'carburada-v1': 'N160 Carb V1',
+  'carburada-v2': 'N160 Carb V2',
   'fi-2025': 'N160 FI · abril 2025',
   'ba020': 'Boletín UMA BA020',
-  'n250-uma': 'N250 Estándar · Grupo UMA',
-  'n250-ug': 'N250 UG · Bajaj 2024',
+  'n250-uma': 'N250 Base · Grupo UMA',
+  'n250-ug': 'N250 UG (USD) · Bajaj 2024',
 } as const
 
 type Fuente = keyof typeof fuentes
