@@ -15,8 +15,10 @@
  * Corre EN SECO por defecto. `--apply` es lo que escribe.
  *
  * Uso:
- *   pnpm prices:99rpm                      # informe, no escribe nada
- *   pnpm prices:99rpm --apply              # aplica
+ *   pnpm prices:99rpm                      # informe desde data/scrape/products.json (en seco)
+ *   pnpm prices:99rpm --apply              # aplica desde products.json
+ *   pnpm prices:99rpm --from-indice        # informe desde la tabla Indice99rpm (en seco)
+ *   pnpm prices:99rpm --from-indice --apply
  *   pnpm prices:99rpm --file=service-parts.json
  *   pnpm prices:99rpm --max-delta=200      # tope de variación permitida, en % (default 300)
  *   pnpm prices:99rpm --apply --no-reprice # actualiza ₹ sin recalcular precios de venta
@@ -59,6 +61,7 @@ interface Afirmacion {
 async function main() {
   const args = process.argv.slice(2)
   const apply = args.includes('--apply')
+  const fromIndice = args.includes('--from-indice')
   const noReprice = args.includes('--no-reprice')
   const file = args.find(a => a.startsWith('--file='))?.split('=')[1] ?? 'products.json'
   const maxDelta = Number(args.find(a => a.startsWith('--max-delta='))?.split('=')[1] ?? 300)
@@ -67,50 +70,89 @@ async function main() {
       .split(',').map(s => s.trim().toUpperCase()).filter(Boolean),
   )
 
-  const raw = JSON.parse(await readFile(path.join('data', 'scrape', file), 'utf8')) as any[]
-  console.log(`Fuente: data/scrape/${file} · ${raw.length} ensambles`)
-  console.log(apply ? 'MODO: aplicar\n' : 'MODO: en seco (no escribe nada) — agregá --apply para aplicar\n')
-
-  // ── 1. Consolidar lo que dice el scrape, por SKU ──────────────────────────
   const porSku = new Map<string, Afirmacion>()
-  let sinSku = 0, sinPrecio = 0
-  for (const prod of raw) {
-    for (const p of (prod.parts ?? []) as PartJson[]) {
-      const sku = norm(p.sku)
-      if (!sku) { sinSku++; continue }
-      // Un precio de 0 (o negativo) es una lectura fallida, no una pieza gratis: pisar un
-      // precio bueno con eso sería romper el catálogo con datos rotos.
-      const precio = Math.round(Number(p.priceInr ?? 0))
-      const previo = porSku.get(sku)
-      const nombre = (p.name ?? '').trim()
-      if (!Number.isFinite(precio) || precio <= 0) {
-        sinPrecio++
-        if (previo) previo.discontinued ||= !!p.discontinued
-        else porSku.set(sku, { sku, nombre, priceInr: 0, discontinued: !!p.discontinued, precios: new Set() })
-        continue
-      }
-      if (previo) {
-        previo.precios.add(precio)
-        previo.priceInr = previo.priceInr > 0 ? Math.min(previo.priceInr, precio) : precio
-        previo.discontinued ||= !!p.discontinued
-        if (!previo.nombre) previo.nombre = nombre
-      } else {
-        porSku.set(sku, { sku, nombre, priceInr: precio, discontinued: !!p.discontinued, precios: new Set([precio]) })
+  const alternoIndice = new Map<string, string>()
+
+  if (fromIndice) {
+    const filas = await db.$queryRaw<
+      { sku: string; altSkus: string[]; nameEn: string; priceInrMin: number | null; priceInrMax: number | null; discontinued: boolean }[]
+    >`SELECT "sku", "altSkus", "nameEn", "priceInrMin", "priceInrMax", "discontinued" FROM "Indice99rpm"`
+    console.log(`Fuente: PostgreSQL Indice99rpm · ${filas.length} SKUs únicos`)
+    console.log(apply ? 'MODO: aplicar\n' : 'MODO: en seco (no escribe nada) — agregá --apply para aplicar\n')
+
+    for (const f of filas) {
+      const sku = norm(f.sku)
+      if (!sku) continue
+      const min = f.priceInrMin != null && f.priceInrMin > 0 ? Math.round(f.priceInrMin) : 0
+      const max = f.priceInrMax != null && f.priceInrMax > 0 ? Math.round(f.priceInrMax) : min
+      const precios = new Set<number>()
+      if (min > 0) precios.add(min)
+      if (max > 0) precios.add(max)
+      porSku.set(sku, {
+        sku,
+        nombre: (f.nameEn ?? '').trim(),
+        priceInr: min,
+        discontinued: !!f.discontinued,
+        precios,
+      })
+      for (const altRaw of f.altSkus ?? []) {
+        const alt = norm(altRaw)
+        if (alt && alt !== sku) {
+          if (!alternoIndice.has(alt)) alternoIndice.set(alt, sku)
+          if (!alternoIndice.has(sku)) alternoIndice.set(sku, alt)
+        }
       }
     }
+    const conPrecio = [...porSku.values()].filter(a => a.priceInr > 0)
+    const discrepantes = conPrecio.filter(a => a.precios.size > 1)
+    console.log(`SKU en el índice: ${porSku.size} (${conPrecio.length} con precio · ${alternoIndice.size} cruces altSku)`)
+    if (discrepantes.length) console.log(`  ${discrepantes.length} con precios distintos entre ensambles — se toma el menor`)
+    console.log(`  ${[...porSku.values()].filter(a => a.discontinued).length} rotulados como descontinuados`)
+  } else {
+    const raw = JSON.parse(await readFile(path.join('data', 'scrape', file), 'utf8')) as any[]
+    console.log(`Fuente: data/scrape/${file} · ${raw.length} ensambles`)
+    console.log(apply ? 'MODO: aplicar\n' : 'MODO: en seco (no escribe nada) — agregá --apply para aplicar\n')
+
+    // ── 1. Consolidar lo que dice el scrape, por SKU ──────────────────────────
+    let sinSku = 0, sinPrecio = 0
+    for (const prod of raw) {
+      for (const p of (prod.parts ?? []) as PartJson[]) {
+        const sku = norm(p.sku)
+        if (!sku) { sinSku++; continue }
+        // Un precio de 0 (o negativo) es una lectura fallida, no una pieza gratis: pisar un
+        // precio bueno con eso sería romper el catálogo con datos rotos.
+        const precio = Math.round(Number(p.priceInr ?? 0))
+        const previo = porSku.get(sku)
+        const nombre = (p.name ?? '').trim()
+        if (!Number.isFinite(precio) || precio <= 0) {
+          sinPrecio++
+          if (previo) previo.discontinued ||= !!p.discontinued
+          else porSku.set(sku, { sku, nombre, priceInr: 0, discontinued: !!p.discontinued, precios: new Set() })
+          continue
+        }
+        if (previo) {
+          previo.precios.add(precio)
+          previo.priceInr = previo.priceInr > 0 ? Math.min(previo.priceInr, precio) : precio
+          previo.discontinued ||= !!p.discontinued
+          if (!previo.nombre) previo.nombre = nombre
+        } else {
+          porSku.set(sku, { sku, nombre, priceInr: precio, discontinued: !!p.discontinued, precios: new Set([precio]) })
+        }
+      }
+    }
+    const conPrecio = [...porSku.values()].filter(a => a.priceInr > 0)
+    const discrepantes = conPrecio.filter(a => a.precios.size > 1)
+    console.log(`SKU en el scrape: ${porSku.size} (${conPrecio.length} con precio · ${sinSku} piezas sin código · ${sinPrecio} apariciones sin precio)`)
+    if (discrepantes.length) console.log(`  ${discrepantes.length} con precios distintos entre ensambles — se toma el menor`)
+    console.log(`  ${[...porSku.values()].filter(a => a.discontinued).length} rotulados como descontinuados`)
   }
-  const conPrecio = [...porSku.values()].filter(a => a.priceInr > 0)
-  const discrepantes = conPrecio.filter(a => a.precios.size > 1)
-  console.log(`SKU en el scrape: ${porSku.size} (${conPrecio.length} con precio · ${sinSku} piezas sin código · ${sinPrecio} apariciones sin precio)`)
-  if (discrepantes.length) console.log(`  ${discrepantes.length} con precios distintos entre ensambles — se toma el menor`)
-  console.log(`  ${[...porSku.values()].filter(a => a.discontinued).length} rotulados como descontinuados`)
 
   // ── 2. Cruzar contra el catálogo, por código propio y por alterno ─────────
   const codigos = [...porSku.keys()]
   const productos = await db.product.findMany({
     where: { bajajCode: { not: null } },
     select: {
-      id: true, bajajCode: true, nameEs: true, nameEn: true, priceInr: true, discontinuedAt: true,
+      id: true, bajajCode: true, altSku: true, nameEs: true, nameEn: true, priceInr: true, discontinuedAt: true,
       weightGrams: true, dimL: true, dimA: true, dimH: true,
       margin: true, price: true, priceLocked: true,
     },
@@ -120,12 +162,15 @@ async function main() {
     where: { AND: [{ altSku: { not: null } }, { OR: [{ sku: { in: codigos } }, { altSku: { in: codigos } }] }] },
     select: { sku: true, altSku: true },
   })
-  const alterno = new Map<string, string>()
+  const alterno = new Map<string, string>(alternoIndice)
   for (const p of pares) {
     const a = norm(p.sku), b = norm(p.altSku)
     if (a && b && a !== b) { alterno.set(a, b); alterno.set(b, a) }
   }
-  const afirmacionDe = (code: string) => porSku.get(code) ?? porSku.get(alterno.get(code) ?? '')
+  const afirmacionDe = (code: string, altCode?: string | null) =>
+    porSku.get(code)
+    ?? porSku.get(alterno.get(code) ?? '')
+    ?? (altCode ? porSku.get(norm(altCode)) ?? porSku.get(alterno.get(norm(altCode)) ?? '') : undefined)
 
   const cfg = await getConfig()
   const defaultMargin = margenPorDefecto(cfg)
@@ -146,7 +191,7 @@ async function main() {
   for (const p of productos) {
     const code = norm(p.bajajCode)
     if (skip.has(code)) { salteados++; continue }
-    const af = afirmacionDe(code)
+    const af = afirmacionDe(code, p.altSku)
     if (!af) { sinDato++; continue }
 
     const marcarNls = af.discontinued && p.discontinuedAt == null

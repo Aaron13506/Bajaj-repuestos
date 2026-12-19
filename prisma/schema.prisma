@@ -1135,3 +1135,24 @@ model PublicacionLog {
 
   @@index([publicacionId, createdAt])
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Índice maestro aislado de repuestos Bajaj vendidos en 99rpm.com, consolidado
+// por SKU único. NO crea filas en Product, Ensamble ni toca el enum MotoModel:
+// sirve como referencia maestra de precios ₹, códigos alternos, estado
+// descontinuado (NLS) y compatibilidades cruzadas entre modelos de 99rpm.
+// ─────────────────────────────────────────────────────────────────────────────
+model Indice99rpm {
+  sku          String   @id
+  altSkus      String[] @default([])
+  nameEn       String
+  priceInrMin  Int?
+  priceInrMax  Int?
+  discontinued Boolean  @default(false)
+  modelos99rpm String[] @default([])
+  urls         String[] @default([])
+  firstSeenAt  DateTime @default(now())
+  lastSeenAt   DateTime @default(now())
+
+  @@index([discontinued])
+}
