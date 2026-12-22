@@ -255,7 +255,7 @@ async function migrate(tx: Prisma.TransactionClient, assemblies: Assembly[], app
     if (!id) {
       assembliesCreated++
       if (apply) id = (await tx.ensamble.create({ data: { nameEn, nameEs: names[assembly.key] ?? assembly.title, compatibleModels: labels.join(', '), imageUrl }, select: { id: true } })).id
-    } else if (imageUrl && imageById.get(id) !== imageUrl && (!imageById.get(id) || imageById.get(id)?.startsWith('/despieces/n250/'))) {
+    } else if (imageUrl && imageById.get(id) !== imageUrl && (!imageById.get(id) || imageById.get(id)?.includes('/despieces/'))) {
       imagesUpdated++
       if (apply) await tx.ensamble.update({ where: { id }, data: { imageUrl } })
     }
@@ -280,6 +280,7 @@ async function migrate(tx: Prisma.TransactionClient, assemblies: Assembly[], app
 }
 
 async function main() {
+  try { process.loadEnvFile() } catch {}
   const apply = process.argv.includes('--apply')
   const auditar = process.argv.includes('--auditar-catalogo')
   if (auditar && apply) throw new Error('La auditoría del catálogo es de solo lectura.')

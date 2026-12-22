@@ -23,6 +23,7 @@
     "scrape:99rpm:full": "tsx scripts/scrape-99rpm-full.ts",
     "evaluar:99rpm": "tsx scripts/evaluar-manual-99rpm.ts",
     "indice:99rpm:push-prod": "bash scripts/push-indice-99rpm-prod.sh",
+    "despieces:s3": "tsx scripts/subir-despieces-s3.ts",
     "db:seed:scraped": "tsx prisma/seed-scraped.ts",
     "materialize": "tsx scripts/materialize-catalog.ts",
     "prices:99rpm": "tsx scripts/update-prices-99rpm.ts",

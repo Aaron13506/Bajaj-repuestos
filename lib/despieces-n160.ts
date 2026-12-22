@@ -45,7 +45,15 @@ const cotejos: Readonly<Record<string, Cotejo | undefined>> = registro.checks as
 const imagenesN250 = new Set(registroN250.pages)
 const cotejosN250: Readonly<Record<string, Cotejo | undefined>> = registroN250.checks as Record<string, Cotejo>
 const modelos = [...N160_LOCAL_MODELS, ...N250_LOCAL_MODELS]
-const fichas = new Map<string, Despiece>()
+
+function s3BaseDespieces(): string {
+  return process.env.S3_PUBLIC_BASE_URL?.trim().replace(/\/+$/, '') ?? ''
+}
+
+function conPrefijo(ruta: string | null | undefined, base: string): string | null {
+  if (!ruta) return null
+  return base && ruta.startsWith('/despieces/') ? `${base}${ruta}` : ruta
+}
 
 function clavePieza(codigo: string, grupo: string) {
   return `${grupo}:${codigoBajajCanonico(codigo)}`
@@ -140,32 +148,53 @@ function cargarManuales(lista: Manual[], carpeta: 'n160' | 'n250') {
 const secciones = cargarManuales(manuales as Manual[], 'n160')
 const seccionesN250 = cargarManuales(manualesN250 as Manual[], 'n250')
 
-function guardar(titulo: string, ficha: Despiece) {
-  const etiquetas = ficha.modelos.map(id => modelos.find(modelo => modelo.id === id)?.label)
-  fichas.set(`${titulo} | ${etiquetas.join(' / ')}`, ficha)
+function construirFichas(base: string): Map<string, Despiece> {
+  const destino = new Map<string, Despiece>()
+  const prefijarRef = (ref: ReferenciaLamina): ReferenciaLamina => ({
+    ...ref,
+    url: conPrefijo(ref.url, base),
+    urlOriginal: conPrefijo(ref.urlOriginal, base),
+    tablaUrl: conPrefijo(ref.tablaUrl, base),
+  })
+  const guardarEn = (titulo: string, ficha: Despiece) => {
+    const etiquetas = ficha.modelos.map(id => modelos.find(modelo => modelo.id === id)?.label)
+    const piezas = new Map<string, ReferenciaLamina[]>()
+    for (const [k, refs] of ficha.piezas) piezas.set(k, refs.map(prefijarRef))
+    destino.set(`${titulo} | ${etiquetas.join(' / ')}`, { ...ficha, piezas })
+  }
+
+  for (const { titulo, ficha } of secciones.values()) guardarEn(titulo, ficha)
+  for (const { titulo, ficha } of seccionesN250.values()) guardarEn(titulo, ficha)
+
+  const n250 = 'PULSAR_N250_ESTANDAR_VE'
+  const tapa: Fila = [54, '16', '56JRQ74X', 1, 'Tapa de tanque negra sin EVAP', 'Grupo UMA N250']
+  const refTapa = clavePieza(tapa[2], '')
+  const refTapaN160 = [...secciones.values()].flatMap(({ ficha }) => ficha.piezas.get(refTapa) ?? [])
+  guardarEn(tapa[4], {
+    modelos: [...N160_LOCAL_MODELS.map(m => m.id), n250],
+    piezas: new Map([[refTapa, [...refTapaN160, referencia(n250, 'n250-uma', tapa)]]]),
+    pendientes: [],
+  })
+  const tanque: Fila = [69, '1', '52JR0496', 1, 'Tanque Negro Brooklyn', 'Grupo UMA N250']
+  guardarEn('Tanque Negro Brooklyn · sin EVAP', {
+    modelos: [n250],
+    piezas: new Map([[clavePieza(tanque[2], ''), [referencia(n250, 'n250-uma', tanque)]]]),
+    pendientes: [],
+  })
+  return destino
 }
 
-for (const { titulo, ficha } of secciones.values()) guardar(titulo, ficha)
-for (const { titulo, ficha } of seccionesN250.values()) guardar(titulo, ficha)
-
-const n250 = 'PULSAR_N250_ESTANDAR_VE'
-const tapa: Fila = [54, '16', '56JRQ74X', 1, 'Tapa de tanque negra sin EVAP', 'Grupo UMA N250']
-const refTapa = clavePieza(tapa[2], '')
-const refTapaN160 = [...secciones.values()].flatMap(({ ficha }) => ficha.piezas.get(refTapa) ?? [])
-guardar(tapa[4], {
-  modelos: [...N160_LOCAL_MODELS.map(m => m.id), n250],
-  piezas: new Map([[refTapa, [...refTapaN160, referencia(n250, 'n250-uma', tapa)]]]),
-  pendientes: [],
-})
-const tanque: Fila = [69, '1', '52JR0496', 1, 'Tanque Negro Brooklyn', 'Grupo UMA N250']
-guardar('Tanque Negro Brooklyn · sin EVAP', {
-  modelos: [n250],
-  piezas: new Map([[clavePieza(tanque[2], ''), [referencia(n250, 'n250-uma', tanque)]]]),
-  pendientes: [],
-})
+let cacheFichas: { base: string; fichas: Map<string, Despiece> } | null = null
+function obtenerFichas(): Map<string, Despiece> {
+  const base = s3BaseDespieces()
+  if (!cacheFichas || cacheFichas.base !== base) {
+    cacheFichas = { base, fichas: construirFichas(base) }
+  }
+  return cacheFichas.fichas
+}
 
 export function despieceEnsamble(nombreEn: string) {
-  return fichas.get(nombreEn)
+  return obtenerFichas().get(nombreEn)
 }
 
 export function referenciasDeComponente(despiece: Despiece | undefined, componente: {
