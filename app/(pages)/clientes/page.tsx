@@ -80,7 +80,7 @@ export default async function ClientesPage({
             name="nombre"
             required
             placeholder="Ej: Andry Marcano"
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
           />
         </label>
         <label className="flex-1 min-w-[180px]">
@@ -90,11 +90,11 @@ export default async function ClientesPage({
             name="telefono"
             required
             placeholder="0414-1234567"
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
           />
         </label>
         <PendingButton
-          className="bg-blue-600 text-white px-5 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
+          className="bg-brand-600 text-white px-5 py-2 rounded-lg text-sm font-medium hover:bg-brand-700 transition-colors"
         >
           + Agregar
         </PendingButton>
@@ -107,7 +107,7 @@ export default async function ClientesPage({
           aria-label="Buscar por nombre o teléfono"
           defaultValue={q}
           placeholder="Buscar por nombre o teléfono…"
-          className="flex-1 min-w-0 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          className="flex-1 min-w-0 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
         />
         <button type="submit" className="px-4 py-2 text-sm border border-gray-300 rounded-lg hover:bg-gray-50">Buscar</button>
         {q && <Link href="/clientes" className="px-3 py-2 text-sm text-gray-500 hover:text-gray-700">Limpiar</Link>}
@@ -133,7 +133,7 @@ export default async function ClientesPage({
               >
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <Link href={`/clientes/${c.id}`} className="font-semibold text-gray-900 hover:text-blue-600 break-words">
+                    <Link href={`/clientes/${c.id}`} className="font-semibold text-gray-900 hover:text-brand-600 break-words">
                       {c.nombre}
                     </Link>
                     <span className="text-xs text-gray-500">
@@ -154,7 +154,7 @@ export default async function ClientesPage({
                     {saldo > 0.005 && <p className="text-xs text-amber-700">Saldo ${saldo.toFixed(2)}</p>}
                     {saldo <= 0.005 && vendido > 0 && <p className="text-xs text-green-700">Pagado</p>}
                   </div>
-                  <Link href={`/clientes/${c.id}`} className="text-sm text-blue-600 hover:text-blue-800">
+                  <Link href={`/clientes/${c.id}`} className="text-sm text-brand-600 hover:text-brand-800">
                     Ver
                   </Link>
                   <DeleteButton

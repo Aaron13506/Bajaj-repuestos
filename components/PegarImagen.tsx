@@ -91,7 +91,7 @@ export default function PegarImagen({ inicial }: { inicial?: string | null }) {
           aria-label="Zona para pegar la foto: enfocá y apretá Ctrl+V"
           aria-busy={subiendo}
           onPaste={pegar}
-          className="flex h-28 min-w-0 flex-1 cursor-text items-center justify-center rounded-lg border-2 border-dashed border-gray-300 px-3 text-center text-sm text-gray-500 outline-none focus:border-blue-500 focus:bg-blue-50/40"
+          className="flex h-28 min-w-0 flex-1 cursor-text items-center justify-center rounded-lg border-2 border-dashed border-gray-300 px-3 text-center text-sm text-gray-500 outline-none focus:border-brand-500 focus:bg-brand-50/40"
         >
           {subiendo
             ? 'Subiendo…'

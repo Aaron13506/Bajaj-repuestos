@@ -49,7 +49,7 @@ export interface PiezaComprada {
 }
 
 const btn = 'min-h-8 px-3 py-1 text-xs font-medium border border-gray-300 rounded-lg bg-white hover:bg-gray-50 disabled:opacity-50'
-const btnPri = 'min-h-8 px-3 py-1 text-xs font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50'
+const btnPri = 'min-h-8 px-3 py-1 text-xs font-semibold rounded-lg bg-brand-600 text-white hover:bg-brand-700 disabled:opacity-50'
 
 interface AccionesSinStock {
   proveedor: string
@@ -268,7 +268,7 @@ export function BuscarSinStock({ piezas, proveedor, marcar }: {
           <span className="text-xs font-semibold text-gray-700">SKU sin stock</span>
           <textarea value={texto} onChange={e => setTexto(e.target.value)} rows={texto.includes('\n') ? 3 : 1}
             placeholder="Ej: JF581056, DH151039 (o parte del nombre)" autoComplete="off" spellCheck={false}
-            className="mt-1 block w-full max-w-xl border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono resize-y focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+            className="mt-1 block w-full max-w-xl border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono resize-y focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
         </label>
 
         {grupos.length > 0 && (
@@ -340,7 +340,7 @@ export function BuscarSinStock({ piezas, proveedor, marcar }: {
                 className="mt-1 block w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm" />
             </label>
             <button type="button" disabled={pending || aMarcar.length === 0} onClick={enviar}
-              className="min-h-9 px-4 py-1.5 text-sm font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50">
+              className="min-h-9 px-4 py-1.5 text-sm font-semibold rounded-lg bg-brand-600 text-white hover:bg-brand-700 disabled:opacity-50">
               {pending ? 'Marcando…' : `Marcar ${aMarcar.length} SKU sin stock`}
             </button>
           </div>
@@ -348,7 +348,7 @@ export function BuscarSinStock({ piezas, proveedor, marcar }: {
       </div>
 
       <details className="group border-t border-gray-100">
-        <summary className="px-4 sm:px-6 py-2.5 text-sm text-blue-700 cursor-pointer list-none">
+        <summary className="px-4 sm:px-6 py-2.5 text-sm text-brand-700 cursor-pointer list-none">
           <span aria-hidden="true" className="inline-block mr-1.5 text-xs transition-transform group-open:rotate-90">▶</span>
           Ver las {porGrupo.size} piezas compradas que todavía no llegaron ({unidades} u.)
         </summary>

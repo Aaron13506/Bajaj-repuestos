@@ -73,7 +73,7 @@ export default function FleteRealCard({ filas, methods }: { filas: FilaFlete[]; 
                       type="number" step="0.01" min="0" name="facturado"
                       defaultValue={f.facturadoUsd ?? ''}
                       placeholder="sin cargar"
-                      className="w-32 min-h-9 border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-mono focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      className="w-32 min-h-9 border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-mono focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
                     />
                   </label>
                   <PendingButton className="min-h-9 px-3 py-1.5 text-sm font-medium border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors disabled:opacity-50">

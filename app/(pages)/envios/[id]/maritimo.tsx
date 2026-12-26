@@ -361,7 +361,7 @@ export default async function EnvioMaritimo({ envioId }: { envioId: number }) {
               <PendingButton
                 disabled={lineas.length === 0}
                 pendingLabel="Cerrando…"
-                className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-40 transition-colors font-medium"
+                className="px-4 py-2 text-sm bg-brand-600 text-white rounded-lg hover:bg-brand-700 disabled:opacity-40 transition-colors font-medium"
               >
                 Cerrar embarque
               </PendingButton>
@@ -442,7 +442,7 @@ export default async function EnvioMaritimo({ envioId }: { envioId: number }) {
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
             <div>
               <p className="text-xs text-gray-500 mb-1">Volumen</p>
-              <p className="text-xl font-bold font-mono text-blue-700">{m3(resumen.volumeM3)}</p>
+              <p className="text-xl font-bold font-mono text-brand-700">{m3(resumen.volumeM3)}</p>
             </div>
             <div>
               <p className="text-xs text-gray-500 mb-1">Facturable</p>
@@ -492,7 +492,7 @@ export default async function EnvioMaritimo({ envioId }: { envioId: number }) {
             )}
             <div>
               <p className="text-xs text-gray-500 mb-1">Landed total</p>
-              <p className="text-xl font-bold font-mono text-blue-700">{usd(landedReal)}</p>
+              <p className="text-xl font-bold font-mono text-brand-700">{usd(landedReal)}</p>
               <p className="text-[11px] text-gray-500">
                 {resumen.costoOrigenUsd > 0 && hayVolumenUtil
                   ? `+${((embarque.totalUsd / resumen.costoOrigenUsd) * 100).toFixed(0)}% sobre la mercancía`
@@ -526,7 +526,7 @@ export default async function EnvioMaritimo({ envioId }: { envioId: number }) {
                   name="comisionSalienteUsd"
                   defaultValue={comisionSalienteUsd ?? ''}
                   placeholder="sin cargar"
-                  className="w-40 border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-mono focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-40 border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-mono focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
                 />
                 <p className="text-[11px] text-gray-500 mt-1">
                   Tu banco ({usd(embarque.giroUsd)})
@@ -548,7 +548,7 @@ export default async function EnvioMaritimo({ envioId }: { envioId: number }) {
                   name="comisionEntranteUsd"
                   defaultValue={comisionEntranteUsd ?? ''}
                   placeholder="sin cargar"
-                  className="w-40 border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-mono focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-40 border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-mono focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
                 />
                 <p className="text-[11px] text-gray-500 mt-1">
                   Descontado al recibir
@@ -635,7 +635,7 @@ export default async function EnvioMaritimo({ envioId }: { envioId: number }) {
                     <td className="px-4 py-2.5">
                       <Link
                         href={`/products/${l.productId}`}
-                        className={`hover:text-blue-600 ${l.descontinuada ? 'text-gray-500 line-through' : 'text-gray-900'}`}
+                        className={`hover:text-brand-600 ${l.descontinuada ? 'text-gray-500 line-through' : 'text-gray-900'}`}
                       >
                         {l.nameEs}
                       </Link>

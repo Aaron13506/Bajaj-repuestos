@@ -48,7 +48,7 @@ export default async function EsperasPage({ searchParams }: { searchParams: Prom
         <h1 className="text-2xl font-bold text-gray-900 text-balance">Lista de espera</h1>
         <Link
           href="/esperas/new"
-          className="inline-flex items-center min-h-10 bg-blue-600 text-white px-4 rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors"
+          className="inline-flex items-center min-h-10 bg-brand-600 text-white px-4 rounded-lg text-sm font-semibold hover:bg-brand-700 transition-colors"
         >
           + Anotar espera
         </Link>
@@ -58,7 +58,7 @@ export default async function EsperasPage({ searchParams }: { searchParams: Prom
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-16 text-center text-gray-500">
           <p className="text-lg">Nadie está esperando</p>
           <p className="text-sm mt-2">
-            <Link href="/esperas/new" className="text-blue-600 hover:underline">Anotar una espera</Link>
+            <Link href="/esperas/new" className="text-brand-600 hover:underline">Anotar una espera</Link>
           </p>
         </div>
       ) : (
@@ -93,11 +93,11 @@ export default async function EsperasPage({ searchParams }: { searchParams: Prom
                 name="q"
                 defaultValue={q}
                 placeholder="Cliente, pieza o código…"
-                className="h-10 w-full sm:w-60 border border-gray-300 rounded-lg px-3 text-base sm:text-sm text-gray-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="h-10 w-full sm:w-60 border border-gray-300 rounded-lg px-3 text-base sm:text-sm text-gray-900 focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
               />
             </label>
             <label className="inline-flex items-center gap-2 h-10 text-sm text-gray-700">
-              <input type="checkbox" name="llego" value="1" defaultChecked={soloLlego} className="size-4 rounded border-gray-300 text-blue-600" />
+              <input type="checkbox" name="llego" value="1" defaultChecked={soloLlego} className="size-4 rounded border-gray-300 text-brand-600" />
               Solo lo que ya llegó
             </label>
             <button type="submit" className="h-10 px-4 text-sm font-medium text-gray-700 border border-gray-300 rounded-lg bg-white hover:bg-gray-50">
@@ -113,7 +113,7 @@ export default async function EsperasPage({ searchParams }: { searchParams: Prom
           {visibles.length === 0 ? (
             <div className="bg-white rounded-xl border border-gray-200 px-6 py-10 text-center">
               <p className="text-sm text-gray-600 break-words">Nada con ese filtro.</p>
-              <p className="text-sm mt-2"><Link href="/esperas" className="text-blue-600 hover:underline">Limpiar filtros</Link></p>
+              <p className="text-sm mt-2"><Link href="/esperas" className="text-brand-600 hover:underline">Limpiar filtros</Link></p>
             </div>
           ) : (
             <section aria-labelledby="esperas-lista">
@@ -138,12 +138,12 @@ export default async function EsperasPage({ searchParams }: { searchParams: Prom
                       <tr key={f.id} className="align-top hover:bg-gray-50">
                         <td className="px-4 py-3 whitespace-nowrap text-gray-600 tabular-nums">{fecha(f.createdAt)}</td>
                         <td className="px-4 py-3 min-w-40">
-                          <Link href={`/clientes/${f.cliente.id}`} className="font-semibold text-gray-900 hover:text-blue-700 hover:underline break-words">
+                          <Link href={`/clientes/${f.cliente.id}`} className="font-semibold text-gray-900 hover:text-brand-700 hover:underline break-words">
                             {f.cliente.nombre}
                           </Link>
                         </td>
                         <td className="px-4 py-3 min-w-56">
-                          <Link href={`/products/${f.product.id}`} className="text-gray-900 hover:text-blue-700 hover:underline break-words">
+                          <Link href={`/products/${f.product.id}`} className="text-gray-900 hover:text-brand-700 hover:underline break-words">
                             {nombreInterno(f.product)}
                           </Link>
                           {f.product.bajajCode && <span className="ml-1.5 font-mono text-xs text-gray-500">{f.product.bajajCode}</span>}

@@ -82,7 +82,7 @@ export default async function RecepcionesCaja({ envioId }: { envioId: number }) 
                 <FormConResultado action={marcarLlegada.bind(null, envioId)} className="flex flex-wrap items-center gap-2">
                   <input name="nota" placeholder="Nota (opcional): llegó golpeada…" aria-label="Nota de la llegada" className="min-h-9 w-56 rounded-lg border border-gray-300 px-3 text-sm" />
                   <CamposBulto />
-                  <PendingButton pendingLabel="Marcando…" className="min-h-9 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">Marcar llegada</PendingButton>
+                  <PendingButton pendingLabel="Marcando…" className="min-h-9 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50">Marcar llegada</PendingButton>
                 </FormConResultado>
                 <FormConResultado action={abrirConteo.bind(null, envioId)}>
                   <PendingButton pendingLabel="Abriendo…" className="min-h-9 rounded-lg border border-gray-300 px-3 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50">Contar sin marcar llegada</PendingButton>
@@ -90,7 +90,7 @@ export default async function RecepcionesCaja({ envioId }: { envioId: number }) 
               </>
             ) : (
               <FormConResultado action={abrirConteo.bind(null, envioId)}>
-                <PendingButton pendingLabel="Abriendo…" className="min-h-9 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+                <PendingButton pendingLabel="Abriendo…" className="min-h-9 rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50">
                   {cerradas.length > 0 ? 'Contar lo que faltaba' : 'Contar y recibir'}
                 </PendingButton>
               </FormConResultado>
@@ -172,7 +172,7 @@ export default async function RecepcionesCaja({ envioId }: { envioId: number }) 
               <ul aria-label="Incidencias que dejó" className="space-y-1 border-t border-gray-100 px-4 py-3 text-sm sm:px-6">
                 {r.incidencias.map(i => (
                   <li key={i.id}>
-                    <Link href={`/presupuestos/${i.pedidoId}`} className="text-blue-700 hover:underline">Pedido #{i.pedidoId}</Link>
+                    <Link href={`/presupuestos/${i.pedidoId}`} className="text-brand-700 hover:underline">Pedido #{i.pedidoId}</Link>
                     {' · '}{esTipoIncidencia(i.tipo) ? TIPO_LABELS[i.tipo] : i.tipo}: {i.cantidad} × {limpiarNombre(i.pieza ?? i.descripcion)}
                     {i.estado !== 'abierta' && <span className="text-gray-600"> (resuelta)</span>}
                   </li>

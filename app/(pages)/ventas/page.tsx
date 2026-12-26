@@ -74,7 +74,7 @@ export default async function VentasPage({ searchParams }: { searchParams: Promi
         <h1 className="text-2xl font-bold text-gray-900 text-balance">Ventas</h1>
         <Link
           href="/ventas/new"
-          className="inline-flex items-center min-h-10 bg-blue-600 text-white px-4 rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors"
+          className="inline-flex items-center min-h-10 bg-brand-600 text-white px-4 rounded-lg text-sm font-semibold hover:bg-brand-700 transition-colors"
         >
           + Nueva venta
         </Link>
@@ -84,7 +84,7 @@ export default async function VentasPage({ searchParams }: { searchParams: Promi
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-16 text-center text-gray-500">
           <p className="text-lg">Sin ventas</p>
           <p className="text-sm mt-2">
-            <Link href="/ventas/new" className="text-blue-600 hover:underline">Registrar una venta</Link>
+            <Link href="/ventas/new" className="text-brand-600 hover:underline">Registrar una venta</Link>
           </p>
         </div>
       ) : (
@@ -141,7 +141,7 @@ export default async function VentasPage({ searchParams }: { searchParams: Promi
                 name="q"
                 defaultValue={q}
                 placeholder="Cliente o #número…"
-                className="h-10 w-full sm:w-60 border border-gray-300 rounded-lg px-3 text-base sm:text-sm text-gray-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="h-10 w-full sm:w-60 border border-gray-300 rounded-lg px-3 text-base sm:text-sm text-gray-900 focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
               />
             </label>
             <label className="flex flex-col gap-1 text-xs font-medium text-gray-600">
@@ -156,7 +156,7 @@ export default async function VentasPage({ searchParams }: { searchParams: Promi
               </select>
             </label>
             <label className="inline-flex items-center gap-2 h-10 text-sm text-gray-700">
-              <input type="checkbox" name="saldo" value="1" defaultChecked={soloSaldo} className="size-4 rounded border-gray-300 text-blue-600" />
+              <input type="checkbox" name="saldo" value="1" defaultChecked={soloSaldo} className="size-4 rounded border-gray-300 text-brand-600" />
               Solo con saldo
             </label>
             <button type="submit" className="h-10 px-4 text-sm font-medium text-gray-700 border border-gray-300 rounded-lg bg-white hover:bg-gray-50">
@@ -176,9 +176,9 @@ export default async function VentasPage({ searchParams }: { searchParams: Promi
               </p>
               <p className="text-sm mt-2">
                 {mesSel ? (
-                  <Link href={href({ q, mes: 'todos', saldo: soloSaldo })} className="text-blue-600 hover:underline">Buscar en todos los meses</Link>
+                  <Link href={href({ q, mes: 'todos', saldo: soloSaldo })} className="text-brand-600 hover:underline">Buscar en todos los meses</Link>
                 ) : (
-                  <Link href="/ventas" className="text-blue-600 hover:underline">Limpiar filtros</Link>
+                  <Link href="/ventas" className="text-brand-600 hover:underline">Limpiar filtros</Link>
                 )}
               </p>
             </div>
@@ -208,7 +208,7 @@ export default async function VentasPage({ searchParams }: { searchParams: Promi
                         <td className="px-4 py-3 whitespace-nowrap text-gray-600 tabular-nums">{fecha(v.createdAt)}</td>
                         <td className="px-4 py-3 whitespace-nowrap font-mono text-xs text-gray-500">#{v.id}</td>
                         <td className="px-4 py-3 min-w-56">
-                          <Link href={`/ventas/${v.id}`} className="font-semibold text-gray-900 hover:text-blue-700 hover:underline break-words">
+                          <Link href={`/ventas/${v.id}`} className="font-semibold text-gray-900 hover:text-brand-700 hover:underline break-words">
                             {v.clientName}
                           </Link>
                           {v.notas && <p className="text-xs text-gray-500 mt-0.5 max-w-md line-clamp-2 break-words text-pretty" title={v.notas}>{v.notas}</p>}

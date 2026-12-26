@@ -30,7 +30,7 @@ interface Props {
   claseBoton?: string
 }
 
-const cls = 'w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+const cls = 'w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500'
 
 // El cliente se lleva lo recibido: qué piezas, lo que pagó en ese momento y el vuelto, en un solo
 // paso (ver confirmarEntrega). Las piezas pasan a entregado solas, estén en una caja o en el depósito.

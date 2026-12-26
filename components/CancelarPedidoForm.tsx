@@ -66,7 +66,7 @@ export default function CancelarPedidoForm({
               <textarea
                 name="motivo" required rows={2}
                 placeholder="Ej: el cliente se arrepintió / ya no lo necesita"
-                className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
               />
             </label>
 

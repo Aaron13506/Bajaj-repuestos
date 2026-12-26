@@ -260,7 +260,7 @@ export default function ProductRow({ product, cfg, activeSupplierId }: { product
             <Link
               href={`/products/${d.id}`}
               title={nombreInterno(d)}
-              className={`hover:text-blue-600 transition-colors truncate ${d.descontinuada ? 'text-gray-500 line-through' : ''}`}
+              className={`hover:text-brand-600 transition-colors truncate ${d.descontinuada ? 'text-gray-500 line-through' : ''}`}
             >
               {nombreInterno(d)}
             </Link>
@@ -270,7 +270,7 @@ export default function ProductRow({ product, cfg, activeSupplierId }: { product
                 type="button"
                 onClick={() => setExpanded((v) => !v)}
                 title={ensambles.map((e) => e.nameEs).join(' · ')}
-                className="shrink-0 text-[10px] font-semibold tracking-wide text-blue-600 bg-blue-50 hover:bg-blue-100 px-1.5 py-0.5 rounded"
+                className="shrink-0 text-[10px] font-semibold tracking-wide text-brand-600 bg-brand-50 hover:bg-brand-100 px-1.5 py-0.5 rounded"
               >
                 {ensambles.length === 1 ? '1 ensamble' : `${ensambles.length} ensambles`}
               </button>
@@ -347,7 +347,7 @@ export default function ProductRow({ product, cfg, activeSupplierId }: { product
               {ensambles.map((e) => (
                 <li key={e.id} className="flex flex-wrap items-center gap-x-2 text-gray-700">
                   <span className="text-gray-300">└</span>
-                  <Link href={`/ensambles/${e.id}`} className="hover:text-blue-600 transition-colors">{e.nameEs}</Link>
+                  <Link href={`/ensambles/${e.id}`} className="hover:text-brand-600 transition-colors">{e.nameEs}</Link>
                   {e.models.length > 0 && <span className="text-gray-500">{formatModels(e.models)}</span>}
                   {e.quantity > 1 && <span className="text-gray-500">×{e.quantity}</span>}
                   {e.grupos.map((g) => (

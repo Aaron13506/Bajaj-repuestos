@@ -49,7 +49,7 @@ interface Componente {
 type Coincidencias = Map<number, { pieceName: string; pieceCode: string }>
 const sinCoincidencias: Coincidencias = new Map()
 
-const campo = 'h-10 border border-gray-300 rounded-lg px-3 text-base sm:text-sm text-gray-900 bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+const campo = 'h-10 border border-gray-300 rounded-lg px-3 text-base sm:text-sm text-gray-900 bg-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500'
 const etiqueta = 'flex flex-col gap-1 text-xs font-medium text-gray-600'
 const subtitulo = 'text-xs font-semibold text-gray-600 uppercase tracking-wide'
 
@@ -248,7 +248,7 @@ export default function EsperaForm({ action, clientes, ensambles }: Props) {
                       <button
                         type="button" disabled={ya} onClick={() => agregar(p)}
                         className={`shrink-0 min-h-9 w-28 rounded-lg text-sm font-semibold transition-colors ${
-                          ya ? 'border border-green-200 bg-green-50 text-green-800' : 'bg-blue-600 text-white hover:bg-blue-700'
+                          ya ? 'border border-green-200 bg-green-50 text-green-800' : 'bg-brand-600 text-white hover:bg-brand-700'
                         }`}
                       >
                         {ya ? '✓ Elegida' : 'Agregar'}
@@ -272,7 +272,7 @@ export default function EsperaForm({ action, clientes, ensambles }: Props) {
                       <button
                         type="button" aria-expanded={abierto} aria-controls={abierto ? panel : undefined}
                         onClick={() => seleccionar(abierto ? null : a)}
-                        className={`w-full flex items-center gap-3 px-3 py-2.5 text-left transition-colors ${abierto ? 'bg-blue-50' : 'hover:bg-gray-50'}`}
+                        className={`w-full flex items-center gap-3 px-3 py-2.5 text-left transition-colors ${abierto ? 'bg-brand-50' : 'hover:bg-gray-50'}`}
                       >
                         <Miniatura src={a.imageUrl} />
                         <span className="flex-1 min-w-0">
@@ -290,7 +290,7 @@ export default function EsperaForm({ action, clientes, ensambles }: Props) {
                         </svg>
                       </button>
                       {abierto && (
-                        <div id={panel} className="border-t border-blue-100 bg-white px-3 py-3 space-y-3">
+                        <div id={panel} className="border-t border-brand-100 bg-white px-3 py-3 space-y-3">
                           {a.imageUrl && (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img src={a.imageUrl} alt={`Despiece de ${a.nombre}`} loading="lazy" className="w-full max-h-96 object-contain rounded-lg border border-gray-100 bg-white" />
@@ -313,13 +313,13 @@ export default function EsperaForm({ action, clientes, ensambles }: Props) {
                                         <input
                                           type="checkbox" checked={!!checked[c.id]} disabled={ya || nls}
                                           onChange={e => setChecked(prev => ({ ...prev, [c.id]: e.target.checked }))}
-                                          className="size-4 rounded border-gray-300 text-blue-600 shrink-0"
+                                          className="size-4 rounded border-gray-300 text-brand-600 shrink-0"
                                         />
                                         <span className="min-w-0 text-sm">
                                           <span className={nls ? 'line-through' : undefined}>{nombreInterno(c.product)}</span>
                                           {c.product.bajajCode && <span className="ml-1.5 text-xs font-mono text-gray-500">{c.product.bajajCode}</span>}
                                           {nls && <span className="ml-1 text-xs text-red-700">· descontinuada</span>}
-                                          {ya && <span className="ml-1 text-xs text-blue-800">· ya elegida</span>}
+                                          {ya && <span className="ml-1 text-xs text-brand-800">· ya elegida</span>}
                                           {tieneTraduccionPieza(c.product) && (
                                             <span className="block text-xs text-gray-500">{c.product.nameEs}</span>
                                           )}
@@ -333,7 +333,7 @@ export default function EsperaForm({ action, clientes, ensambles }: Props) {
                           )}
                           <button
                             type="button" onClick={agregarMarcadas} disabled={cantMarcadas === 0}
-                            className="w-full min-h-10 rounded-lg border border-blue-300 bg-white text-blue-700 text-sm font-semibold hover:bg-blue-50 disabled:border-gray-200 disabled:text-gray-400 disabled:hover:bg-white transition-colors"
+                            className="w-full min-h-10 rounded-lg border border-brand-300 bg-white text-brand-700 text-sm font-semibold hover:bg-brand-50 disabled:border-gray-200 disabled:text-gray-400 disabled:hover:bg-white transition-colors"
                           >
                             {cantMarcadas === 0 ? 'Marcá las piezas que espera' : `Agregar ${cantMarcadas} ${cantMarcadas === 1 ? 'marcada' : 'marcadas'}`}
                           </button>
@@ -401,7 +401,7 @@ export default function EsperaForm({ action, clientes, ensambles }: Props) {
             {error && <p role="alert" className="text-sm text-red-800 bg-red-50 rounded-lg px-3 py-2">{error}</p>}
             <button
               type="submit" disabled={isPending}
-              className="w-full min-h-11 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-60 transition-colors"
+              className="w-full min-h-11 rounded-lg bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700 disabled:opacity-60 transition-colors"
             >
               {isPending ? 'Anotando…' : elegidas.length > 1 ? `Anotar ${elegidas.length} piezas` : 'Anotar espera'}
             </button>

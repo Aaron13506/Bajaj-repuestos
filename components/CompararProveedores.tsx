@@ -171,7 +171,7 @@ export default function CompararProveedores({
                           type="button"
                           disabled={pending}
                           onClick={() => ejecutar(() => cambiarProveedor(envioId, o.supplierId))}
-                          className="text-xs text-blue-600 hover:text-blue-800 font-medium disabled:opacity-40"
+                          className="text-xs text-brand-600 hover:text-brand-800 font-medium disabled:opacity-40"
                         >
                           Usar este
                         </button>

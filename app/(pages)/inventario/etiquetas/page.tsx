@@ -11,7 +11,7 @@ export default async function EtiquetasPage() {
   return (
     <div className="max-w-2xl space-y-5">
       <div>
-        <Link href="/inventario/conteo" className="inline-flex items-center min-h-8 text-sm text-blue-700 hover:underline">← Conteo cíclico</Link>
+        <Link href="/inventario/conteo" className="inline-flex items-center min-h-8 text-sm text-brand-700 hover:underline">← Conteo cíclico</Link>
         <h1 className="text-2xl font-bold text-gray-900 text-balance">Etiquetas de estante</h1>
         <p className="text-sm text-gray-500 mt-1 text-pretty">
           Cada etiqueta lleva un QR con <span className="font-mono">UBI:</span> y el estante: el teléfono la distingue de una pieza.

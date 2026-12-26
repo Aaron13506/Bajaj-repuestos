@@ -87,7 +87,7 @@ export default function QuickEditProduct({ product, cfg, triggerClassName, trigg
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={triggerClassName ?? 'text-blue-600 hover:text-blue-800 font-medium'}
+        className={triggerClassName ?? 'text-brand-600 hover:text-brand-800 font-medium'}
       >
         {triggerLabel}
       </button>
@@ -276,7 +276,7 @@ function EditModal({ product: d, cfg, onClose, onOptimistic, onError, packQty, a
     }
   }
 
-  const input = 'w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+  const input = 'w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500'
   const label = 'block text-xs font-medium text-gray-600 mb-1'
 
   return (
@@ -315,7 +315,7 @@ function EditModal({ product: d, cfg, onClose, onOptimistic, onError, packQty, a
 
             {/* Precios */}
             {isSupplierMode && (
-              <p className="text-xs text-blue-700 bg-blue-50 border border-blue-200 rounded-lg px-3 py-2">
+              <p className="text-xs text-brand-700 bg-brand-50 border border-brand-200 rounded-lg px-3 py-2">
                 Editando el precio para el proveedor activo (en USD) — dejalo vacío para usar el precio base
                 de 99rpm{d.priceInr ? ` (₹${d.priceInr})` : ''}.
               </p>
@@ -338,7 +338,7 @@ function EditModal({ product: d, cfg, onClose, onOptimistic, onError, packQty, a
                       value="true"
                       checked={isLanded}
                       onChange={(e) => handleLandedToggle(e.target.checked)}
-                      className="w-3.5 h-3.5 rounded border-gray-300 text-blue-600 accent-blue-600"
+                      className="w-3.5 h-3.5 rounded border-gray-300 text-brand-600 accent-brand-600"
                     />
                     <span className="text-[11px] text-gray-500">Ya es costo landed (puesto en Venezuela)</span>
                   </label>
@@ -405,7 +405,7 @@ function EditModal({ product: d, cfg, onClose, onOptimistic, onError, packQty, a
                 value="true"
                 checked={locked}
                 onChange={(e) => setLocked(e.target.checked)}
-                className="w-4 h-4 rounded border-gray-300 text-blue-600 accent-blue-600"
+                className="w-4 h-4 rounded border-gray-300 text-brand-600 accent-brand-600"
               />
               <span className="text-xs text-gray-600">
                 Precio fijo — no recalcular al cargar medidas/costos (el margen se ajusta solo)
@@ -486,7 +486,7 @@ function EditModal({ product: d, cfg, onClose, onOptimistic, onError, packQty, a
                 Cancelar
               </button>
               <button type="submit" disabled={saving}
-                className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-40 font-medium">
+                className="px-4 py-2 text-sm bg-brand-600 text-white rounded-lg hover:bg-brand-700 disabled:opacity-40 font-medium">
                 {saving ? 'Guardando...' : 'Guardar'}
               </button>
             </div>

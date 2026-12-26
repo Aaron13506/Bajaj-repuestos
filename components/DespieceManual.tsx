@@ -116,7 +116,7 @@ export default function DespieceManual({ titulo, filas, modelo, imagen, ancla, p
             </button>
           </div>
         )}
-        {seleccion && tablaHref && <a className="rounded-md border border-slate-200 px-2 py-1.5 text-xs font-medium text-blue-800 hover:border-blue-300 hover:bg-blue-50" target="_blank" rel="noreferrer" href={tablaHref}>Tabla original <span aria-hidden="true">↗</span></a>}
+        {seleccion && tablaHref && <a className="rounded-md border border-slate-200 px-2 py-1.5 text-xs font-medium text-brand-800 hover:border-brand-300 hover:bg-brand-50" target="_blank" rel="noreferrer" href={tablaHref}>Tabla original <span aria-hidden="true">↗</span></a>}
         </div>
       </div>
       {srcVisible && (
@@ -139,7 +139,7 @@ export default function DespieceManual({ titulo, filas, modelo, imagen, ancla, p
                 key={`${pos}-${id}`}
                 type="button"
                 aria-label={`Ver posición ${pos}${piezas.size > 1 ? `, ${codigo}` : ''}`}
-                className="min-h-7 min-w-7 rounded-md border border-slate-200 bg-slate-50 px-1.5 font-mono text-xs font-medium text-slate-700 hover:border-blue-400 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-blue-600"
+                className="min-h-7 min-w-7 rounded-md border border-slate-200 bg-slate-50 px-1.5 font-mono text-xs font-medium text-slate-700 hover:border-brand-400 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-brand-600"
                 onClick={() => {
                   const fila = document.getElementById(`${ancla}-${id}`)
                   fila?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })

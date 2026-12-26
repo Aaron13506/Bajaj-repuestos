@@ -83,7 +83,7 @@ const DESPUES = ''
 const usd = (n: number) => `${n < -0.005 ? '−' : ''}$${Math.abs(n).toFixed(2)}`
 const entero = (s: string) => parseInt(s, 10)
 const decimal = (s: string) => parseFloat(s.replace(',', '.'))
-const campo = 'h-10 border border-gray-300 rounded-lg px-3 text-base sm:text-sm text-gray-900 bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+const campo = 'h-10 border border-gray-300 rounded-lg px-3 text-base sm:text-sm text-gray-900 bg-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500'
 const etiqueta = 'flex flex-col gap-1 text-xs font-medium text-gray-600'
 const subtitulo = 'text-xs font-semibold text-gray-600 uppercase tracking-wide'
 
@@ -372,7 +372,7 @@ export default function VentaDirectaForm({ action, clientes, ensambles, motos, m
                       <button
                         type="button" disabled={ya} onClick={() => agregarPieza(p)}
                         className={`shrink-0 min-h-9 w-28 rounded-lg text-sm font-semibold transition-colors ${
-                          ya ? 'border border-green-200 bg-green-50 text-green-800' : 'bg-blue-600 text-white hover:bg-blue-700'
+                          ya ? 'border border-green-200 bg-green-50 text-green-800' : 'bg-brand-600 text-white hover:bg-brand-700'
                         }`}
                       >
                         {ya ? '✓ En la venta' : 'Agregar'}
@@ -404,7 +404,7 @@ export default function VentaDirectaForm({ action, clientes, ensambles, motos, m
                       <button
                         type="button" aria-expanded={abierto} aria-controls={abierto ? panel : undefined}
                         onClick={() => seleccionar(abierto ? null : a)}
-                        className={`w-full flex items-center gap-3 px-3 py-2.5 text-left transition-colors ${abierto ? 'bg-blue-50' : 'hover:bg-gray-50'}`}
+                        className={`w-full flex items-center gap-3 px-3 py-2.5 text-left transition-colors ${abierto ? 'bg-brand-50' : 'hover:bg-gray-50'}`}
                       >
                         <Miniatura src={a.imageUrl} />
                         <span className="flex-1 min-w-0">
@@ -424,7 +424,7 @@ export default function VentaDirectaForm({ action, clientes, ensambles, motos, m
                         </svg>
                       </button>
                       {abierto && (
-                        <div id={panel} className="border-t border-blue-100 bg-white px-3 py-3 space-y-3">
+                        <div id={panel} className="border-t border-brand-100 bg-white px-3 py-3 space-y-3">
                           {a.ids.length > 1 && (
                             // Juntas, las motos mezclan las piezas: se elige la del cliente y se ve el despiece de esa.
                             <div>
@@ -441,7 +441,7 @@ export default function VentaDirectaForm({ action, clientes, ensambles, motos, m
                                         setModelFilter(moto)
                                         seleccionar({ ...a, ids: a.ids.filter(id => ensambles.find(e => e.id === id)?.models.includes(moto)) })
                                       }}
-                                      className="min-h-8 text-sm px-3 rounded-lg border border-gray-300 hover:border-blue-400 hover:bg-blue-50"
+                                      className="min-h-8 text-sm px-3 rounded-lg border border-gray-300 hover:border-brand-400 hover:bg-brand-50"
                                     >
                                       {moto ? shortModel(moto) : nombreInterno(x)} <span className="font-semibold text-green-800">· {lleva}</span>
                                     </button>
@@ -468,13 +468,13 @@ export default function VentaDirectaForm({ action, clientes, ensambles, motos, m
                                           <input
                                             type="checkbox" checked={!!checked[c.id]} disabled={ya}
                                             onChange={e => setChecked(prev => ({ ...prev, [c.id]: e.target.checked }))}
-                                            className="size-4 rounded border-gray-300 text-blue-600 shrink-0"
+                                            className="size-4 rounded border-gray-300 text-brand-600 shrink-0"
                                           />
                                           <span className="min-w-0 text-sm">
                                             {nombreInterno(c.product)}
                                             {c.product.bajajCode && <> <span className="ml-1 text-xs font-mono text-gray-500">{c.product.bajajCode}</span></>}
                                             {' '}<span className="ml-1 text-xs font-semibold text-green-800">· hay {c.product.stock}</span>
-                                            {ya && <> <span className="ml-1 text-xs text-blue-800">· ya en la venta</span></>}
+                                            {ya && <> <span className="ml-1 text-xs text-brand-800">· ya en la venta</span></>}
                                             {tieneTraduccionPieza(c.product) && (
                                               <span className="block text-xs text-gray-500">{c.product.nameEs}</span>
                                             )}
@@ -500,7 +500,7 @@ export default function VentaDirectaForm({ action, clientes, ensambles, motos, m
                           )}
                           <button
                             type="button" onClick={agregarMarcadas} disabled={cantMarcadas === 0}
-                            className="w-full min-h-10 rounded-lg border border-blue-300 bg-white text-blue-700 text-sm font-semibold hover:bg-blue-50 disabled:border-gray-200 disabled:text-gray-400 disabled:hover:bg-white transition-colors"
+                            className="w-full min-h-10 rounded-lg border border-brand-300 bg-white text-brand-700 text-sm font-semibold hover:bg-brand-50 disabled:border-gray-200 disabled:text-gray-400 disabled:hover:bg-white transition-colors"
                           >
                             {cantMarcadas === 0 ? 'Marcá las piezas que se lleva' : `Agregar ${cantMarcadas} ${cantMarcadas === 1 ? 'marcada' : 'marcadas'}`}
                           </button>
@@ -682,7 +682,7 @@ export default function VentaDirectaForm({ action, clientes, ensambles, motos, m
                     </div>
                   </div>
                 ) : (
-                  <button type="button" onClick={() => setSegundo(true)} className="min-h-9 text-sm text-blue-700 hover:underline">
+                  <button type="button" onClick={() => setSegundo(true)} className="min-h-9 text-sm text-brand-700 hover:underline">
                     + Pagó una parte con otro método
                   </button>
                 )}
@@ -733,7 +733,7 @@ function BotonRegistrar({ isPending, className = '' }: { isPending: boolean; cla
   return (
     <button
       type="submit" disabled={isPending}
-      className={`min-h-12 px-5 rounded-lg bg-blue-600 text-white text-base font-semibold hover:bg-blue-700 disabled:opacity-60 transition-colors ${className}`}
+      className={`min-h-12 px-5 rounded-lg bg-brand-600 text-white text-base font-semibold hover:bg-brand-700 disabled:opacity-60 transition-colors ${className}`}
     >
       {isPending ? 'Registrando…' : 'Registrar venta'}
     </button>
@@ -765,7 +765,7 @@ function Opciones({ name, opciones, valor, onChange }: {
             type="radio" name={name} value={o.valor} checked={valor === o.valor} onChange={() => onChange(o.valor)}
             className="peer sr-only"
           />
-          <span className="flex min-h-11 items-center justify-center rounded-lg border border-gray-300 px-2 py-1.5 text-center text-sm text-gray-700 cursor-pointer hover:bg-gray-50 peer-checked:border-2 peer-checked:border-blue-600 peer-checked:bg-blue-50 peer-checked:font-semibold peer-checked:text-blue-800 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500 peer-focus-visible:ring-offset-2">
+          <span className="flex min-h-11 items-center justify-center rounded-lg border border-gray-300 px-2 py-1.5 text-center text-sm text-gray-700 cursor-pointer hover:bg-gray-50 peer-checked:border-2 peer-checked:border-brand-600 peer-checked:bg-brand-50 peer-checked:font-semibold peer-checked:text-brand-800 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500 peer-focus-visible:ring-offset-2">
             {o.texto}
           </span>
         </label>
@@ -820,7 +820,7 @@ function FilaCobro({ sufijo, metodo, cobro, yaCobrado, modoBcv, tasaBcv, tasaDir
       <label htmlFor={`venta-monto${sufijo}`} className="block text-xs font-medium text-gray-600 mb-1">Cobrado ({unidad})</label>
       <input id={`venta-monto${sufijo}`} type="number" inputMode="decimal" name={`monto${sufijo}`} min={0.01} step="0.01" value={monto} onChange={e => setMonto(e.target.value)} className={`w-36 tabular-nums ${campo}`} />
       {sugerido != null && (
-        <button type="button" onClick={() => setMonto(sugerido.toFixed(2))} className="block min-h-8 text-sm text-blue-700 hover:underline">
+        <button type="button" onClick={() => setMonto(sugerido.toFixed(2))} className="block min-h-8 text-sm text-brand-700 hover:underline">
           {sufijo ? 'Cobrar el resto' : 'Cobrar todo'} ({usd(sugerido)})
         </button>
       )}

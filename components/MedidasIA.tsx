@@ -76,7 +76,7 @@ function SubmitButton() {
     <button
       type="submit"
       disabled={pending}
-      className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50"
+      className="px-4 py-2 text-sm bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition-colors font-medium disabled:opacity-50"
     >
       {pending ? 'Actualizando...' : 'Cargar medidas'}
     </button>
@@ -207,7 +207,7 @@ export default function MedidasIA({
                 value={buscar}
                 onChange={e => setBuscar(e.target.value)}
                 placeholder="Buscar una pieza por código o nombre (ej. 52DH1531)…"
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
               />
               {q.length > 0 && (
                 <p role="status" className="text-xs mt-1.5">
@@ -221,7 +221,7 @@ export default function MedidasIA({
                       {conHits.reduce((s, g) => s + g.hits, 0)} coincidencia
                       {conHits.reduce((s, g) => s + g.hits, 0) === 1 ? '' : 's'} en {conHits.length}{' '}
                       {conHits.length === 1 ? 'ensamble' : 'ensambles'}.{' '}
-                      <button type="button" onClick={() => setBuscar('')} className="text-blue-600 hover:underline">
+                      <button type="button" onClick={() => setBuscar('')} className="text-brand-600 hover:underline">
                         Ver todos
                       </button>
                     </span>
@@ -242,7 +242,7 @@ export default function MedidasIA({
                   aria-pressed={g.key === activo?.key}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
                     g.key === activo?.key
-                      ? 'bg-blue-600 text-white border-blue-600'
+                      ? 'bg-brand-600 text-white border-brand-600'
                       : g.faltan === 0
                         ? 'bg-green-50 text-green-700 border-green-200 hover:bg-green-100'
                         : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'
@@ -250,7 +250,7 @@ export default function MedidasIA({
                   title={g.subtitulo ?? undefined}
                 >
                   {g.faltan === 0 ? '✓ ' : ''}{g.titulo}
-                  <span className={`ml-1.5 ${g.key === activo?.key ? 'text-blue-100' : 'text-gray-500'}`}>
+                  <span className={`ml-1.5 ${g.key === activo?.key ? 'text-brand-100' : 'text-gray-500'}`}>
                     {g.faltan > 0 ? `${g.faltan}/${g.piezas.length}` : g.piezas.length}
                   </span>
                 </button>
@@ -279,11 +279,11 @@ export default function MedidasIA({
                       type="checkbox"
                       checked={onlyMissing}
                       onChange={e => setOnlyMissing(e.target.checked)}
-                      className="accent-blue-600"
+                      className="accent-brand-600"
                     />
                     solo faltantes
                   </label>
-                  <button type="button" onClick={() => copy(listJson, 'list')} className="-my-1 px-2 py-1 rounded text-xs text-blue-600 hover:underline hover:bg-blue-50">
+                  <button type="button" onClick={() => copy(listJson, 'list')} className="-my-1 px-2 py-1 rounded text-xs text-brand-600 hover:underline hover:bg-brand-50">
                     {copied === 'list' ? '¡Copiado!' : 'Copiar'}
                   </button>
                 </div>
@@ -309,7 +309,7 @@ export default function MedidasIA({
             <div className="bg-gray-50 rounded-lg border border-gray-100 p-3">
               <div className="flex items-center justify-between mb-2">
                 <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Prompt para la IA</h3>
-                <button type="button" onClick={() => copy(MEASURES_PROMPT, 'prompt')} className="-my-1 px-2 py-1 rounded text-xs text-blue-600 hover:underline hover:bg-blue-50">
+                <button type="button" onClick={() => copy(MEASURES_PROMPT, 'prompt')} className="-my-1 px-2 py-1 rounded text-xs text-brand-600 hover:underline hover:bg-brand-50">
                   {copied === 'prompt' ? '¡Copiado!' : 'Copiar'}
                 </button>
               </div>
@@ -333,7 +333,7 @@ export default function MedidasIA({
               name="json"
               rows={8}
               placeholder="Pegá acá la respuesta de la IA (o solo el bloque JSON)"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-y"
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-brand-500 focus:border-brand-500 resize-y"
             />
             <div className="flex justify-end">
               <SubmitButton />

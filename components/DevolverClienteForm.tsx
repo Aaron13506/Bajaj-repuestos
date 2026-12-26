@@ -38,7 +38,7 @@ export default function DevolverClienteForm({ action, maximo, tasaSugerida, etiq
             <CamposDevolucion sugerido={maximo} maximo={maximo} tasaSugerida={tasaSugerida} etiqueta="Monto a devolver (USD reales)" />
             {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
             <div className="flex items-center gap-2 pt-1">
-              <button type="submit" disabled={isPending} className="flex-1 bg-blue-600 text-white px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-40 transition-colors">
+              <button type="submit" disabled={isPending} className="flex-1 bg-brand-600 text-white px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-brand-700 disabled:opacity-40 transition-colors">
                 {isPending ? 'Guardando…' : 'Registrar devolución'}
               </button>
               <button type="button" onClick={() => setOpen(false)} className="px-3 py-1.5 rounded-lg text-sm text-gray-500 hover:bg-gray-50">

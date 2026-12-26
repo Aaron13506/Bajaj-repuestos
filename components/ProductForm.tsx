@@ -67,7 +67,7 @@ function SubmitButton({ label }: { label: string }) {
     <button
       type="submit"
       disabled={pending}
-      className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+      className="px-4 py-2 text-sm bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
     >
       {pending ? 'Guardando...' : label}
     </button>
@@ -203,31 +203,31 @@ export default function ProductForm({ action, groups = [], defaultValues: d = {}
           <label className="block">
             <span className="block text-sm font-medium text-gray-700 mb-1">Nombre (español · Venezuela) <span className="text-red-600">*</span></span>
             <input name="nameEs" required defaultValue={d.nameEs ?? ''} placeholder="Ej: Estopera de barra delantera"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
             <p className="text-xs text-gray-500 mt-1">Nombre principal en presupuestos, PDF y publicaciones (ML/FB)</p>
           </label>
           <label className="block">
             <span className="block text-sm font-medium text-gray-700 mb-1">Nombre (inglés)</span>
             <input name="nameEn" defaultValue={d.nameEn ?? ''} placeholder="Ej: Oil Seal Fork"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
             <p className="text-xs text-gray-500 mt-1">Referencia interna / catálogo Bajaj</p>
           </label>
           <label className="sm:col-span-2 block">
             <span className="block text-sm font-medium text-gray-700 mb-1">Etiquetas / otros nombres en español</span>
             <input name="etiquetas" defaultValue={d.etiquetas ?? ''} placeholder="Ej: Retén de horquilla delantera, Sello de aceite de barra, Retén telescópico"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
             <p className="text-xs text-gray-500 mt-1">Nombre universal primero y sinónimos separados por comas; se usan en búsquedas y publicaciones</p>
           </label>
           <label className="block">
             <span className="block text-sm font-medium text-gray-700 mb-1">Código Bajaj / SKU</span>
             <input name="bajajCode" defaultValue={d.bajajCode ?? ''} placeholder="Ej: JR161036 o AMZD4002"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
             <p className="text-xs text-gray-500 mt-1">Código OEM Bajaj (ej. JR161036) o SKU interno (ej. AMZD4002 para accesorio Amazon)</p>
           </label>
           <label className="block">
             <span className="block text-sm font-medium text-gray-700 mb-1">Código alterno</span>
             <input name="altSku" defaultValue={d.altSku ?? ''} placeholder="Ej: JR233069"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
             <p className="text-xs text-gray-500 mt-1">El otro número con que la cotiza algún proveedor; se busca por los dos</p>
           </label>
           <div role="group" aria-labelledby="pf-motos" className="sm:col-span-2">
@@ -237,7 +237,7 @@ export default function ProductForm({ action, groups = [], defaultValues: d = {}
           <label className="sm:col-span-2">
             <span className="block text-sm font-medium text-gray-700 mb-1">URL fuente</span>
             <input name="sourceUrl" type="url" defaultValue={d.sourceUrl ?? ''} placeholder="https://..."
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
           </label>
           <div role="group" aria-labelledby="pf-foto" className="sm:col-span-2">
             <p id="pf-foto" className="block text-sm font-medium text-gray-700 mb-1">Foto</p>
@@ -259,10 +259,10 @@ export default function ProductForm({ action, groups = [], defaultValues: d = {}
                 value={groupSearch}
                 onChange={e => setGroupSearch(e.target.value)}
                 placeholder="Filtrar ensambles..."
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 mb-1"
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 mb-1"
               />
               <select id="pf-ensamble" name="ensambleId"
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500">
                 <option value="">Sin ensamble padre</option>
                 {filteredGroups.map(g => (
                   <option key={g.id} value={g.id}>
@@ -274,7 +274,7 @@ export default function ProductForm({ action, groups = [], defaultValues: d = {}
             <label className="block">
               <span className="block text-sm font-medium text-gray-700 mb-1">Sub-grupo</span>
               <input name="parentGroupName" placeholder="Ej: Fasteners, Spring..."
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
               <p className="text-xs text-gray-500 mt-1">El grupo dentro del ensamble</p>
             </label>
           </div>
@@ -288,12 +288,12 @@ export default function ProductForm({ action, groups = [], defaultValues: d = {}
           <label className="block">
             <span className="block text-sm font-medium text-gray-700 mb-1">Descripción</span>
             <textarea name="description" rows={2} defaultValue={d.description ?? ''}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none" />
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 resize-none" />
           </label>
           <label className="block">
             <span className="block text-sm font-medium text-gray-700 mb-1">Notas / variantes</span>
             <textarea name="notes" rows={2} defaultValue={d.notes ?? ''} placeholder="Variantes, observaciones..."
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none" />
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 resize-none" />
           </label>
         </div>
       </section>
@@ -306,7 +306,7 @@ export default function ProductForm({ action, groups = [], defaultValues: d = {}
             <span className="block text-sm font-medium text-gray-700 mb-1">Precio India (₹)</span>
             <input ref={priceInrRef} name="priceInr" type="number" min="0" step="1" defaultValue={d.priceInr ?? ''}
               onChange={recalcFromCost}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
           </label>
           <label className="block">
             <span className="block text-sm font-medium text-gray-700 mb-1">Costo landed (USD)</span>
@@ -319,18 +319,18 @@ export default function ProductForm({ action, groups = [], defaultValues: d = {}
             <span className="block text-sm font-medium text-gray-700 mb-1">Margen (%)</span>
             <input ref={marginRef} name="margin" type="number" min="0" max="99" step="any"
               defaultValue={d.margin != null ? +(d.margin * 100).toFixed(4) : ''} onChange={recalcFromMargin}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
           </label>
           <label className="block">
             <span className="block text-sm font-medium text-gray-700 mb-1">Precio venta (USD) <span className="text-red-600">*</span></span>
             <input ref={priceRef} name="price" type="number" min="0" step="0.01" required
               defaultValue={d.price != null ? parseFloat(d.price.toString()) : ''} onChange={recalcFromPrice}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
           </label>
         </div>
         <label className="flex items-center gap-2 mt-3 cursor-pointer">
           <input ref={lockRef} type="checkbox" name="priceLocked" value="true" defaultChecked={d.priceLocked ?? false}
-            className="w-4 h-4 rounded border-gray-300 text-blue-600 accent-blue-600 focus:ring-blue-500" />
+            className="w-4 h-4 rounded border-gray-300 text-brand-600 accent-brand-600 focus:ring-brand-500" />
           <span className="text-xs text-gray-600">
             Precio fijo — no recalcular al cargar medidas/costos (el margen se ajusta solo)
           </span>
@@ -354,25 +354,25 @@ export default function ProductForm({ action, groups = [], defaultValues: d = {}
             <span className="block text-sm font-medium text-gray-700 mb-1">Peso del bulto (g)</span>
             <input ref={weightRef} name="weightGrams" type="number" min="0" step="0.1" defaultValue={d.weightGrams ?? ''}
               onChange={recalcFromCost}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
           </label>
           <label className="block">
             <span className="block text-sm font-medium text-gray-700 mb-1">Largo (cm)</span>
             <input ref={dimLRef} name="dimL" type="number" min="0" step="0.01" defaultValue={d.dimL ?? ''}
               onChange={recalcFromCost}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
           </label>
           <label className="block">
             <span className="block text-sm font-medium text-gray-700 mb-1">Ancho (cm)</span>
             <input ref={dimARef} name="dimA" type="number" min="0" step="0.01" defaultValue={d.dimA ?? ''}
               onChange={recalcFromCost}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
           </label>
           <label className="block">
             <span className="block text-sm font-medium text-gray-700 mb-1">Alto (cm)</span>
             <input ref={dimHRef} name="dimH" type="number" min="0" step="0.01" defaultValue={d.dimH ?? ''}
               onChange={recalcFromCost}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
           </label>
           {/* Pieza nueva: el stock con que nace. Editando: un ajuste + / − con su motivo, que queda
               en el kardex (lib/stock.ts); nunca el absoluto. */}
@@ -380,13 +380,13 @@ export default function ProductForm({ action, groups = [], defaultValues: d = {}
             <label className="block">
               <span className="block text-sm font-medium text-gray-700 mb-1">Stock inicial</span>
               <input name="stock" type="number" min="0" step="1" defaultValue={0}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
             </label>
           ) : (
             <label className="block">
               <span className="block text-sm font-medium text-gray-700 mb-1">Ajustar stock (hay {d.stock})</span>
               <input name="stockAjuste" type="number" step="1" placeholder="+3 o −2"
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
             </label>
           )}
         </div>
@@ -394,7 +394,7 @@ export default function ProductForm({ action, groups = [], defaultValues: d = {}
           <label className="block mt-3">
             <span className="block text-sm font-medium text-gray-700 mb-1">Motivo del ajuste</span>
             <input name="stockNota" type="text" placeholder="Obligatorio si ajustás: rota, conteo, regalo…"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
           </label>
         )}
         <label className="flex items-center gap-2 mt-3 cursor-pointer">
@@ -410,7 +410,7 @@ export default function ProductForm({ action, groups = [], defaultValues: d = {}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-3">
           <CamposBaseMedida base={d.medidaBase}
             labelClass="block text-sm font-medium text-gray-700 mb-1"
-            inputClass="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+            inputClass="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
         </div>
         <p className="text-xs text-gray-500 mt-1">
           Tildala cuando la pieza pasó por la balanza y la cinta. La carga de medidas con IA no pisa

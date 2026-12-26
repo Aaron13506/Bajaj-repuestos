@@ -694,7 +694,7 @@ export default function PresupuestoBuilder({
                 : reenvioDefault)
             }}
             className={`px-3 py-2 text-left disabled:cursor-not-allowed ${
-              via === v ? 'bg-blue-50 text-blue-900' : 'bg-white text-gray-600 hover:bg-gray-50'
+              via === v ? 'bg-brand-50 text-brand-900' : 'bg-white text-gray-600 hover:bg-gray-50'
             }`}
           >
             <span className="block font-medium">{titulo}</span>
@@ -726,7 +726,7 @@ export default function PresupuestoBuilder({
                 disabled={clienteFijo || viaFija || reenvioFijo}
                 onClick={() => setRuta(v)}
                 className={`px-3 py-2 text-left disabled:cursor-not-allowed ${
-                  ruta === v ? 'bg-blue-50 text-blue-900' : 'bg-white text-gray-600 hover:bg-gray-50'
+                  ruta === v ? 'bg-brand-50 text-brand-900' : 'bg-white text-gray-600 hover:bg-gray-50'
                 }`}
               >
                 <span className="block font-medium">{titulo}</span>
@@ -779,7 +779,7 @@ export default function PresupuestoBuilder({
                   if (cajaId != null && cajasExpress.some(c => c.id === cajaId && (c.reenvio === 'por_kilo') !== (v === 'por_kilo'))) setCajaId(null)
                 }}
                 className={`px-3 py-2 text-left disabled:cursor-not-allowed ${
-                  ruta === v ? 'bg-blue-50 text-blue-900' : 'bg-white text-gray-600 hover:bg-gray-50'
+                  ruta === v ? 'bg-brand-50 text-brand-900' : 'bg-white text-gray-600 hover:bg-gray-50'
                 }`}
               >
                 <span className="block font-medium">{titulo}</span>
@@ -903,7 +903,7 @@ export default function PresupuestoBuilder({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
               <select
                 aria-label="Moto"
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
                 value={modelFilter}
                 onChange={e => {
                   setModelFilter(e.target.value)
@@ -921,7 +921,7 @@ export default function PresupuestoBuilder({
                 value={asmSearch}
                 onChange={e => setAsmSearch(e.target.value)}
                 placeholder="Buscar por nombre, código o SKU de una pieza..."
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
               />
             </div>
 
@@ -939,7 +939,7 @@ export default function PresupuestoBuilder({
                     type="button"
                     onClick={() => selectAssembly(a.id === selectedAssemblyId ? null : a.id)}
                     className={`w-full flex items-center gap-3 px-3 py-2 text-left transition-colors ${
-                      a.id === selectedAssemblyId ? 'bg-blue-50' : 'hover:bg-gray-50'
+                      a.id === selectedAssemblyId ? 'bg-brand-50' : 'hover:bg-gray-50'
                     }`}
                   >
                     {a.imageUrl ? (
@@ -1017,7 +1017,7 @@ export default function PresupuestoBuilder({
                               key={comp.id}
                               id={`presupuesto-componente-${comp.id}`}
                               tabIndex={-1}
-                              className={`flex items-center gap-3 py-2 px-2 rounded-lg focus-within:bg-blue-50 focus-within:ring-1 focus-within:ring-blue-300 ${
+                              className={`flex items-center gap-3 py-2 px-2 rounded-lg focus-within:bg-brand-50 focus-within:ring-1 focus-within:ring-brand-300 ${
                                 nls ? 'opacity-60 cursor-not-allowed bg-red-50/40'
                                   : alreadyInCart ? 'opacity-40 cursor-not-allowed'
                                   : 'cursor-pointer hover:bg-gray-50'
@@ -1033,7 +1033,7 @@ export default function PresupuestoBuilder({
                                 onChange={e =>
                                   setChecked(prev => ({ ...prev, [comp.id]: e.target.checked }))
                                 }
-                                className="w-4 h-4 rounded border-gray-300 text-blue-600 shrink-0 disabled:cursor-not-allowed"
+                                className="w-4 h-4 rounded border-gray-300 text-brand-600 shrink-0 disabled:cursor-not-allowed"
                               />
                               <span className="flex-1 min-w-0">
                                 <span className={`text-sm ${nls ? 'text-gray-500 line-through' : 'text-gray-900'}`}>
@@ -1042,7 +1042,7 @@ export default function PresupuestoBuilder({
                                 <ChipDescontinuada activo={nls} />
                                 <span className="ml-2"><ReferenciaPieza referencias={comp.referencias} codigo={comp.product.bajajCode} modelo={currentModel} /></span>
                                 {alreadyInCart && !nls && (
-                                  <span className="ml-2 text-xs text-blue-500">ya agregado</span>
+                                  <span className="ml-2 text-xs text-brand-500">ya agregado</span>
                                 )}
                                 {yaLlevas > 0 && !nls && (
                                   <span className="ml-2 text-xs font-medium text-cyan-700">
@@ -1112,7 +1112,7 @@ export default function PresupuestoBuilder({
                     type="button"
                     onClick={addSelectedAsBundle}
                     disabled={!anyChecked || assemblyInCart}
-                    className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                    className="bg-brand-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-brand-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                     title={assemblyInCart ? 'Este conjunto ya está en el presupuesto' : 'Una sola línea con precio único'}
                   >
                     Agregar como conjunto
@@ -1146,7 +1146,7 @@ export default function PresupuestoBuilder({
                 placeholder="Buscar por nombre o código (pieza o ensamble)..."
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
               />
               {filteredProducts.length > 0 && (
                 <div className="absolute z-10 top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg divide-y divide-gray-50 overflow-hidden max-h-96 overflow-y-auto">
@@ -1253,7 +1253,7 @@ export default function PresupuestoBuilder({
                             <ChipDescontinuada activo={item.descontinuada} />
                             <StockBadge productId={item.productId} posiciones={posiciones} className="ml-2" />
                             {item.bundleItems && (
-                              <span className="ml-2 text-[10px] font-semibold uppercase tracking-wide text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">
+                              <span className="ml-2 text-[10px] font-semibold uppercase tracking-wide text-brand-600 bg-brand-50 px-1.5 py-0.5 rounded">
                                 Conjunto
                               </span>
                             )}
@@ -1325,7 +1325,7 @@ export default function PresupuestoBuilder({
                                   <button
                                     type="button"
                                     onClick={() => updateCartPrice(claveLinea(item), +sugeridoUnit.toFixed(2))}
-                                    className="text-blue-600 hover:underline"
+                                    className="text-brand-600 hover:underline"
                                     title="Precio que sale de aplicar el margen sobre el costo landed"
                                   >
                                     usar ${sugeridoUnit.toFixed(2)}
@@ -1465,7 +1465,7 @@ export default function PresupuestoBuilder({
                         Landed
                         {costeando && <span className="ml-2 text-xs font-normal text-gray-500">calculando…</span>}
                       </span>
-                      <span className="text-xl font-bold font-mono text-blue-700">
+                      <span className="text-xl font-bold font-mono text-brand-700">
                         {costo ? `$${landedTotal.toFixed(2)}` : '—'}
                         {costo && costo.sinPeso > 0 && <span className="text-amber-700 text-sm" title="Hay piezas sin peso: el landed real es mayor"> +?</span>}
                       </span>
@@ -1478,7 +1478,7 @@ export default function PresupuestoBuilder({
                 ) : (
                   <div className="flex justify-between items-center pt-3 mt-1 border-t border-gray-200">
                     <span className="font-bold text-gray-900">Total</span>
-                    <span className="text-xl font-bold font-mono text-blue-700">${total.toFixed(2)}</span>
+                    <span className="text-xl font-bold font-mono text-brand-700">${total.toFixed(2)}</span>
                   </div>
                 )}
 
@@ -1638,7 +1638,7 @@ export default function PresupuestoBuilder({
                       <button
                         type="button"
                         onClick={aplicarSugeridos}
-                        className="w-full text-xs border border-blue-200 text-blue-700 bg-blue-50 rounded-lg px-3 py-2 hover:bg-blue-100 transition-colors"
+                        className="w-full text-xs border border-brand-200 text-brand-700 bg-brand-50 rounded-lg px-3 py-2 hover:bg-brand-100 transition-colors"
                       >
                         Aplicar precios sugeridos a {desalineadas.length}{' '}
                         {desalineadas.length === 1 ? 'línea' : 'líneas'} (margen sobre el landed)
@@ -1674,7 +1674,7 @@ export default function PresupuestoBuilder({
                           <span className="flex-1 h-1.5 bg-gray-100 rounded-full overflow-hidden">
                             <span
                               className={`block h-full rounded-full ${
-                                c.model === currentModel ? 'bg-blue-500' : 'bg-blue-200'
+                                c.model === currentModel ? 'bg-brand-500' : 'bg-brand-200'
                               }`}
                               style={{ width: `${maxCoverage ? (c.lines / maxCoverage) * 100 : 0}%` }}
                             />
@@ -1715,7 +1715,7 @@ export default function PresupuestoBuilder({
                   value={clientName}
                   onChange={e => setClientName(e.target.value)}
                   placeholder="Ej: Stock reventa julio"
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
                   required
                 />
                 </div>
@@ -1736,7 +1736,7 @@ export default function PresupuestoBuilder({
                     disabled={clienteFijo}
                     placeholder="Buscá por nombre o teléfono, o escribí uno nuevo"
                     autoComplete="off"
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-50 disabled:text-gray-500"
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 disabled:bg-gray-50 disabled:text-gray-500"
                     required
                   />
                   <datalist id="clientes-lista">
@@ -1758,7 +1758,7 @@ export default function PresupuestoBuilder({
                     type="tel"
                     aria-label="Teléfono del cliente nuevo (obligatorio)"
                     placeholder="Teléfono del cliente nuevo *"
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
                   />
                 )}
               </div>
@@ -1771,7 +1771,7 @@ export default function PresupuestoBuilder({
                 onChange={e => setNotas(e.target.value)}
                 placeholder="Observaciones..."
                 rows={2}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
               />
             </label>
 
@@ -1796,7 +1796,7 @@ export default function PresupuestoBuilder({
             <button
               type="submit"
               disabled={!clienteValid || cart.length === 0 || nlsEnCarrito.length > 0 || submitting || esperandoExpress || faltaTarifaKg}
-              className="w-full bg-blue-600 text-white px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              className="w-full bg-brand-600 text-white px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-brand-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
               {submitting ? 'Guardando...' : esperandoExpress ? 'Calculando precios express…' : isEditing ? 'Guardar cambios' : isPropio ? 'Guardar stock' : 'Guardar presupuesto'}
             </button>

@@ -151,7 +151,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
           <Link href="/products/import" className="bg-gray-100 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-200 transition-colors">
             Importar JSON
           </Link>
-          <Link href="/products/new" className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors">
+          <Link href="/products/new" className="bg-brand-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-brand-700 transition-colors">
             + Nuevo Producto
           </Link>
         </div>
@@ -176,14 +176,14 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
             <div className="text-center py-16 text-gray-500">
               <p className="text-lg">Ningún producto coincide con los filtros</p>
               <p className="text-sm mt-1">
-                <Link href="/products" className="text-blue-600 hover:underline">Limpiar filtros</Link>
+                <Link href="/products" className="text-brand-600 hover:underline">Limpiar filtros</Link>
               </p>
             </div>
           ) : (
             <div className="text-center py-16 text-gray-500">
               <p className="text-lg">Sin productos</p>
               <p className="text-sm mt-1">
-                <Link href="/products/new" className="text-blue-600 hover:underline">Agregar el primero</Link>
+                <Link href="/products/new" className="text-brand-600 hover:underline">Agregar el primero</Link>
               </p>
             </div>
           )

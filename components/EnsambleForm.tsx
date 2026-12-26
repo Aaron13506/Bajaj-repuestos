@@ -29,13 +29,13 @@ export default function EnsambleForm({ action, submitLabel, cancelHref, defaultV
           <label className="block">
             <span className="block text-sm font-medium text-gray-700 mb-1">Nombre (español)</span>
             <input name="nameEs" defaultValue={d.nameEs ?? ''} placeholder="Ej: Freno trasero"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
             <p className="text-xs text-gray-500 mt-1">Opcional. Se usa en presupuestos; si falta, se muestra el nombre en inglés.</p>
           </label>
           <label className="block">
             <span className="block text-sm font-medium text-gray-700 mb-1">Nombre (inglés) <span className="text-red-600">*</span></span>
             <input name="nameEn" required defaultValue={d.nameEn ?? ''} placeholder="Ej: Rear Brake Assembly"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
             <p className="text-xs text-gray-500 mt-1">Obligatorio: el nombre del catálogo Bajaj / 99rpm</p>
           </label>
           <div role="group" aria-labelledby="ef-moto" aria-describedby="ef-moto-ayuda" className="sm:col-span-2">
@@ -48,7 +48,7 @@ export default function EnsambleForm({ action, submitLabel, cancelHref, defaultV
           <label className="sm:col-span-2">
             <span className="block text-sm font-medium text-gray-700 mb-1">URL fuente (99rpm)</span>
             <input name="sourceUrl" type="url" defaultValue={d.sourceUrl ?? ''} placeholder="https://..."
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
           </label>
         </div>
       </section>
@@ -59,7 +59,7 @@ export default function EnsambleForm({ action, submitLabel, cancelHref, defaultV
         </Link>
         <PendingButton
           pendingLabel="Guardando..."
-          className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-4 py-2 text-sm bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {submitLabel}
         </PendingButton>

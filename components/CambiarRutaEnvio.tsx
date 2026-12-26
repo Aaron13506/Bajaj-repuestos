@@ -26,7 +26,7 @@ export default function CambiarRutaEnvio({ actual, action }: {
           name="ruta"
           value={ruta}
           onChange={e => { limpiarError(); setRuta(e.target.value as RutaCajaKey) }}
-          className="w-full border border-gray-300 rounded-md px-2 py-1.5 text-xs bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          className="w-full border border-gray-300 rounded-md px-2 py-1.5 text-xs bg-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
         >
           {RUTAS_CAJA.map(op => (
             <option key={op.key} value={op.key}>{op.label}</option>
@@ -36,7 +36,7 @@ export default function CambiarRutaEnvio({ actual, action }: {
       <PendingButton
         disabled={sinCambios || isPending}
         pendingLabel="Cambiando…"
-        className="w-full px-2.5 py-1.5 rounded-md bg-blue-600 text-white text-xs font-medium hover:bg-blue-700 disabled:opacity-40 transition-colors"
+        className="w-full px-2.5 py-1.5 rounded-md bg-brand-600 text-white text-xs font-medium hover:bg-brand-700 disabled:opacity-40 transition-colors"
       >
         {isPending ? 'Cambiando…' : 'Cambiar tipo de envío'}
       </PendingButton>

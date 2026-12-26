@@ -83,7 +83,7 @@ export default function CatalogFilters({
         aria-label="Modelo de moto"
         defaultValue={current.model}
         onChange={(e) => enviar(e.currentTarget.form!, true)}
-        className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
+        className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 bg-white"
       >
         <option value="">Todos los modelos</option>
         {models.map((m) => (
@@ -100,7 +100,7 @@ export default function CatalogFilters({
             defaultValue={current.category}
             list="catalog-categories"
             placeholder={current.model ? 'Categoría de este modelo...' : 'Categoría (Swing Arm...)'}
-            className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 w-56 max-w-full"
+            className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 w-56 max-w-full"
           />
           <datalist id="catalog-categories">
             {categories.map((c) => (
@@ -116,7 +116,7 @@ export default function CatalogFilters({
         aria-label="Buscar"
         defaultValue={current.search}
         placeholder={searchPlaceholder}
-        className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 w-64 max-w-full"
+        className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 w-64 max-w-full"
       />
 
       {showLowStock && (
@@ -138,7 +138,7 @@ export default function CatalogFilters({
           aria-label="Peso"
           defaultValue={current.medido ?? ''}
           onChange={(e) => enviar(e.currentTarget.form!)}
-          className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white"
+          className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 bg-white"
         >
           <option value="">Peso: todas</option>
           <option value="si">Pesadas a mano ✓</option>
@@ -156,7 +156,7 @@ export default function CatalogFilters({
             name="proveedor"
             defaultValue={currentSupplierId ?? ''}
             onChange={(e) => enviar(e.currentTarget.form!)}
-            className="border border-gray-300 rounded-lg px-2 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="border border-gray-300 rounded-lg px-2 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
           >
             <option value="">99rpm (base)</option>
             {suppliers.map(sp => (

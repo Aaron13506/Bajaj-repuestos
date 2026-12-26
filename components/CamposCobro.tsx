@@ -23,7 +23,7 @@ interface Props {
   vuelto?: (sobraReal: number) => ReactNode
 }
 
-const cls = 'w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+const cls = 'w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500'
 
 export default function CamposCobro({ methods, modoBcv, saldo, tasaBs, requerido = true, conSaldo = false, vuelto }: Props) {
   const [conVuelto, setConVuelto] = useState(false)

@@ -123,9 +123,9 @@ export default function Vender() {
           autoComplete="off"
           aria-label="Código, parte del código o nombre"
           placeholder="Código, parte del código o nombre"
-          className="min-h-11 min-w-0 flex-1 rounded-lg border border-gray-300 px-3 text-base focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+          className="min-h-11 min-w-0 flex-1 rounded-lg border border-gray-300 px-3 text-base focus:border-brand-500 focus:ring-2 focus:ring-brand-500"
         />
-        <button type="submit" className="min-h-11 rounded-lg bg-blue-600 px-4 font-semibold text-white">Agregar</button>
+        <button type="submit" className="min-h-11 rounded-lg bg-brand-600 px-4 font-semibold text-white">Agregar</button>
       </form>
       {carrito.length > 0 && (
         <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200 bg-white">
@@ -167,7 +167,7 @@ export default function Vender() {
   return (
     <div className="mx-auto max-w-md space-y-4 p-4">
       <div className="flex items-center justify-between gap-2">
-        <Link href="/escanear" className="flex min-h-11 items-center rounded-lg pr-3 text-sm font-semibold text-blue-700">
+        <Link href="/escanear" className="flex min-h-11 items-center rounded-lg pr-3 text-sm font-semibold text-brand-700">
           ← Modos
         </Link>
         <h1 className="text-lg font-bold text-gray-900">Vender{lineas.length > 0 && ` · ${lineas.length} pieza${lineas.length === 1 ? '' : 's'}`}</h1>

@@ -1124,14 +1124,14 @@ export default async function EnvioDetailPage({ params }: { params: Promise<{ id
           <div className="flex flex-wrap items-center gap-2">
             {esBorrador && items.length > 0 ? (
               <FormConResultado action={confirmarCajaAerea.bind(null, envio.id)} className="flex flex-wrap items-center gap-2">
-                <PendingButton className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-50">
+                <PendingButton className="px-4 py-2 rounded-lg bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700 disabled:opacity-50">
                   Confirmar compra
                 </PendingButton>
               </FormConResultado>
             ) : !esBorrador && proximoPaso ? (
               <a
                 href={`#${proximoPaso.tab}`}
-                className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700"
+                className="px-4 py-2 rounded-lg bg-brand-600 text-white text-sm font-semibold hover:bg-brand-700"
               >
                 {proximoPaso.accion}
               </a>
@@ -1334,7 +1334,7 @@ export default async function EnvioDetailPage({ params }: { params: Promise<{ id
                       >
                         <PendingButton
                           pendingLabel="Agregando…"
-                          className="min-h-9 px-3 py-1.5 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
+                          className="min-h-9 px-3 py-1.5 rounded-lg bg-brand-600 text-white text-sm font-medium hover:bg-brand-700 disabled:opacity-50"
                         >
                           Agregar {confirmadosSinAsignar.length === 1 ? 'el confirmado' : `los ${confirmadosSinAsignar.length} confirmados`}
                         </PendingButton>
@@ -1391,7 +1391,7 @@ export default async function EnvioDetailPage({ params }: { params: Promise<{ id
                   </h3>
                   {presupuestosSinAsignar.length === 0 ? (
                     <p className="px-4 sm:px-6 pb-4 text-sm text-gray-600">
-                      No hay presupuestos pendientes. <Link href="/presupuestos/new" className="text-blue-700 underline underline-offset-2">Creá uno</Link>.
+                      No hay presupuestos pendientes. <Link href="/presupuestos/new" className="text-brand-700 underline underline-offset-2">Creá uno</Link>.
                     </p>
                   ) : (
                     <div className="divide-y divide-gray-100">
@@ -1462,7 +1462,7 @@ export default async function EnvioDetailPage({ params }: { params: Promise<{ id
                               <td className="px-3 py-3 text-right font-mono font-semibold text-gray-700">{buyUnits}</td>
                               <td />
                               <td className="px-4 sm:px-6 py-3 text-right whitespace-nowrap">
-                                <span className="font-bold font-mono text-blue-700">{usd(buyTotalUsd)}</span>
+                                <span className="font-bold font-mono text-brand-700">{usd(buyTotalUsd)}</span>
                                 {buyTotalInr > 0 && (
                                   <span className="block text-xs text-gray-600 font-mono">₹{Math.round(buyTotalInr).toLocaleString('es-VE')} a {inrUsd}</span>
                                 )}
@@ -1635,7 +1635,7 @@ export default async function EnvioDetailPage({ params }: { params: Promise<{ id
                             {familia.filter(f => f.id !== id).map((f, i) => (
                               <Fragment key={f.id}>
                                 {i > 0 && ', '}
-                                <Link href={`/envios/${f.id}`} className="text-blue-700 underline underline-offset-2">{f.nombre ?? `caja #${f.id}`}</Link>
+                                <Link href={`/envios/${f.id}`} className="text-brand-700 underline underline-offset-2">{f.nombre ?? `caja #${f.id}`}</Link>
                               </Fragment>
                             ))}
                             : lo pagado y lo debido son de todas juntas.
@@ -1707,7 +1707,7 @@ export default async function EnvioDetailPage({ params }: { params: Promise<{ id
             )}
             {items.length > 0 && calc.air.items > 0 && (
               <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-600 mb-3">
-                <span>Cobrable <span className="font-mono font-semibold text-blue-700">{kg(calc.air.chargeableKg)}</span></span>
+                <span>Cobrable <span className="font-mono font-semibold text-brand-700">{kg(calc.air.chargeableKg)}</span></span>
                 <span>real <span className="font-mono text-gray-900">{kg(calc.air.realKg)}</span></span>
                 <span>vol <span className="font-mono text-gray-900">{kg(calc.air.volKg)}</span></span>
                 {!porKilo && <span><span className="font-mono text-gray-900">{usd(calc.air.costPerKgUsd)}</span>/kg</span>}
@@ -1755,7 +1755,7 @@ export default async function EnvioDetailPage({ params }: { params: Promise<{ id
                       <tr className="border-t border-gray-100">
                         <td className="py-2 font-sans text-gray-600">Cobrable max(W,V)</td>
                         <td className="py-2 text-right text-gray-500">{kg(calcNeto!.air.chargeableKg)}</td>
-                        <td className="py-2 text-right text-blue-700 font-semibold">{kg(calc.air.chargeableKg)}</td>
+                        <td className="py-2 text-right text-brand-700 font-semibold">{kg(calc.air.chargeableKg)}</td>
                         <td className="py-2 text-right text-gray-500">—</td>
                       </tr>
                     )}
@@ -1894,7 +1894,7 @@ export default async function EnvioDetailPage({ params }: { params: Promise<{ id
               )}
               <div className="flex justify-between pt-3 mt-2 border-t-2 border-gray-200">
                 <dt className="font-bold text-gray-900">Costo total landed</dt>
-                <dd className="font-bold text-xl font-mono text-blue-700">{usd(calc.landedUsd)}</dd>
+                <dd className="font-bold text-xl font-mono text-brand-700">{usd(calc.landedUsd)}</dd>
               </div>
               {/* El landed incluye TODO lo que viaja, stock propio también, así que la venta y el
                   margen se miden contra ese mismo total. La venta del stock propio es la estimada
@@ -2015,7 +2015,7 @@ function QuienPonePlata({ f }: { f: FinanciamientoEnvio }) {
       </p>
       {f.clientes.pedidos > 0 && (
         <p className="text-sm">
-          <Link href="/clientes" className="text-blue-700 underline underline-offset-2 hover:no-underline">
+          <Link href="/clientes" className="text-brand-700 underline underline-offset-2 hover:no-underline">
             Ver saldos de {f.clientes.pedidos === 1 ? 'este cliente' : `estos ${f.clientes.pedidos} clientes`}<span aria-hidden="true"> →</span>
           </Link>
         </p>
@@ -2034,7 +2034,7 @@ function CampoGiro({ id, name, valor, label, ayuda, placeholder = 'sin cargar' }
       <input
         id={id} name={name} type="number" step="0.01" min="0" inputMode="decimal"
         defaultValue={valor ?? ''} placeholder={placeholder} aria-describedby={`${id}-ayuda`}
-        className="w-40 min-h-9 border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-mono focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+        className="w-40 min-h-9 border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-mono focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
       />
       <p id={`${id}-ayuda`} className="text-xs text-gray-600 mt-1 max-w-[34ch]">{ayuda}</p>
     </div>
@@ -2042,7 +2042,7 @@ function CampoGiro({ id, name, valor, label, ayuda, placeholder = 'sin cargar' }
 }
 
 // Encabezado de una sección plegable, igual al de SeccionCaja.
-const SUMMARY_CLS = 'list-none cursor-pointer flex items-start justify-between gap-4 px-4 sm:px-6 py-4 rounded-xl hover:bg-gray-50 group-open:rounded-b-none group-open:border-b group-open:border-gray-100 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600'
+const SUMMARY_CLS = 'list-none cursor-pointer flex items-start justify-between gap-4 px-4 sm:px-6 py-4 rounded-xl hover:bg-gray-50 group-open:rounded-b-none group-open:border-b group-open:border-gray-100 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600'
 
 const TAG_CLS = {
   real: 'bg-green-100 text-green-800',

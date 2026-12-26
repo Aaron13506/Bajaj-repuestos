@@ -42,7 +42,7 @@ const CHIP_SITUACION: Record<SituacionCobro, string> = {
   parcial: 'bg-amber-100 text-amber-900',
   en_transito: 'bg-gray-100 text-gray-700',
 }
-const CAMPO = 'h-10 w-full border border-gray-300 rounded-lg px-3 text-base sm:text-sm text-gray-900 bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+const CAMPO = 'h-10 w-full border border-gray-300 rounded-lg px-3 text-base sm:text-sm text-gray-900 bg-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500'
 const ETIQUETA = 'flex flex-col gap-1 text-xs font-medium text-gray-600 min-w-0'
 const TARJETA = 'bg-white rounded-xl shadow-sm border border-gray-100 p-4 sm:p-5 min-w-0'
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -194,8 +194,8 @@ export default async function ContabilidadPage({ searchParams }: Props) {
   const cuentaDe = (c: string | null) => c ? CUENTA_LABELS[c as keyof typeof CUENTA_LABELS] ?? c : 'Sin cuenta'
   const montoTexto = (m: MovimientoRow) => `${m.tipo === 'ingreso' ? '+' : '−'}${m.montoBs != null ? `Bs ${bsFmt(m.montoBs)}` : usd(m.monto)}`
   const referencia = (m: MovimientoRow) =>
-    m.pedido ? <Link href={`/presupuestos/${m.pedido.id}`} className="text-blue-700 hover:underline [overflow-wrap:anywhere]">{m.pedido.clientName}</Link>
-      : m.envio ? <Link href={`/envios/${m.envio.id}`} className="text-blue-700 hover:underline [overflow-wrap:anywhere]">{m.envio.nombre ?? `Envío #${m.envio.id}`}</Link>
+    m.pedido ? <Link href={`/presupuestos/${m.pedido.id}`} className="text-brand-700 hover:underline [overflow-wrap:anywhere]">{m.pedido.clientName}</Link>
+      : m.envio ? <Link href={`/envios/${m.envio.id}`} className="text-brand-700 hover:underline [overflow-wrap:anywhere]">{m.envio.nombre ?? `Envío #${m.envio.id}`}</Link>
         : m.supplier ? <span className="text-gray-700 [overflow-wrap:anywhere]">{m.supplier.name}</span>
           : null
   const monto = (m: MovimientoRow) => (
@@ -220,7 +220,7 @@ export default async function ContabilidadPage({ searchParams }: Props) {
       titulo="Libro"
       sub={`${movimientos.length === limite ? `Los últimos ${limite} movimientos` : plural(movimientos.length, 'movimiento', 'movimientos')} ${periodo}${otrosFiltros ? ', con filtros' : ''}.`}
       acciones={
-        <a href={`/contabilidad/csv?${qsLibro}`} className="inline-flex items-center min-h-10 px-1 text-sm text-blue-700 hover:underline">
+        <a href={`/contabilidad/csv?${qsLibro}`} className="inline-flex items-center min-h-10 px-1 text-sm text-brand-700 hover:underline">
           Exportar CSV
         </a>
       }
@@ -236,7 +236,7 @@ export default async function ContabilidadPage({ searchParams }: Props) {
               href={c.href}
               aria-current={c.activo ? 'true' : undefined}
               className={`inline-flex items-center min-h-8 px-3 rounded-full border text-sm font-medium transition-colors ${
-                c.activo ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'
+                c.activo ? 'bg-brand-600 border-brand-600 text-white' : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'
               }`}
             >
               {c.texto}
@@ -286,8 +286,8 @@ export default async function ContabilidadPage({ searchParams }: Props) {
           <p>{hayFiltro ? 'Nada con esos filtros.' : 'Todavía no hay movimientos cargados.'}</p>
           <p className="mt-2">
             {hayFiltro
-              ? <Link href="/contabilidad" className="text-blue-700 hover:underline">Ver todo el libro</Link>
-              : <a href="#anotar" className="text-blue-700 hover:underline">Anotar el primero</a>}
+              ? <Link href="/contabilidad" className="text-brand-700 hover:underline">Ver todo el libro</Link>
+              : <a href="#anotar" className="text-brand-700 hover:underline">Anotar el primero</a>}
           </p>
         </div>
       ) : (
@@ -345,7 +345,7 @@ export default async function ContabilidadPage({ searchParams }: Props) {
           <Link
             href={`/contabilidad?${new URLSearchParams([...qsLibro, ['n', String(limite + 50)]])}`}
             scroll={false}
-            className="inline-flex items-center min-h-8 text-sm text-blue-700 hover:underline"
+            className="inline-flex items-center min-h-8 text-sm text-brand-700 hover:underline"
           >
             Ver 50 más
           </Link>
@@ -367,7 +367,7 @@ export default async function ContabilidadPage({ searchParams }: Props) {
           {porCobrar.map(p => (
             <li key={p.pedidoId} className={`px-4 sm:px-6 py-2.5 flex flex-wrap items-baseline gap-x-3 gap-y-1 ${p.situacion === 'entregado' ? 'bg-red-50/50' : ''}`}>
               <div className="min-w-0 flex-1">
-                <Link href={`/presupuestos/${p.pedidoId}`} className="text-blue-700 hover:underline break-words">{p.clientName}</Link>
+                <Link href={`/presupuestos/${p.pedidoId}`} className="text-brand-700 hover:underline break-words">{p.clientName}</Link>
                 <span className={`ml-2 text-xs font-medium px-1.5 py-0.5 rounded-full whitespace-nowrap ${CHIP_SITUACION[p.situacion]}`}>
                   {SITUACION_LABELS[p.situacion]}
                 </span>
@@ -395,7 +395,7 @@ export default async function ContabilidadPage({ searchParams }: Props) {
           {porVenir.cajas.map(g => (
             <li key={g.envioId} className="px-4 sm:px-6 py-2.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <div className="min-w-0 flex-1">
-                <Link href={`/envios/${g.envioId}`} className="text-blue-700 hover:underline break-words">{g.nombre ?? `Envío #${g.envioId}`}</Link>
+                <Link href={`/envios/${g.envioId}`} className="text-brand-700 hover:underline break-words">{g.nombre ?? `Envío #${g.envioId}`}</Link>
                 <span className="block text-xs text-gray-600">
                   {[
                     g.fletePorPagarUsd > 0.005 && `flete ${usd(g.fletePorPagarUsd)} ${g.fleteEstimado ? 'estimado' : 'facturado'}`,
@@ -418,7 +418,7 @@ export default async function ContabilidadPage({ searchParams }: Props) {
             {sobrepagadas.map(e => (
               <li key={e.envioId} className="px-4 sm:px-6 py-2.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <div className="min-w-0 flex-1">
-                  <Link href={`/envios/${e.envioId}`} className="text-blue-700 hover:underline break-words">{e.nombre ?? `Envío #${e.envioId}`}</Link>
+                  <Link href={`/envios/${e.envioId}`} className="text-brand-700 hover:underline break-words">{e.nombre ?? `Envío #${e.envioId}`}</Link>
                   <span className="block text-xs text-gray-600">{e.supplierName} · {usd(e.pagado)} pagado de {usd(e.debido)}</span>
                 </div>
                 <span className="text-sm font-semibold tabular-nums text-red-700">+{usd(-e.pendiente)}</span>
@@ -485,7 +485,7 @@ export default async function ContabilidadPage({ searchParams }: Props) {
             </dl>
             {apertura ? (
               <details className="mt-2 text-xs text-gray-600">
-                <summary className="inline-flex items-center min-h-8 cursor-pointer text-sm text-blue-700 hover:underline">Cómo se calcula</summary>
+                <summary className="inline-flex items-center min-h-8 cursor-pointer text-sm text-brand-700 hover:underline">Cómo se calcula</summary>
                 <p className="tabular-nums text-pretty">
                   {`${usd(apertura.saldoInicial)} de apertura (${fechaCorta(apertura.desde)}) + ${usd(caja.ingresos)} ingresos − ${usd(caja.egresos)} egresos`}
                   {Math.abs(caja.costoConversion) >= 0.005 && (caja.costoConversion > 0
@@ -544,7 +544,7 @@ export default async function ContabilidadPage({ searchParams }: Props) {
             {inventario.camino.unidades > 0 && ` (${inventario.camino.unidades} u. en ${plural(cajasEnCamino, 'caja confirmada', 'cajas confirmadas')}${inventario.camino.incompleto ? ', estimado: faltan datos de alguna caja' : ''})`}
           </span>
           {inventario.aqui.sinCosto > 0 && <span>· {inventario.aqui.sinCosto} sin costo cargado, no están en la suma</span>}
-          <Link href="/inventario" className="inline-flex items-center min-h-8 text-blue-700 hover:underline">Ver piezas →</Link>
+          <Link href="/inventario" className="inline-flex items-center min-h-8 text-brand-700 hover:underline">Ver piezas →</Link>
         </p>
       </div>
 

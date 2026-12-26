@@ -60,7 +60,7 @@ export default function ElegirCourier({
         </span>
         <button
           type="button" onClick={() => { setCode(null); setAbierto(true) }}
-          className="ml-auto text-xs text-blue-600 hover:underline shrink-0"
+          className="ml-auto text-xs text-brand-600 hover:underline shrink-0"
         >
           cambiar
         </button>
@@ -76,7 +76,7 @@ export default function ElegirCourier({
           type="text" value={texto} placeholder={placeholder} autoComplete="off"
           onChange={e => setTexto(e.target.value)}
           aria-label={`Transportista ${tramo}`}
-          className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
         />
         {hayLista && (
           <button
@@ -107,7 +107,7 @@ export default function ElegirCourier({
           else if (e.key === 'Enter' && opciones.length > 0) { e.preventDefault(); elegir(opciones[activo] ?? opciones[0]) }
           else if (e.key === 'Escape') setAbierto(false)
         }}
-        className={`w-full border rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
+        className={`w-full border rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 ${
           sinElegir ? 'border-amber-400' : 'border-gray-300'
         }`}
       />
@@ -118,7 +118,7 @@ export default function ElegirCourier({
             <li key={c.code}>
               <button
                 type="button" onMouseDown={e => { e.preventDefault(); elegir(c) }} onMouseEnter={() => setActivo(i)}
-                className={`w-full text-left px-3 py-1.5 flex items-center gap-2 ${i === activo ? 'bg-blue-50' : ''}`}
+                className={`w-full text-left px-3 py-1.5 flex items-center gap-2 ${i === activo ? 'bg-brand-50' : ''}`}
               >
                 <span className="truncate">{c.nombre}</span>
                 <span className="ml-auto text-[10px] text-gray-400 font-mono shrink-0">{c.code}</span>

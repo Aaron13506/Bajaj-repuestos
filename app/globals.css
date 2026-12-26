@@ -7,6 +7,15 @@
     box-sizing: border-box;
   }
 
+  body {
+    @apply selection:bg-brand-600/15 selection:text-brand-800;
+  }
+
+  h1,
+  h2 {
+    @apply font-display tracking-tight;
+  }
+
   /* Plata, pesos y cantidades: con cifras de ancho fijo las columnas alinean por el punto. */
   table {
     font-variant-numeric: tabular-nums;

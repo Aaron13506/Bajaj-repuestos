@@ -96,8 +96,8 @@ export default function TrayectoCaja({ trackings, express, paneles, children }: 
                 tabIndex={sel ? 0 : -1}
                 onClick={() => abrir(t.tramo)}
                 onKeyDown={teclas}
-                className={`text-left rounded-lg border px-4 py-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
-                  sel ? 'border-blue-500 ring-1 ring-blue-500 bg-blue-50/50' : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                className={`text-left rounded-lg border px-4 py-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${
+                  sel ? 'border-brand-500 ring-1 ring-brand-500 bg-brand-50/50' : 'border-gray-200 hover:border-gray-300 hover:bg-gray-50'
                 }`}
               >
                 <span className="block text-sm font-semibold text-gray-900">

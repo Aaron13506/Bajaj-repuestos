@@ -18,7 +18,7 @@ export default function CambiarViaPedido({ action, a }: {
         type="button"
         disabled={pending}
         onClick={() => ejecutar(action)}
-        className="text-xs text-blue-700 underline underline-offset-2 hover:text-blue-900 disabled:opacity-50"
+        className="text-xs text-brand-700 underline underline-offset-2 hover:text-brand-900 disabled:opacity-50"
       >
         {pending ? 'Cambiando…' : a === 'express' ? 'Pasar a express' : 'Pasar a normal'}
       </button>

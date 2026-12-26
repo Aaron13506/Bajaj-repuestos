@@ -31,7 +31,7 @@ export default function BotonInstalar() {
         window.__avisoInstalar = null
         setAviso(null)
       }}
-      className="min-h-11 w-full rounded-xl bg-blue-600 px-4 font-semibold text-white"
+      className="min-h-11 w-full rounded-xl bg-brand-600 hover:bg-brand-700 px-4 font-semibold text-white transition-colors"
     >
       Instalar app en este teléfono
     </button>

@@ -63,7 +63,7 @@ export default function ModelPicker({ value, name = 'models', dense = false }: P
                 onClick={() => toggleFamily(family)}
                 aria-pressed={allOn}
                 title={allOn ? `Desmarcar todas las ${family}` : `Marcar todas las ${family}`}
-                className={`shrink-0 font-semibold text-left w-14 ${allOn ? 'text-blue-600' : 'text-gray-500 hover:text-gray-800'}`}
+                className={`shrink-0 font-semibold text-left w-14 ${allOn ? 'text-brand-600' : 'text-gray-500 hover:text-gray-800'}`}
               >
                 {family}
               </button>
@@ -75,7 +75,7 @@ export default function ModelPicker({ value, name = 'models', dense = false }: P
                       type="checkbox"
                       checked={selected.has(m.id)}
                       onChange={() => toggle(m.id)}
-                      className="w-3.5 h-3.5 rounded border-gray-300 text-blue-600"
+                      className="w-3.5 h-3.5 rounded border-gray-300 text-brand-600"
                     />
                     <span className={selected.has(m.id) ? 'text-gray-900' : 'text-gray-500'}>
                       {m.variant}

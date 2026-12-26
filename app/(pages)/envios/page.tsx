@@ -236,7 +236,7 @@ export default async function EnviosPage({ searchParams }: { searchParams: Promi
                     <span className="text-xs text-amber-800"> · sin stock desde el {fechaCorta(it.incidencias[0].creadaAt)}</span>
                   )}
                 </span>
-                <Link href={`/presupuestos/${it.pedidoId}`} className="text-xs text-blue-700 underline underline-offset-2 hover:no-underline">
+                <Link href={`/presupuestos/${it.pedidoId}`} className="text-xs text-brand-700 underline underline-offset-2 hover:no-underline">
                   #{it.pedidoId} {it.pedido.clientName}
                 </Link>
               </li>
@@ -255,7 +255,7 @@ export default async function EnviosPage({ searchParams }: { searchParams: Promi
             href={t.href}
             aria-current={t.activa ? 'page' : undefined}
             className={`px-3 py-2 text-sm -mb-px border-b-2 ${
-              t.activa ? 'border-blue-600 text-blue-700 font-semibold' : 'border-transparent text-gray-500 hover:text-gray-700'
+              t.activa ? 'border-brand-600 text-brand-700 font-semibold' : 'border-transparent text-gray-500 hover:text-gray-700'
             }`}
           >
             {t.label} <span className="text-xs text-gray-500">({t.n})</span>
@@ -302,7 +302,7 @@ export default async function EnviosPage({ searchParams }: { searchParams: Promi
                   <span className="text-xs font-mono text-gray-500">#{e.id}</span>
                   <Link
                     href={`/envios/${e.id}`}
-                    className="font-semibold text-gray-900 hover:text-blue-600 break-words"
+                    className="font-semibold text-gray-900 hover:text-brand-600 break-words"
                   >
                     {e.nombre ?? (esMar ? `Embarque #${e.id}` : `Envío #${e.id}`)}
                   </Link>
@@ -357,7 +357,7 @@ export default async function EnviosPage({ searchParams }: { searchParams: Promi
                   <div className="mt-2 flex items-center gap-2 max-w-xs">
                     <div aria-hidden="true" className="h-1.5 flex-1 bg-gray-100 rounded-full overflow-hidden">
                       <div
-                        className={`h-full rounded-full ${summary.allDelivered ? 'bg-green-500' : 'bg-blue-500'}`}
+                        className={`h-full rounded-full ${summary.allDelivered ? 'bg-green-500' : 'bg-brand-500'}`}
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -394,7 +394,7 @@ export default async function EnviosPage({ searchParams }: { searchParams: Promi
                     )}
                   </div>
                 )}
-                <Link href={`/envios/${e.id}`} className="text-sm text-blue-600 hover:text-blue-800">
+                <Link href={`/envios/${e.id}`} className="text-sm text-brand-600 hover:text-brand-800">
                   {esMar && esBorrador ? 'Llenar' : 'Ver'}
                 </Link>
               </div>

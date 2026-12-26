@@ -53,9 +53,9 @@ export default function Medir({ inicial }: { inicial: LecturaMedir | null }) {
           autoComplete="off"
           aria-label="Código, parte del código o nombre"
           placeholder="Código, parte del código o nombre"
-          className="min-h-11 min-w-0 flex-1 rounded-lg border border-gray-300 px-3 text-base focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+          className="min-h-11 min-w-0 flex-1 rounded-lg border border-gray-300 px-3 text-base focus:border-brand-500 focus:ring-2 focus:ring-brand-500"
         />
-        <button type="submit" className="min-h-11 rounded-lg bg-blue-600 px-4 font-semibold text-white">Buscar</button>
+        <button type="submit" className="min-h-11 rounded-lg bg-brand-600 px-4 font-semibold text-white">Buscar</button>
       </form>
       <div role="status" aria-live="polite">
         {cargando ? <p className="text-sm text-gray-500">Buscando…</p> : res && <Vista res={res} setRes={setRes} elegir={(id, cantidad) => void leer(() => piezaParaMedir(id, cantidad))} />}
@@ -66,7 +66,7 @@ export default function Medir({ inicial }: { inicial: LecturaMedir | null }) {
   return (
     <div className="mx-auto max-w-md space-y-4 p-4">
       <div className="flex items-center justify-between gap-2">
-        <Link href="/escanear" className="flex min-h-11 items-center rounded-lg pr-3 text-sm font-semibold text-blue-700">← Modos</Link>
+        <Link href="/escanear" className="flex min-h-11 items-center rounded-lg pr-3 text-sm font-semibold text-brand-700">← Modos</Link>
         <h1 className="text-lg font-bold text-gray-900">Medir</h1>
         <button type="button" onClick={() => setCamara(true)} className="min-h-11 rounded-lg bg-gray-900 px-4 text-sm font-semibold text-white">Cámara</button>
       </div>
@@ -82,7 +82,7 @@ function Vista({ res, setRes, elegir }: { res: Resultado; setRes: (r: Resultado 
     return (
       <div className="rounded-lg bg-red-50 px-3 py-2 text-red-800">
         <p className="font-medium"><span className="font-mono">{res.codigo}</span> no está en el catálogo.</p>
-        <Link target="_blank" href={`/products/new?sku=${encodeURIComponent(res.codigo)}`} className="mt-2 inline-flex min-h-11 items-center font-semibold text-blue-700 underline">Crear pieza</Link>
+        <Link target="_blank" href={`/products/new?sku=${encodeURIComponent(res.codigo)}`} className="mt-2 inline-flex min-h-11 items-center font-semibold text-brand-700 underline">Crear pieza</Link>
       </div>
     )
   }

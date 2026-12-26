@@ -213,7 +213,7 @@ export default function RegistrarCompraPicker({ items, action, methods, collapsi
         <div role="group" aria-label="Agrupar por" className="inline-flex rounded-lg border border-gray-200 p-0.5 text-sm">
           {([['pedido', false], ['SKU', true]] as const).map(([t, v]) => (
             <button key={t} type="button" aria-pressed={porSku === v} onClick={() => setPorSku(v)}
-              className={`min-h-8 px-3 rounded-md ${porSku === v ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-gray-600 hover:bg-gray-50'}`}>
+              className={`min-h-8 px-3 rounded-md ${porSku === v ? 'bg-brand-50 text-brand-700 font-semibold' : 'text-gray-600 hover:bg-gray-50'}`}>
               Por {t}
             </button>
           ))}
@@ -269,7 +269,7 @@ export default function RegistrarCompraPicker({ items, action, methods, collapsi
         )}
         {/* Un solo tilde para agarrar TODO el envío/lista de una — sin esto había que armar
             un pago único para todo tildando pedido por pedido. */}
-        <label className="px-4 py-2.5 bg-blue-50/50 border-b border-gray-100 flex flex-wrap items-center gap-x-3 gap-y-1 cursor-pointer">
+        <label className="px-4 py-2.5 bg-brand-50/50 border-b border-gray-100 flex flex-wrap items-center gap-x-3 gap-y-1 cursor-pointer">
           <input
             type="checkbox"
             checked={todoSeleccionado}
@@ -336,7 +336,7 @@ export default function RegistrarCompraPicker({ items, action, methods, collapsi
                       className="flex flex-wrap items-center gap-x-2 min-h-8 text-left flex-1 min-w-0 group"
                     >
                       <span aria-hidden="true" className={`text-gray-500 text-xs transition-transform shrink-0 ${detalle ? 'rotate-90' : ''}`}>▶</span>
-                      <span className="text-sm font-semibold text-gray-700 group-hover:text-blue-600">
+                      <span className="text-sm font-semibold text-gray-700 group-hover:text-brand-600">
                         #{g.pedidoId} {g.clientName}
                       </span>
                       <span className="text-xs text-gray-500">
@@ -429,7 +429,7 @@ export default function RegistrarCompraPicker({ items, action, methods, collapsi
                 type="checkbox"
                 checked={avanzarEtapa}
                 onChange={e => setAvanzarEtapa(e.target.checked)}
-                className="rounded border-gray-300 accent-blue-600"
+                className="rounded border-gray-300 accent-brand-600"
               />
               Avanzar también {seleccionadosPendientes} {seleccionadosPendientes === 1 ? 'línea pendiente' : 'líneas pendientes'} a en camino
             </label>
@@ -441,29 +441,29 @@ export default function RegistrarCompraPicker({ items, action, methods, collapsi
             <span className="text-sm text-gray-500 mr-1">$</span>
             <input
               type="number" name="monto" min={0.01} step="0.01" required
-              className="w-32 border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-mono focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-32 border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-mono focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
             />
           </div>
         </label>
         <label className="block">
           <span className="block text-xs font-medium text-gray-600 mb-1">Fecha</span>
-          <CampoFecha name="fecha" className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+          <CampoFecha name="fecha" className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
         </label>
         <label className="block">
           <span className="block text-xs font-medium text-gray-600 mb-1">Método de pago</span>
-          <select name="metodoPago" defaultValue="" required className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+          <select name="metodoPago" defaultValue="" required className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500">
             <option value="" disabled>Elegí…</option>
             {methods.map(m => <option key={m} value={m}>{m}</option>)}
           </select>
         </label>
         <label className="min-w-[160px]">
           <span className="block text-xs font-medium text-gray-600 mb-1">Nota (opcional)</span>
-          <input type="text" name="descripcion" placeholder="Ej: carrito 99rpm del 22/9" className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+          <input type="text" name="descripcion" placeholder="Ej: carrito 99rpm del 22/9" className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
         </label>
         <button
           type="submit"
           disabled={isPending}
-          className="inline-flex items-center min-h-10 bg-blue-600 text-white px-5 rounded-lg text-sm font-semibold hover:bg-blue-700 disabled:opacity-40 disabled:cursor-wait transition-colors"
+          className="inline-flex items-center min-h-10 bg-brand-600 text-white px-5 rounded-lg text-sm font-semibold hover:bg-brand-700 disabled:opacity-40 disabled:cursor-wait transition-colors"
         >
           {isPending ? 'Guardando…' : 'Registrar compra'}
         </button>

@@ -182,7 +182,7 @@ export default function PublicacionesTabla({
               onClick={() => setFiltro(f.id)}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                 filtro === f.id
-                  ? 'bg-blue-600 text-white'
+                  ? 'bg-brand-600 text-white'
                   : f.id === 'sin_traducir'
                     ? 'bg-amber-50 border border-amber-200 text-amber-900 hover:bg-amber-100'
                     : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
@@ -197,7 +197,7 @@ export default function PublicacionesTabla({
           value={busqueda}
           onChange={e => setBusqueda(e.target.value)}
           placeholder="Buscar (español, inglés, sinónimo, SKU, moto)…"
-          className="w-full sm:w-72 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500"
+          className="w-full sm:w-72 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm focus:ring-2 focus:ring-brand-500"
         />
       </div>
 
@@ -261,7 +261,7 @@ export default function PublicacionesTabla({
                           <div className="flex flex-wrap items-center gap-1.5">
                             <Link
                               href={`/products/${f.productId}#venta`}
-                              className="font-medium text-gray-900 hover:text-blue-600 line-clamp-1"
+                              className="font-medium text-gray-900 hover:text-brand-600 line-clamp-1"
                             >
                               {nombreCliente(f)}
                             </Link>
@@ -313,7 +313,7 @@ export default function PublicacionesTabla({
                     <td className="py-3 px-3 text-right font-mono tabular-nums text-amber-800 whitespace-nowrap">
                       {f.ml.pisoDivisasReal != null ? `$${f.ml.pisoDivisasReal.toFixed(2)}` : '—'}
                     </td>
-                    <td className="py-3 px-3 text-right font-mono tabular-nums text-blue-900 font-semibold whitespace-nowrap">
+                    <td className="py-3 px-3 text-right font-mono tabular-nums text-brand-900 font-semibold whitespace-nowrap">
                       {f.fb.precioCanalBcv != null ? `$${f.fb.precioCanalBcv}` : '—'}
                       {f.fb.precioPublicado != null && f.fb.precioCanalBcv != null && Math.abs(f.fb.precioPublicado - f.fb.precioCanalBcv) >= 0.01 && (
                         <span className="block text-[10px] font-normal text-amber-700">
@@ -338,7 +338,7 @@ export default function PublicacionesTabla({
                           {mlChip.texto}
                         </span>
                         {f.ml.externalUrl && (
-                          <a href={f.ml.externalUrl} target="_blank" rel="noopener noreferrer" className="text-[11px] text-blue-600 hover:underline">
+                          <a href={f.ml.externalUrl} target="_blank" rel="noopener noreferrer" className="text-[11px] text-brand-600 hover:underline">
                             Abrir ML ↗
                           </a>
                         )}
@@ -358,7 +358,7 @@ export default function PublicacionesTabla({
                           {fbChip.texto}
                         </span>
                         {f.fb.externalUrl && (
-                          <a href={f.fb.externalUrl} target="_blank" rel="noopener noreferrer" className="text-[11px] text-blue-600 hover:underline">
+                          <a href={f.fb.externalUrl} target="_blank" rel="noopener noreferrer" className="text-[11px] text-brand-600 hover:underline">
                             Abrir FB ↗
                           </a>
                         )}
@@ -387,7 +387,7 @@ export default function PublicacionesTabla({
                         )}
                         <Link
                           href={`/products/${f.productId}#venta`}
-                          className="px-2.5 py-1 bg-blue-50 text-blue-700 rounded-md font-medium hover:bg-blue-100"
+                          className="px-2.5 py-1 bg-brand-50 text-brand-700 rounded-md font-medium hover:bg-brand-100"
                         >
                           Editar ficha
                         </Link>
@@ -521,7 +521,7 @@ export default function PublicacionesTabla({
                             type="button"
                             onClick={() => copiar(`m-tag-${tag}`, tag)}
                             title="Clic para copiar esta etiqueta"
-                            className="px-2 py-0.5 rounded-full bg-white border border-gray-300 text-[11px] text-gray-700 hover:border-blue-400 hover:text-blue-700"
+                            className="px-2 py-0.5 rounded-full bg-white border border-gray-300 text-[11px] text-gray-700 hover:border-brand-400 hover:text-brand-700"
                           >
                             {copiado === `m-tag-${tag}` ? `${tag} ✓` : tag}
                           </button>
@@ -559,7 +559,7 @@ export default function PublicacionesTabla({
                     Marcar pausada
                   </button>
                 </div>
-                <Link href={`/products/${modal.fila.productId}#venta`} className="text-blue-600 hover:underline">
+                <Link href={`/products/${modal.fila.productId}#venta`} className="text-brand-600 hover:underline">
                   Abrir ficha completa →
                 </Link>
               </div>

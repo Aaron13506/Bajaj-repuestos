@@ -251,7 +251,7 @@ export default function CompararCompra({ proveedores, pedidos, cfg }: Props) {
                     aria-label="Presupuesto"
                     value={pedidoId ?? ''}
                     onChange={e => (e.target.value === '' ? limpiar() : elegirPedido(parseInt(e.target.value)))}
-                    className="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white min-w-72 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    className="border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white min-w-72 focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
                   >
                     <option value="">Elegí un presupuesto…</option>
                     {pedidos.map(p => (
@@ -279,7 +279,7 @@ export default function CompararCompra({ proveedores, pedidos, cfg }: Props) {
                 <button
                   type="button"
                   onClick={() => setVerPrompt(v => !v)}
-                  className="text-xs text-blue-600 hover:underline"
+                  className="text-xs text-brand-600 hover:underline"
                 >
                   {verPrompt ? 'Ocultar prompt' : 'Prompt para sacar el JSON de un PDF'}
                 </button>
@@ -291,7 +291,7 @@ export default function CompararCompra({ proveedores, pedidos, cfg }: Props) {
                     <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
                       Copiáselo a la IA junto con el PDF, la foto o la planilla
                     </h3>
-                    <button type="button" onClick={copiarPrompt} className="text-xs text-blue-600 hover:underline">
+                    <button type="button" onClick={copiarPrompt} className="text-xs text-brand-600 hover:underline">
                       {copiado ? '¡Copiado!' : 'Copiar'}
                     </button>
                   </div>
@@ -306,7 +306,7 @@ export default function CompararCompra({ proveedores, pedidos, cfg }: Props) {
                   name="lista"
                   rows={4}
                   placeholder={'[{ "sku": "JR161036", "qty": 2 }, { "sku": "JS121064", "qty": 1 }]\n\nTambién sirve pegar un código por línea:  JR161036 x2'}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
                 />
                 <div className="flex items-center gap-3">
                   <SubmitButton />
@@ -453,7 +453,7 @@ export default function CompararCompra({ proveedores, pedidos, cfg }: Props) {
                       value={tarifas[t.key] ?? ''}
                       onChange={e => setTarifas(prev => ({ ...prev, [t.key]: e.target.value }))}
                       placeholder={cfg[t.key] ?? t.fallback}
-                      className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-mono focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-mono focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
                     />
                     <p className="text-[11px] text-gray-500 mt-1">{t.hint}</p>
                   </div>
@@ -463,7 +463,7 @@ export default function CompararCompra({ proveedores, pedidos, cfg }: Props) {
                   <select
                     value={carrier}
                     onChange={e => setCarrier(e.target.value)}
-                    className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm bg-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
                   >
                     {carriers.map(c => <option key={c} value={c}>{c}</option>)}
                   </select>
@@ -475,14 +475,14 @@ export default function CompararCompra({ proveedores, pedidos, cfg }: Props) {
                 </label>
                 <div className="flex flex-col justify-center gap-2">
                   <label className="flex items-center gap-2 text-sm text-gray-700">
-                    <input type="checkbox" checked={member} onChange={e => setMember(e.target.checked)} className="accent-blue-600" />
+                    <input type="checkbox" checked={member} onChange={e => setMember(e.target.checked)} className="accent-brand-600" />
                     Membresía Shoppre (−{descuentoSocio}%)
                   </label>
                   <label
                     className="flex items-center gap-2 text-sm text-gray-700"
                     title="El mínimo del proveedor sube la cantidad, y con ella el volumen y el flete de toda la caja"
                   >
-                    <input type="checkbox" checked={aplicarMoq} onChange={e => setAplicarMoq(e.target.checked)} className="accent-blue-600" />
+                    <input type="checkbox" checked={aplicarMoq} onChange={e => setAplicarMoq(e.target.checked)} className="accent-brand-600" />
                     Aplicar el mínimo de compra (MOQ)
                   </label>
                 </div>
@@ -501,7 +501,7 @@ function FuenteTab({ activa, onClick, children }: { activa: boolean; onClick: ()
       type="button"
       onClick={onClick}
       className={`px-3 py-1.5 transition-colors ${
-        activa ? 'bg-blue-600 text-white font-medium' : 'bg-white text-gray-600 hover:bg-gray-50'
+        activa ? 'bg-brand-600 text-white font-medium' : 'bg-white text-gray-600 hover:bg-gray-50'
       }`}
     >
       {children}
@@ -515,7 +515,7 @@ function SubmitButton() {
     <button
       type="submit"
       disabled={pending}
-      className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50"
+      className="px-4 py-2 text-sm bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition-colors font-medium disabled:opacity-50"
     >
       {pending ? 'Buscando…' : 'Cargar lista'}
     </button>
@@ -741,7 +741,7 @@ function TarjetaOpcion({
         {/* Avisos, pegados al proveedor del que hablan */}
         <div className="mt-3 space-y-1.5">
           {o.tramoTopeUsd != null && (
-            <p className="text-xs text-gray-700 bg-blue-50 px-3 py-2 rounded-lg">
+            <p className="text-xs text-gray-700 bg-brand-50 px-3 py-2 rounded-lg">
               💡 Despacha por su cuenta: te puede cobrar hasta{' '}
               <span className="font-mono font-semibold">{usd(o.tramoTopeUsd)}</span> de envío y seguís empatando
               contra {referencia?.nombre}.{' '}
@@ -799,7 +799,7 @@ function TarjetaOpcion({
         <button
           type="button"
           onClick={onDetalle}
-          className="mt-3 text-xs text-blue-600 hover:underline"
+          className="mt-3 text-xs text-brand-600 hover:underline"
         >
           {abierto ? 'Ocultar el landed por pieza' : 'Ver el landed por pieza'}
         </button>
@@ -831,7 +831,7 @@ function CampoMonto({
         onChange={e => onChange(e.target.value)}
         placeholder="sin cargar"
         title={hint}
-        className="w-36 border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-mono focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+        className="w-36 border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-mono focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
       />
       <p className="text-[11px] text-gray-500 mt-1 max-w-36">{hint}</p>
     </div>

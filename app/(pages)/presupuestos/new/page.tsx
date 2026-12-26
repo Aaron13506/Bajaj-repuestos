@@ -95,7 +95,7 @@ export default async function NewPresupuestoPage({
         </h1>
         {desde && (
           <p className="text-sm text-gray-500 mt-1">
-            Copia de <Link href={`/presupuestos/${desdeId}`} className="text-blue-600 hover:underline">#{desdeId}</Link>{' '}
+            Copia de <Link href={`/presupuestos/${desdeId}`} className="text-brand-600 hover:underline">#{desdeId}</Link>{' '}
             ({desde.clientName}), con sus precios. Revisalos contra el sugerido de hoy antes de guardar.
           </p>
         )}
@@ -103,7 +103,7 @@ export default async function NewPresupuestoPage({
           <p className="text-sm text-gray-500 mt-1">
             Piezas que traés para revender <span className="font-medium">por la ruta aérea</span>, junto con los
             pedidos de cliente. Para traer stock por barco usá un{' '}
-            <Link href="/envios" className="text-blue-600 hover:underline">embarque marítimo</Link>, que se arma
+            <Link href="/envios" className="text-brand-600 hover:underline">embarque marítimo</Link>, que se arma
             aparte y se costea por volumen.
           </p>
         )}

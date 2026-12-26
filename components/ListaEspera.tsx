@@ -36,7 +36,7 @@ export default function ListaEspera({ productId, pieza, stock, esperas, clientes
               <li key={e.id} className="py-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                 <span className="text-gray-500 tabular-nums">{i + 1}.</span>
                 <span className="min-w-0 flex-1">
-                  <Link href={`/clientes/${e.cliente.id}`} className="font-medium text-blue-600 hover:underline">{e.cliente.nombre}</Link>
+                  <Link href={`/clientes/${e.cliente.id}`} className="font-medium text-brand-600 hover:underline">{e.cliente.nombre}</Link>
                   <span className="ml-2 text-xs text-gray-500">{fecha(e.createdAt)}</span>
                   {e.nota && <span className="block text-xs text-gray-600 break-words">{e.nota}</span>}
                 </span>
@@ -69,7 +69,7 @@ export default function ListaEspera({ productId, pieza, stock, esperas, clientes
             list="clientes-espera"
             required
             autoComplete="off"
-            className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
           />
           <datalist id="clientes-espera">
             {clientes.map(n => <option key={n} value={n} />)}
@@ -83,7 +83,7 @@ export default function ListaEspera({ productId, pieza, stock, esperas, clientes
             inputMode="tel"
             autoComplete="off"
             placeholder="vacío si ya lo tiene"
-            className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
           />
         </label>
         <label className="block min-w-40 flex-[2]">
@@ -91,7 +91,7 @@ export default function ListaEspera({ productId, pieza, stock, esperas, clientes
           <input
             name="nota"
             placeholder="cuántas, para qué moto…"
-            className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
           />
         </label>
         <PendingButton className="min-h-8 px-3 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50">

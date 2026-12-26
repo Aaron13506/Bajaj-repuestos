@@ -155,7 +155,7 @@ export default async function PresupuestosPage({
     return (
       <>
         {cs.map(c => (
-          <Link key={c.id} href={`/envios/${c.id}`} className="text-gray-600 hover:text-blue-700 hover:underline">
+          <Link key={c.id} href={`/envios/${c.id}`} className="text-gray-600 hover:text-brand-700 hover:underline">
             caja #{c.id}{c.nombre ? ` ${c.nombre}` : ''}
           </Link>
         ))}
@@ -199,7 +199,7 @@ export default async function PresupuestosPage({
         <div className="min-w-0 flex-1 basis-64">
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
             <span className="text-xs font-mono text-gray-500">#{p.id}</span>
-            <Link href={`/presupuestos/${p.id}`} className="font-semibold text-gray-900 hover:text-blue-700 hover:underline break-words">
+            <Link href={`/presupuestos/${p.id}`} className="font-semibold text-gray-900 hover:text-brand-700 hover:underline break-words">
               {p.clientName}
             </Link>
             {p.via === 'express' && <span className={`${chip} bg-amber-100 text-amber-800`}>⚡ Express</span>}
@@ -235,7 +235,7 @@ export default async function PresupuestosPage({
               </span>
             )}
             {p.origenMotivo && <span>{p.origenMotivo === 'reposicion' ? '↻ reposición' : '↩ sobrante'} de #{p.origenId}</span>}
-            {otros.length > 0 && <span className="text-blue-700 font-medium">También tiene #{otros.join(', #')} para entregar</span>}
+            {otros.length > 0 && <span className="text-brand-700 font-medium">También tiene #{otros.join(', #')} para entregar</span>}
           </div>
           {p.notas && <p className="text-xs text-gray-500 mt-1 line-clamp-1 break-words" title={p.notas}>{p.notas}</p>}
           {log && log.piezas > 0 && (
@@ -379,9 +379,9 @@ export default async function PresupuestosPage({
       entregados: conSaldo > 0 ? <><B>{conSaldo}</B> con saldo pendiente</> : 'Todo cobrado.',
     }
     const vacio: Record<Estado, React.ReactNode> = {
-      todo: q ? `Ningún pedido de cliente coincide con "${q}".` : <>Sin pedidos de clientes. <Link href="/presupuestos/new" className="font-medium text-blue-700 hover:underline">Crear un presupuesto</Link></>,
+      todo: q ? `Ningún pedido de cliente coincide con "${q}".` : <>Sin pedidos de clientes. <Link href="/presupuestos/new" className="font-medium text-brand-700 hover:underline">Crear un presupuesto</Link></>,
       entregar: 'Sin pedidos para entregar.',
-      presu: <>Sin presupuestos pendientes. <Link href="/presupuestos/new" className="font-medium text-blue-700 hover:underline">Crear un presupuesto</Link></>,
+      presu: <>Sin presupuestos pendientes. <Link href="/presupuestos/new" className="font-medium text-brand-700 hover:underline">Crear un presupuesto</Link></>,
       camino: 'Nada en camino.',
       comprar: 'Nada por comprar.',
       entregados: 'Sin pedidos entregados.',
@@ -402,7 +402,7 @@ export default async function PresupuestosPage({
                 href={href('clientes', e.id)}
                 aria-current={activo ? 'page' : undefined}
                 className={`shrink-0 inline-flex items-center gap-1.5 min-h-11 px-3 text-sm border-b-2 whitespace-nowrap ${
-                  activo ? 'border-blue-600 text-blue-700 font-semibold' : 'border-transparent text-gray-600 hover:text-gray-900 hover:border-gray-300'
+                  activo ? 'border-brand-600 text-brand-700 font-semibold' : 'border-transparent text-gray-600 hover:text-gray-900 hover:border-gray-300'
                 }`}
               >
                 {e.label}
@@ -426,7 +426,7 @@ export default async function PresupuestosPage({
     if (propios.length === 0) {
       return (
         <p className="bg-white rounded-xl border border-gray-200 p-8 text-center text-sm text-gray-500">
-          {q ? `Nada de stock propio coincide con "${q}".` : <>Sin pedidos de stock propio. <Link href="/presupuestos/new?tipo=propio" className="font-medium text-blue-700 hover:underline">Armar uno</Link></>}
+          {q ? `Nada de stock propio coincide con "${q}".` : <>Sin pedidos de stock propio. <Link href="/presupuestos/new?tipo=propio" className="font-medium text-brand-700 hover:underline">Armar uno</Link></>}
         </p>
       )
     }
@@ -489,7 +489,7 @@ export default async function PresupuestosPage({
         <div className="bg-white rounded-xl border border-gray-200 p-16 text-center text-gray-500">
           <p className="text-lg">Sin presupuestos</p>
           <p className="text-sm mt-1">
-            <Link href="/presupuestos/new" className="text-blue-700 hover:underline">Crear el primer presupuesto</Link>
+            <Link href="/presupuestos/new" className="text-brand-700 hover:underline">Crear el primer presupuesto</Link>
           </p>
         </div>
       ) : (
@@ -520,7 +520,7 @@ export default async function PresupuestosPage({
                 name="q"
                 defaultValue={q}
                 placeholder="Cliente o #número…"
-                className="w-full sm:w-56 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full sm:w-56 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
               />
               {q && <Link href={href(ver, ver === 'clientes' ? estado : undefined).replace(/&q=[^&]*/, '')} className="text-sm text-gray-600 hover:text-gray-900 min-h-9 inline-flex items-center px-1">Limpiar</Link>}
             </form>

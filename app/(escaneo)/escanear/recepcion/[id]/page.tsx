@@ -27,7 +27,7 @@ export default async function RecepcionTelefonoPage({ params }: { params: Promis
   return (
     <div className="mx-auto max-w-md space-y-4 p-4">
       <div className="flex items-center justify-between gap-2">
-        <Link href="/escanear/recepcion" className="flex min-h-11 items-center rounded-lg pr-3 text-sm font-semibold text-blue-700">← Recibir</Link>
+        <Link href="/escanear/recepcion" className="flex min-h-11 items-center rounded-lg pr-3 text-sm font-semibold text-brand-700">← Recibir</Link>
         <h1 className="min-w-0 truncate text-right text-base font-bold text-gray-900">{caja} · {contadas}/{vista.lineas.length}</h1>
       </div>
       <div className="space-y-3 rounded-xl border border-gray-200 bg-white p-4">
@@ -43,7 +43,7 @@ export default async function RecepcionTelefonoPage({ params }: { params: Promis
             )
           })}
         </ul>
-        <Link target="_blank" href={`/envios/${vista.envioId}#llegada`} className="font-semibold text-blue-700 underline">Ver la caja</Link>
+        <Link target="_blank" href={`/envios/${vista.envioId}#llegada`} className="font-semibold text-brand-700 underline">Ver la caja</Link>
       </div>
     </div>
   )

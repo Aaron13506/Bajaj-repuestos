@@ -41,7 +41,7 @@ export default function RegistrarPagoProveedorForm({ action, methods }: Props) {
 
             <label className="block">
               <span className="block text-xs font-medium text-gray-600 mb-1">Concepto</span>
-              <select name="categoria" defaultValue={CATEGORIAS[0].value} className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+              <select name="categoria" defaultValue={CATEGORIAS[0].value} className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500">
                 {CATEGORIAS.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
               </select>
             </label>
@@ -52,26 +52,26 @@ export default function RegistrarPagoProveedorForm({ action, methods }: Props) {
                 <span className="text-sm text-gray-500 mr-1">$</span>
                 <input
                   type="number" name="monto" min={0.01} step="0.01" required data-autofocus
-                  className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-mono focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-mono focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
                 />
               </div>
             </label>
 
             <label className="block">
               <span className="block text-xs font-medium text-gray-600 mb-1">Método de pago</span>
-              <select name="metodoPago" defaultValue={methods[0]} required className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+              <select name="metodoPago" defaultValue={methods[0]} required className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500">
                 {methods.map(m => <option key={m} value={m}>{m}</option>)}
               </select>
             </label>
 
             <label className="block">
               <span className="block text-xs font-medium text-gray-600 mb-1">Fecha</span>
-              <CampoFecha name="fecha" className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+              <CampoFecha name="fecha" className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
             </label>
 
             <label className="block">
               <span className="block text-xs font-medium text-gray-600 mb-1">Nota (opcional)</span>
-              <input type="text" name="descripcion" className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+              <input type="text" name="descripcion" className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
             </label>
 
             {error && (

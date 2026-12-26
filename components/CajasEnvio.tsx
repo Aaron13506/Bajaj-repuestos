@@ -184,12 +184,12 @@ function EditorCajas({
                 <input
                   type="text" name={`referencia_${etapa}`} value={f.referencia} placeholder="Referencia / ID del paquete"
                   onChange={e => cambiar(f.key, 'referencia', e.target.value)} aria-label="Referencia"
-                  className="w-44 border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-44 border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
                 />
                 <input
                   type="text" inputMode="decimal" name={`peso_${etapa}`} value={f.peso} placeholder="kg"
                   onChange={e => cambiar(f.key, 'peso', e.target.value)} aria-label="Peso (kg)"
-                  className="w-20 border border-gray-300 rounded-lg px-2 py-1.5 text-sm font-mono focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-20 border border-gray-300 rounded-lg px-2 py-1.5 text-sm font-mono focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
                 />
                 <div className="flex items-center gap-1">
                   {(['largo', 'ancho', 'alto'] as const).map((d, j) => (
@@ -198,7 +198,7 @@ function EditorCajas({
                       <input
                         type="text" inputMode="decimal" name={`${d}_${etapa}`} value={f[d]} placeholder={d === 'largo' ? 'L' : d === 'ancho' ? 'A' : 'H'}
                         onChange={e => cambiar(f.key, d, e.target.value)} aria-label={`${d} (cm)`}
-                        className="w-16 border border-gray-300 rounded-lg px-2 py-1.5 text-sm font-mono focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        className="w-16 border border-gray-300 rounded-lg px-2 py-1.5 text-sm font-mono focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
                       />
                     </div>
                   ))}
@@ -220,7 +220,7 @@ function EditorCajas({
         </div>
         <button
           type="button" onClick={añadir} disabled={lleno}
-          className="mt-1.5 text-xs text-blue-600 hover:underline disabled:text-gray-400 disabled:no-underline"
+          className="mt-1.5 text-xs text-brand-600 hover:underline disabled:text-gray-400 disabled:no-underline"
         >
           {lleno ? `Máximo ${MAX_CAJAS_POR_ETAPA}` : '+ Añadir caja'}
         </button>
@@ -234,7 +234,7 @@ function EditorCajas({
         >
           Cancelar
         </button>
-        <PendingButton className="px-4 py-1.5 text-sm rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition-colors">
+        <PendingButton className="px-4 py-1.5 text-sm rounded-lg bg-brand-600 text-white hover:bg-brand-700 transition-colors">
           Guardar cajas
         </PendingButton>
       </div>

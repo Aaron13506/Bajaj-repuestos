@@ -16,7 +16,7 @@ export default function Loading() {
         ))}
       </div>
       <div className="flex items-center gap-2 text-sm text-gray-500">
-        <span aria-hidden="true" className="inline-block w-4 h-4 border-2 border-gray-300 border-t-blue-500 rounded-full motion-safe:animate-spin" />
+        <span aria-hidden="true" className="inline-block w-4 h-4 border-2 border-gray-300 border-t-brand-600 rounded-full motion-safe:animate-spin" />
         Cargando…
       </div>
     </div>

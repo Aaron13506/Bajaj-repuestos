@@ -51,7 +51,7 @@ interface Props {
 // paga por giro/tarjeta/cripto y se liga a un ENVÍO/PROVEEDOR — nunca a un pedido. Antes
 // se mostraban los seis campos siempre, y "método de pago" ofrecía "Transferencia Bs"
 // para pagarle a un proveedor en India, lo que no corresponde a ningún medio real.
-const CAMPO = 'h-10 w-full border border-gray-300 rounded-lg px-3 text-base sm:text-sm text-gray-900 bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+const CAMPO = 'h-10 w-full border border-gray-300 rounded-lg px-3 text-base sm:text-sm text-gray-900 bg-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500'
 const ETIQUETA = 'flex flex-col gap-1 text-xs font-medium text-gray-600 min-w-0'
 
 export default function MovimientoForm({
@@ -172,7 +172,7 @@ export default function MovimientoForm({
         <button
           type="submit"
           disabled={isPending}
-          className="inline-flex items-center min-h-10 bg-blue-600 text-white px-5 rounded-lg text-sm font-semibold hover:bg-blue-700 disabled:opacity-40 disabled:cursor-wait transition-colors"
+          className="inline-flex items-center min-h-10 bg-brand-600 text-white px-5 rounded-lg text-sm font-semibold hover:bg-brand-700 disabled:opacity-40 disabled:cursor-wait transition-colors"
         >
           {isPending ? 'Guardando…' : esEgreso ? 'Anotar egreso' : 'Anotar ingreso'}
         </button>

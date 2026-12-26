@@ -26,7 +26,7 @@ export default function AnotarLibro({ paneles }: { paneles: Record<Modo, ReactNo
                 type="radio" name="anotar-modo" value={m.valor} checked={modo === m.valor}
                 onChange={() => setModo(m.valor)} className="peer sr-only"
               />
-              <span className="flex items-center justify-center min-h-10 px-2 text-center rounded-md text-sm font-medium text-gray-600 hover:text-gray-900 peer-checked:bg-white peer-checked:text-gray-900 peer-checked:shadow-sm peer-focus-visible:ring-2 peer-focus-visible:ring-blue-600">
+              <span className="flex items-center justify-center min-h-10 px-2 text-center rounded-md text-sm font-medium text-gray-600 hover:text-gray-900 peer-checked:bg-white peer-checked:text-gray-900 peer-checked:shadow-sm peer-focus-visible:ring-2 peer-focus-visible:ring-brand-600">
                 {m.texto}
               </span>
             </label>

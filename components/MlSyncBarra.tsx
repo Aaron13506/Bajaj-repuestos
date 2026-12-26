@@ -56,7 +56,7 @@ export default function MlSyncBarra({
                 Conectada{externalUserId ? ` (#${externalUserId})` : ''}
               </span>
               <span className={`px-2 py-0.5 rounded-full font-medium ${
-                autoSyncActivo ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-600'
+                autoSyncActivo ? 'bg-brand-100 text-brand-800' : 'bg-gray-100 text-gray-600'
               }`}>
                 Auto-sync cron: {autoSyncActivo ? 'activo' : 'apagado'}
               </span>

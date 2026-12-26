@@ -151,8 +151,8 @@ export default async function EnsambleDetailPage({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {ficha && <>
-            <Link href={urlArmador} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800">Armar presupuesto</Link>
-            <Link href={`${urlArmador}&tipo=propio`} className="rounded-lg border border-blue-200 bg-white px-3 py-2 text-sm font-semibold text-blue-800 hover:bg-blue-50">Armar pedido de stock</Link>
+            <Link href={urlArmador} className="rounded-lg bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800">Armar presupuesto</Link>
+            <Link href={`${urlArmador}&tipo=propio`} className="rounded-lg border border-brand-200 bg-white px-3 py-2 text-sm font-semibold text-brand-800 hover:bg-brand-50">Armar pedido de stock</Link>
           </>}
           <Link
             href={`/ensambles/${id}/edit`}
@@ -176,7 +176,7 @@ export default async function EnsambleDetailPage({
                   key={model}
                   href={{ pathname: `/ensambles/${id}`, query: { modelo: model, ...(compararContra != null && { proveedor: compararContra }) } }}
                   aria-current={model === modelo ? 'page' : undefined}
-                  className={`rounded-md border px-2.5 py-1.5 text-xs ${model === modelo ? 'border-blue-300 bg-blue-50 font-semibold text-blue-800' : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300'}`}
+                  className={`rounded-md border px-2.5 py-1.5 text-xs ${model === modelo ? 'border-brand-300 bg-brand-50 font-semibold text-brand-800' : 'border-slate-200 bg-white text-slate-700 hover:border-brand-300'}`}
                 >
                   {shortModel(model)}
                 </Link>
@@ -209,7 +209,7 @@ export default async function EnsambleDetailPage({
             <div className="sm:col-span-3">
               <p className="text-gray-500 text-xs uppercase tracking-wide mb-1">Fuente</p>
               <a href={ensamble.sourceUrl} target="_blank" rel="noopener noreferrer"
-                className="text-blue-600 hover:underline text-xs break-all">
+                className="text-brand-600 hover:underline text-xs break-all">
                 {ensamble.sourceUrl}
                 <span aria-hidden="true"> ↗</span>
                 <span className="sr-only"> (abre en otra pestaña)</span>
@@ -327,13 +327,13 @@ export default async function EnsambleDetailPage({
                           key={comp.id}
                           id={ficha ? `catalogo-componente-${comp.id}` : undefined}
                           tabIndex={ficha ? -1 : undefined}
-                          className="scroll-m-4 hover:bg-gray-50 focus:bg-blue-50"
+                          className="scroll-m-4 hover:bg-gray-50 focus:bg-brand-50"
                         >
                           <td className="px-2 py-2 text-right text-gray-500">{comp.quantity}×</td>
                           <td className="px-2 py-2">
                             <Link
                               href={`/products/${c.id}`}
-                              className={`font-medium hover:text-blue-600 ${c.discontinuedAt ? 'text-gray-500 line-through' : 'text-gray-900'}`}
+                              className={`font-medium hover:text-brand-600 ${c.discontinuedAt ? 'text-gray-500 line-through' : 'text-gray-900'}`}
                             >
                               {nombreInterno(c)}
                             </Link>
@@ -364,7 +364,7 @@ export default async function EnsambleDetailPage({
                               <QuickEditProduct
                                 cfg={cfg}
                                 activeSupplierId={compararContra}
-                                triggerClassName="text-xs text-blue-600 hover:text-blue-800 font-medium"
+                                triggerClassName="text-xs text-brand-600 hover:text-brand-800 font-medium"
                                 packQty={comp.quantity}
                                 product={costD}
                               />

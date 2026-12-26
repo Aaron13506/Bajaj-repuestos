@@ -57,13 +57,13 @@ export default function AddComponentForm({ ensambleId, existingGroups, action }:
           value={search}
           onChange={e => setSearch(e.target.value)}
           placeholder="Buscar pieza por nombre o código (2+ letras)..."
-          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 mb-1"
+          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 mb-1"
         />
         <select
           name="productId"
           aria-label="Pieza"
           required
-          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
         >
           <option value="">Seleccionar pieza...</option>
           {filtered.map(p => (
@@ -86,7 +86,7 @@ export default function AddComponentForm({ ensambleId, existingGroups, action }:
             name="groupName"
             list="existing-groups"
             placeholder="Ej: Fasteners, Spring..."
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
           />
           <datalist id="existing-groups">
             {existingGroups.map(g => <option key={g} value={g} />)}
@@ -99,13 +99,13 @@ export default function AddComponentForm({ ensambleId, existingGroups, action }:
             type="number"
             min="1"
             defaultValue="1"
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
           />
         </label>
       </div>
 
       <PendingButton
-        className="w-full bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
+        className="w-full bg-brand-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-brand-700 transition-colors"
       >
         + Agregar
       </PendingButton>

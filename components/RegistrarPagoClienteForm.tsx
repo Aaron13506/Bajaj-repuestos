@@ -46,12 +46,12 @@ export default function RegistrarPagoClienteForm({ action, methods, modoBcv, sal
 
             <label className="block">
               <span className="block text-xs font-medium text-gray-600 mb-1">Fecha</span>
-              <CampoFecha name="fecha" className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+              <CampoFecha name="fecha" className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
             </label>
 
             <label className="block">
               <span className="block text-xs font-medium text-gray-600 mb-1">Nota (opcional)</span>
-              <input type="text" name="descripcion" placeholder="Liquidación, cuota, etc." className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500" />
+              <input type="text" name="descripcion" placeholder="Liquidación, cuota, etc." className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
             </label>
 
             {error && (

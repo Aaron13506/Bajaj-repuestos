@@ -51,7 +51,7 @@ export default function MarcarDescontinuados() {
           onChange={e => setTexto(e.target.value)}
           rows={10}
           placeholder={'GL131827\nDJ191026\nJL581023'}
-          className="w-full border border-gray-300 rounded-lg px-3 py-2 font-mono text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          className="w-full border border-gray-300 rounded-lg px-3 py-2 font-mono text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
         />
       </div>
 

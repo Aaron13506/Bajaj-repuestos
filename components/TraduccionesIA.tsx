@@ -74,7 +74,7 @@ function SubmitButton() {
     <button
       type="submit"
       disabled={pending}
-      className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50"
+      className="px-4 py-2 text-sm bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition-colors font-medium disabled:opacity-50"
     >
       {pending ? 'Guardando...' : 'Cargar traducciones'}
     </button>
@@ -285,7 +285,7 @@ export default function TraduccionesIA({
                 value={buscar}
                 onChange={e => setBuscar(e.target.value)}
                 placeholder="Buscar pieza o ensamble por código o nombre…"
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
               />
               {q.length > 0 && (
                 <p role="status" className="text-xs mt-1.5">
@@ -296,7 +296,7 @@ export default function TraduccionesIA({
                       {conHits.reduce((s, g) => s + g.hits, 0)} coincidencia
                       {conHits.reduce((s, g) => s + g.hits, 0) === 1 ? '' : 's'} en {conHits.length}{' '}
                       {conHits.length === 1 ? 'grupo' : 'grupos'}.{' '}
-                      <button type="button" onClick={() => setBuscar('')} className="text-blue-600 hover:underline">
+                      <button type="button" onClick={() => setBuscar('')} className="text-brand-600 hover:underline">
                         Ver todos
                       </button>
                     </span>
@@ -315,14 +315,14 @@ export default function TraduccionesIA({
                   aria-pressed={modoTodo}
                   className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
                     modoTodo
-                      ? 'bg-blue-600 text-white border-blue-600'
+                      ? 'bg-brand-600 text-white border-brand-600'
                       : totales.faltan === 0
                         ? 'bg-green-50 text-green-700 border-green-200 hover:bg-green-100'
                         : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'
                   }`}
                 >
                   {totales.faltan === 0 ? '✓ ' : ''}Todo ({contexto})
-                  <span className={`ml-1.5 ${modoTodo ? 'text-blue-100' : 'text-gray-500'}`}>
+                  <span className={`ml-1.5 ${modoTodo ? 'text-brand-100' : 'text-gray-500'}`}>
                     {totales.faltan > 0 ? `${totales.faltan}/${totales.total}` : totales.total}
                   </span>
                 </button>
@@ -337,7 +337,7 @@ export default function TraduccionesIA({
                     aria-pressed={seleccionado}
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
                       seleccionado
-                        ? 'bg-blue-600 text-white border-blue-600'
+                        ? 'bg-brand-600 text-white border-brand-600'
                         : g.faltan === 0
                           ? 'bg-green-50 text-green-700 border-green-200 hover:bg-green-100'
                           : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'
@@ -345,7 +345,7 @@ export default function TraduccionesIA({
                   >
                     {g.faltan === 0 ? '✓ ' : ''}
                     {g.titulo}
-                    <span className={`ml-1.5 ${seleccionado ? 'text-blue-100' : 'text-gray-500'}`}>
+                    <span className={`ml-1.5 ${seleccionado ? 'text-brand-100' : 'text-gray-500'}`}>
                       {g.faltan > 0 ? `${g.faltan}/${g.total}` : g.total}
                     </span>
                   </button>
@@ -380,7 +380,7 @@ export default function TraduccionesIA({
                       type="checkbox"
                       checked={onlyMissing}
                       onChange={e => setOnlyMissing(e.target.checked)}
-                      className="accent-blue-600"
+                      className="accent-brand-600"
                     />
                     solo sin traducir
                   </label>
@@ -388,7 +388,7 @@ export default function TraduccionesIA({
                     type="button"
                     onClick={() => copy(listJson, 'list')}
                     disabled={cantidadVisible === 0}
-                    className="-my-1 px-2 py-1 rounded text-xs text-blue-600 hover:underline hover:bg-blue-50 disabled:opacity-40"
+                    className="-my-1 px-2 py-1 rounded text-xs text-brand-600 hover:underline hover:bg-brand-50 disabled:opacity-40"
                   >
                     {copied === 'list' ? '¡Copiado!' : 'Copiar'}
                   </button>
@@ -412,7 +412,7 @@ export default function TraduccionesIA({
                 <button
                   type="button"
                   onClick={() => copy(TRANSLATION_PROMPT, 'prompt')}
-                  className="-my-1 px-2 py-1 rounded text-xs text-blue-600 hover:underline hover:bg-blue-50"
+                  className="-my-1 px-2 py-1 rounded text-xs text-brand-600 hover:underline hover:bg-brand-50"
                 >
                   {copied === 'prompt' ? '¡Copiado!' : 'Copiar'}
                 </button>
@@ -439,7 +439,7 @@ export default function TraduccionesIA({
               name="json"
               rows={8}
               placeholder="Pegá acá la respuesta de la IA (o solo el bloque JSON)"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-y"
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-brand-500 focus:border-brand-500 resize-y"
             />
             <div className="flex justify-end">
               <SubmitButton />

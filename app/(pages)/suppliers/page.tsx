@@ -30,7 +30,7 @@ export default async function SuppliersPage() {
               name="name"
               required
               placeholder="Ej: Boodmo"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
             />
           </label>
           <label>
@@ -38,7 +38,7 @@ export default async function SuppliersPage() {
             <select
               name="origen"
               defaultValue="india"
-              className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
             >
               <option value="india">🇮🇳 India</option>
               <option value="china">🇨🇳 China</option>
@@ -49,7 +49,7 @@ export default async function SuppliersPage() {
             <select
               name="inbound"
               defaultValue="shoppre"
-              className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
             >
               {INBOUNDS.map(i => (
                 <option key={i.value} value={i.value}>{i.icon} {i.label}</option>
@@ -65,11 +65,11 @@ export default async function SuppliersPage() {
               step="0.01"
               placeholder="500"
               aria-describedby="fob-ayuda"
-              className="w-24 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              className="w-24 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
             />
           </label>
           <PendingButton
-            className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
+            className="bg-brand-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-brand-700 transition-colors"
           >
             Agregar
           </PendingButton>
@@ -102,7 +102,7 @@ export default async function SuppliersPage() {
                       name="name"
                       defaultValue={s.name}
                       required
-                      className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
                     />
                   </label>
                   <label>
@@ -110,7 +110,7 @@ export default async function SuppliersPage() {
                     <select
                       name="origen"
                       defaultValue={s.origen}
-                      className="border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      className="border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
                     >
                       <option value="india">🇮🇳 India</option>
                       <option value="china">🇨🇳 China</option>
@@ -121,7 +121,7 @@ export default async function SuppliersPage() {
                     <select
                       name="inbound"
                       defaultValue={inbound}
-                      className="border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      className="border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
                     >
                       {INBOUNDS.map(i => (
                         <option key={i.value} value={i.value}>{i.icon} {i.label}</option>
@@ -138,11 +138,11 @@ export default async function SuppliersPage() {
                       defaultValue={s.fobUsd != null ? parseFloat(s.fobUsd.toString()) : ''}
                       placeholder="default"
                       aria-describedby="fob-ayuda"
-                      className="w-24 border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      className="w-24 border border-gray-300 rounded-lg px-2 py-1.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
                     />
                   </label>
                   <PendingButton
-                    className="text-sm text-blue-600 hover:text-blue-800 font-medium px-2 py-1.5 shrink-0"
+                    className="text-sm text-brand-600 hover:text-brand-800 font-medium px-2 py-1.5 shrink-0"
                   >
                     Guardar
                   </PendingButton>

@@ -253,7 +253,7 @@ export default async function ProductDetailPage({
             <div className="sm:col-span-2">
               <p className="text-gray-500 text-xs uppercase tracking-wide mb-1">Fuente</p>
               <a href={product.sourceUrl} target="_blank" rel="noopener noreferrer"
-                className="text-blue-600 hover:underline text-xs break-all">
+                className="text-brand-600 hover:underline text-xs break-all">
                 {product.sourceUrl}
                 <span aria-hidden="true"> ↗</span>
                 <span className="sr-only"> (abre en otra pestaña)</span>
@@ -385,7 +385,7 @@ export default async function ProductDetailPage({
               <span>Margen</span>
               <span>{product.margin != null ? `${+(product.margin * 100).toFixed(2)}%` : '—'}</span>
             </div>
-            <div className="flex justify-between py-2 text-blue-700 font-bold text-base">
+            <div className="flex justify-between py-2 text-brand-700 font-bold text-base">
               <span>Precio venta (USD)</span>
               <span>${(breakdown.priceUsd ?? parseFloat(product.price.toString())).toFixed(2)}</span>
             </div>
@@ -410,7 +410,7 @@ export default async function ProductDetailPage({
           <div className="space-y-2 mb-1">
             {product.assemblies.map(a => (
               <div key={a.id} className="flex flex-wrap items-center justify-between gap-x-3 text-sm">
-                <Link href={`/ensambles/${a.ensamble.id}`} className="text-blue-600 hover:underline font-medium">
+                <Link href={`/ensambles/${a.ensamble.id}`} className="text-brand-600 hover:underline font-medium">
                   {nombreEnsambleInterno(a.ensamble)}
                   <span className="ml-2 text-xs font-normal text-gray-500">
                     {formatModels(toModelIds(a.ensamble.compatibleModels))}
@@ -560,9 +560,9 @@ function MovimientosStock({ movs }: { movs: MovStockFila[] }) {
                   <td className="py-2 pr-4 text-right font-mono tabular-nums text-gray-900">{m.saldo}</td>
                   <td className="py-2 text-gray-600">
                     <span className="flex flex-wrap gap-x-3">
-                      {m.envioId != null && <Link href={`/envios/${m.envioId}`} className="text-blue-600 hover:underline">Caja #{m.envioId}</Link>}
+                      {m.envioId != null && <Link href={`/envios/${m.envioId}`} className="text-brand-600 hover:underline">Caja #{m.envioId}</Link>}
                       {m.pedidoId != null && (
-                        <Link href={`/${m.pedido?.tipo === 'venta' ? 'ventas' : 'presupuestos'}/${m.pedidoId}`} className="text-blue-600 hover:underline">
+                        <Link href={`/${m.pedido?.tipo === 'venta' ? 'ventas' : 'presupuestos'}/${m.pedidoId}`} className="text-brand-600 hover:underline">
                           {m.pedido?.tipo === 'venta' ? 'Venta' : 'Pedido'} #{m.pedidoId}
                         </Link>
                       )}

@@ -1,12 +1,12 @@
 import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import {
-  DARK,
+  INK,
   MARGIN,
   TABLE_STYLES,
   drawBrand,
+  drawBrandRule,
   drawLabeledValue,
-  drawRule,
   ensureSpace,
   newDoc,
   tableEndY,
@@ -25,7 +25,7 @@ export function buildProveedorPdf(data: ProveedorPdfData): jsPDF {
 
   drawBrand(doc, y)
   y += 8
-  drawRule(doc, y)
+  drawBrandRule(doc, y)
   y += 9
 
   drawLabeledValue(doc, y, 'ORDEN PARA PROVEEDOR', data.clientName)
@@ -53,7 +53,7 @@ export function buildProveedorPdf(data: ProveedorPdfData): jsPDF {
 
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(11)
-  doc.setTextColor(DARK)
+  doc.setTextColor(...INK)
   doc.text('Total qty', MARGIN, y)
   doc.text(String(data.totalQty), pageWidth - MARGIN, y, { align: 'right' })
 

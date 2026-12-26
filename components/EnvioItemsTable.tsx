@@ -136,7 +136,7 @@ function Th({
         }`}
       >
         {children}
-        <span aria-hidden="true" className={activa ? 'text-blue-600' : 'text-gray-500'}>
+        <span aria-hidden="true" className={activa ? 'text-brand-600' : 'text-gray-500'}>
           {activa ? (orden.dir === 'asc' ? '▲' : '▼') : '↕'}
         </span>
       </button>
@@ -489,7 +489,7 @@ export default function EnvioItemsTable({
             type="button"
             onClick={() => setAbiertos(todoAbierto ? [] : grupos.map(g => g.pedidoId))}
             aria-expanded={todoAbierto}
-            className="min-h-9 text-blue-700 underline underline-offset-2 hover:no-underline"
+            className="min-h-9 text-brand-700 underline underline-offset-2 hover:no-underline"
           >
             {todoAbierto ? 'Contraer todo' : 'Expandir todo'}
           </button>
@@ -556,7 +556,7 @@ export default function EnvioItemsTable({
                       <span aria-hidden="true" className={`text-gray-500 text-xs transition-transform shrink-0 ${abierto ? 'rotate-90' : ''}`}>
                         ▶
                       </span>
-                      <span className="text-sm font-semibold text-gray-900 group-hover:text-blue-700">
+                      <span className="text-sm font-semibold text-gray-900 group-hover:text-brand-700">
                         #{pedidoId} · {its[0].clientName}
                       </span>
                       <span className="text-xs text-gray-600">
@@ -585,7 +585,7 @@ export default function EnvioItemsTable({
                         if (e.target.value === MIXTO) return
                         aplicarA(its, { shippingStatus: e.target.value })
                       }}
-                      className={`w-full rounded-full px-2 py-1 text-xs font-semibold border-0 cursor-pointer focus:ring-2 focus:ring-blue-500 ${
+                      className={`w-full rounded-full px-2 py-1 text-xs font-semibold border-0 cursor-pointer focus:ring-2 focus:ring-brand-500 ${
                         statusComun !== undefined ? shippingStatusMeta(statusComun).badge : 'bg-white text-gray-500 border border-gray-300'
                       }`}
                     >
@@ -612,7 +612,7 @@ export default function EnvioItemsTable({
                           if (d) moverPresupuesto(pedidoId, its[0].clientName, d.id)
                         }}
                         aria-label={`Mover el pedido #${pedidoId} (${its[0].clientName}) a otra caja, con la etapa que tiene`}
-                        className="ml-1 min-h-8 text-xs text-blue-700 bg-transparent border-0 rounded cursor-pointer focus:ring-2 focus:ring-blue-500 py-0 pl-1 pr-6"
+                        className="ml-1 min-h-8 text-xs text-brand-700 bg-transparent border-0 rounded cursor-pointer focus:ring-2 focus:ring-brand-500 py-0 pl-1 pr-6"
                       >
                         <option value="">Mover a…</option>
                         {destinos.map(d => <option key={d.id} value={d.id}>{d.nombre}</option>)}
@@ -703,7 +703,7 @@ export default function EnvioItemsTable({
                           disabled={guardando || bloqueada}
                           value={v.shippingStatus}
                           onChange={e => aplicarA([it], { shippingStatus: e.target.value })}
-                          className={`w-full text-xs font-semibold rounded-full pl-2.5 pr-6 py-1 border-0 cursor-pointer focus:ring-2 focus:ring-blue-500 ${shippingStatusMeta(v.shippingStatus).badge}`}
+                          className={`w-full text-xs font-semibold rounded-full pl-2.5 pr-6 py-1 border-0 cursor-pointer focus:ring-2 focus:ring-brand-500 ${shippingStatusMeta(v.shippingStatus).badge}`}
                         >
                           {etapasPara(routeStages(ruta), [it]).map(s => (
                             <option key={s.value} value={s.value}>{s.icon} {s.label}</option>

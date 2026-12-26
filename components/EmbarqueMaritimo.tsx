@@ -513,7 +513,7 @@ export default function EmbarqueMaritimo({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
           <select
             aria-label="Moto"
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
             value={modelFilter}
             onChange={e => { setModelFilter(e.target.value); selectAssembly(null) }}
           >
@@ -526,7 +526,7 @@ export default function EmbarqueMaritimo({
             value={asmSearch}
             onChange={e => setAsmSearch(e.target.value)}
             placeholder="Buscar ensamble por nombre o código…"
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
           />
         </div>
 
@@ -615,7 +615,7 @@ export default function EmbarqueMaritimo({
                                 checked={!!checked[c.id] && !bloqueada}
                                 disabled={bloqueada}
                                 onChange={e => setChecked(prev => ({ ...prev, [c.id]: e.target.checked }))}
-                                className="w-4 h-4 rounded border-gray-300 text-blue-600 shrink-0 disabled:cursor-not-allowed"
+                                className="w-4 h-4 rounded border-gray-300 text-brand-600 shrink-0 disabled:cursor-not-allowed"
                               />
                               <span className="flex-1 min-w-0">
                                 <span className={`text-sm ${c.child.descontinuada ? 'text-gray-500 line-through' : 'text-gray-900'}`}>
@@ -756,7 +756,7 @@ export default function EmbarqueMaritimo({
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Buscar por nombre o código…"
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
           />
           {resultados.length > 0 && (
             <div className="absolute z-10 top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg divide-y divide-gray-50 overflow-hidden max-h-96 overflow-y-auto">
@@ -840,7 +840,7 @@ export default function EmbarqueMaritimo({
                         }])
                         setSearch('')
                       }}
-                      className="shrink-0 text-sm bg-blue-600 text-white px-3 py-1 rounded-lg hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                      className="shrink-0 text-sm bg-brand-600 text-white px-3 py-1 rounded-lg hover:bg-brand-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                     >
                       {r.descontinuada ? 'No se fabrica' : yaLlevas > 0 ? '+1' : paso > 1 ? `Agregar ${paso}` : 'Agregar'}
                     </button>
@@ -905,7 +905,7 @@ export default function EmbarqueMaritimo({
                     <td className="px-4 py-2.5">
                       <Link
                         href={`/products/${l.productId}`}
-                        className={`hover:text-blue-600 ${l.descontinuada ? 'text-gray-500 line-through' : 'text-gray-900'}`}
+                        className={`hover:text-brand-600 ${l.descontinuada ? 'text-gray-500 line-through' : 'text-gray-900'}`}
                       >
                         {l.nameEs}
                       </Link>
@@ -1105,7 +1105,7 @@ export default function EmbarqueMaritimo({
                 onClick={guardar}
                 disabled={guardando || pending || bloqueadas.length > 0}
                 title={bloqueadas.length > 0 ? 'Hay piezas descontinuadas en la caja' : undefined}
-                className="px-4 py-1.5 text-sm bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 disabled:opacity-40 transition-colors"
+                className="px-4 py-1.5 text-sm bg-brand-600 text-white rounded-lg font-medium hover:bg-brand-700 disabled:opacity-40 transition-colors"
               >
                 {guardando ? 'Guardando…' : 'Guardar'}
               </button>

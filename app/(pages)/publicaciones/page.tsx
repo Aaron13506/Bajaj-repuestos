@@ -195,7 +195,7 @@ export default async function PublicacionesPage({
               <>
                 BCV <span className="font-mono font-semibold">{bcvRate.toFixed(2)}</span> · Brecha{' '}
                 <span className="font-mono">{brechaPct.toFixed(1)}%</span> → Escalón{' '}
-                <span className="font-mono font-bold text-blue-700">{escalon}%</span>
+                <span className="font-mono font-bold text-brand-700">{escalon}%</span>
               </>
             ) : (
               <span className="text-red-700 font-medium">Sin tasa BCV en /config</span>
@@ -224,7 +224,7 @@ export default async function PublicacionesPage({
         </div>
         <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
           <p className="text-xs text-gray-500">Listas por publicar</p>
-          <p className="text-2xl font-bold text-blue-700 mt-1">
+          <p className="text-2xl font-bold text-brand-700 mt-1">
             {resMl.porPublicar} <span className="text-sm font-normal text-gray-400">/</span> {resFb.porPublicar}
           </p>
         </div>

@@ -381,12 +381,12 @@ export default function FichaVentaPanel({
             {precioMl ? `Cubre comisión ML (${precioMl.comisionPct}%)` : 'Sin tasa BCV'}
           </p>
         </div>
-        <div className="rounded-lg border border-blue-200 bg-blue-50/50 p-3">
-          <p className="text-[11px] uppercase tracking-wide text-blue-800">Facebook Marketplace (BCV)</p>
-          <p className="text-lg font-bold font-mono text-blue-900 mt-0.5">
+        <div className="rounded-lg border border-brand-200 bg-brand-50/50 p-3">
+          <p className="text-[11px] uppercase tracking-wide text-brand-800">Facebook Marketplace (BCV)</p>
+          <p className="text-lg font-bold font-mono text-brand-900 mt-0.5">
             {precioFb ? `$${precioFb.precioCanalBcv}` : '—'}
           </p>
-          <p className="text-[11px] text-blue-700">
+          <p className="text-[11px] text-brand-700">
             {precioFb
               ? `Entero ↑ · escalón ${precioFb.escalonPct}% · Bs. ${precioFb.precioCanalBs.toLocaleString('es-VE', { maximumFractionDigits: 0 })}`
               : 'Sin tasa BCV'}
@@ -438,7 +438,7 @@ export default function FichaVentaPanel({
           role="group"
           aria-label="Zona para pegar fotos: enfocá y apretá Ctrl+V"
           onPaste={onPasteFoto}
-          className="rounded-lg border-2 border-dashed border-gray-300 px-4 py-3 text-center text-xs text-gray-500 outline-none focus:border-blue-500 focus:bg-blue-50/30 cursor-text"
+          className="rounded-lg border-2 border-dashed border-gray-300 px-4 py-3 text-center text-xs text-gray-500 outline-none focus:border-brand-500 focus:bg-brand-50/30 cursor-text"
         >
           {subiendoFoto
             ? 'Subiendo imagen a S3…'
@@ -457,7 +457,7 @@ export default function FichaVentaPanel({
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={foto.url} alt="" className="w-full h-full object-contain" />
                   {idx === 0 && (
-                    <span className="absolute top-1 left-1 text-[10px] font-semibold bg-blue-600 text-white px-1.5 py-0.5 rounded">
+                    <span className="absolute top-1 left-1 text-[10px] font-semibold bg-brand-600 text-white px-1.5 py-0.5 rounded">
                       Portada
                     </span>
                   )}
@@ -468,7 +468,7 @@ export default function FichaVentaPanel({
                       type="button"
                       disabled={accionFoto.pending}
                       onClick={() => accionFoto.ejecutar(() => hacerPortadaFoto(productId, foto.id))}
-                      className="text-blue-600 hover:underline disabled:opacity-50"
+                      className="text-brand-600 hover:underline disabled:opacity-50"
                     >
                       Portada
                     </button>
@@ -515,7 +515,7 @@ export default function FichaVentaPanel({
           <button
             type="button"
             onClick={autogenerarBorrador}
-            className="text-xs font-medium text-blue-600 hover:text-blue-700 hover:underline"
+            className="text-xs font-medium text-brand-600 hover:text-brand-700 hover:underline"
           >
             Generar borrador desde el catálogo
           </button>
@@ -592,7 +592,7 @@ export default function FichaVentaPanel({
                     ? 'Ej. Bomba de Gasolina Para Bajaj Pulsar N250'
                     : 'Ej. Pastillas Freno Delantero Pulsar N250 Bajaj Original'
               }
-              className={`w-full rounded-lg border px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 ${
+              className={`w-full rounded-lg border px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 ${
                 tituloPasado ? 'border-red-400' : 'border-gray-300'
               }`}
             />
@@ -607,7 +607,7 @@ export default function FichaVentaPanel({
               name="tipoProducto"
               value={tipoProducto}
               onChange={e => onCambiarTipoProducto(e.target.value as TipoProductoVenta)}
-              className="w-full rounded-lg border border-gray-300 px-2.5 py-2 text-sm bg-white focus:ring-2 focus:ring-blue-500"
+              className="w-full rounded-lg border border-gray-300 px-2.5 py-2 text-sm bg-white focus:ring-2 focus:ring-brand-500"
             >
               {TIPOS_PRODUCTO_VENTA.map(t => (
                 <option key={t} value={t}>
@@ -627,7 +627,7 @@ export default function FichaVentaPanel({
               type="text"
               value={marca}
               onChange={e => setMarca(e.target.value)}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500"
+              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500"
             />
             <input type="hidden" name="condicion" value={condicion} />
           </div>
@@ -644,7 +644,7 @@ export default function FichaVentaPanel({
             value={descripcion}
             onChange={e => setDescripcion(e.target.value)}
             placeholder="Descripción sencilla del producto (qué es, para qué sirve). Las etiquetas y compatibilidad van en sus secciones aparte…"
-            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm leading-relaxed focus:ring-2 focus:ring-blue-500"
+            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm leading-relaxed focus:ring-2 focus:ring-brand-500"
           />
         </div>
 
@@ -654,7 +654,7 @@ export default function FichaVentaPanel({
             type="checkbox"
             checked={listo}
             onChange={e => setListo(e.target.checked)}
-            className="h-4 w-4 accent-blue-600"
+            className="h-4 w-4 accent-brand-600"
           />
           <span className="font-medium">Ficha revisada y lista para publicar</span>
         </label>
@@ -670,7 +670,7 @@ export default function FichaVentaPanel({
                   type="checkbox"
                   checked={mlHabilitada}
                   onChange={e => setMlHabilitada(e.target.checked)}
-                  className="h-4 w-4 accent-blue-600"
+                  className="h-4 w-4 accent-brand-600"
                 />
                 MercadoLibre Venezuela
               </label>
@@ -783,7 +783,7 @@ export default function FichaVentaPanel({
                   type="checkbox"
                   checked={fbHabilitada}
                   onChange={e => setFbHabilitada(e.target.checked)}
-                  className="h-4 w-4 accent-blue-600"
+                  className="h-4 w-4 accent-brand-600"
                 />
                 Facebook Marketplace
               </label>
@@ -832,7 +832,7 @@ export default function FichaVentaPanel({
           <button
             type="submit"
             disabled={guardando || tituloPasado}
-            className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50 transition-colors"
+            className="bg-brand-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-brand-700 disabled:opacity-50 transition-colors"
           >
             {guardando ? 'Guardando…' : 'Guardar ficha de venta'}
           </button>
@@ -945,7 +945,7 @@ export default function FichaVentaPanel({
                   type="button"
                   onClick={() => copiar(`tag-${tag}`, tag)}
                   title="Clic para copiar esta etiqueta"
-                  className="px-2 py-0.5 rounded-full bg-white border border-gray-300 text-[11px] text-gray-700 hover:border-blue-400 hover:text-blue-700"
+                  className="px-2 py-0.5 rounded-full bg-white border border-gray-300 text-[11px] text-gray-700 hover:border-brand-400 hover:text-brand-700"
                 >
                   {copiado === `tag-${tag}` ? `${tag} ✓` : tag}
                 </button>

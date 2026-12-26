@@ -17,7 +17,7 @@ export default async function ConteoTelefonoPage({ params }: { params: Promise<{
   return (
     <div className="mx-auto max-w-md space-y-4 p-4">
       <div className="flex items-center justify-between gap-2">
-        <Link href="/escanear/inventario" className="flex min-h-11 items-center rounded-lg pr-3 text-sm font-semibold text-blue-700">← Inventario</Link>
+        <Link href="/escanear/inventario" className="flex min-h-11 items-center rounded-lg pr-3 text-sm font-semibold text-brand-700">← Inventario</Link>
         <h1 className="min-w-0 truncate text-right text-base font-bold text-gray-900">{titulo} · {contadas}/{vista.lineas.length}</h1>
       </div>
       {vista.cerradoAt ? (

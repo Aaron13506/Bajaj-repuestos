@@ -23,14 +23,14 @@ export default function CompraPorEnsambleLista({ datos }: { datos: CompraPorEnsa
       {datos.ensambles.length > 0 && (
         <div className="px-4 sm:px-6 py-3 flex flex-wrap items-center gap-x-4 gap-y-2">
           <a href={urlCarrito99(datos)} target="_blank" rel="noopener noreferrer"
-            className="inline-flex items-center min-h-9 px-4 py-1.5 text-sm font-semibold rounded-lg bg-blue-600 text-white hover:bg-blue-700">
+            className="inline-flex items-center min-h-9 px-4 py-1.5 text-sm font-semibold rounded-lg bg-brand-600 text-white hover:bg-brand-700">
             Abrir carrito de 99rpm con la lista<span className="sr-only"> (otra pestaña)</span>
           </a>
           <span className="text-xs text-gray-600 max-w-prose">
             Después, un clic en el marcador{' '}
             {/* Por innerHTML: React 19 bloquea los href javascript:, y un marcador es justo eso. */}
             <span dangerouslySetInnerHTML={{ __html:
-              `<a href="${MARCADOR_99RPM}" title="Arrastralo a la barra de marcadores (una sola vez)" class="font-semibold text-blue-700 underline underline-offset-2">Cargar Motokira</a>`,
+              `<a href="${MARCADOR_99RPM}" title="Arrastralo a la barra de marcadores (una sola vez)" class="font-semibold text-brand-700 underline underline-offset-2">Cargar Motokira</a>`,
             }} />{' '}
             agrega lo que falte con la cantidad exacta y te dice qué falta o sobra. Volver a tocarlo verifica, no duplica. Pagar sigue siendo a mano.
           </span>
@@ -45,7 +45,7 @@ export default function CompraPorEnsambleLista({ datos }: { datos: CompraPorEnsa
               {e.sku && <span className="ml-2 font-mono text-xs font-normal text-gray-500">{e.sku}</span>}
             </h3>
             {e.sourceUrl && (
-              <a href={e.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-700 underline underline-offset-2 hover:no-underline">
+              <a href={e.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-brand-700 underline underline-offset-2 hover:no-underline">
                 Abrir en 99rpm ↗<span className="sr-only"> (otra pestaña)</span>
               </a>
             )}
@@ -59,7 +59,7 @@ export default function CompraPorEnsambleLista({ datos }: { datos: CompraPorEnsa
               <div key={b.qty} className="rounded-lg border border-gray-200 overflow-hidden">
                 <div className="px-3 py-1.5 bg-gray-50 flex flex-wrap items-center justify-between gap-x-3 text-xs">
                   <span className="font-semibold text-gray-700">
-                    Qty <span className="font-mono text-sm text-blue-700">{b.qty}</span>
+                    Qty <span className="font-mono text-sm text-brand-700">{b.qty}</span>
                     <span className="ml-2 font-normal text-gray-500">→ Add to cart</span>
                   </span>
                   <span className="font-mono text-gray-500">

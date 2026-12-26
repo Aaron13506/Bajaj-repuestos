@@ -120,7 +120,7 @@ export default function SimuladorExpress({ pedidos, cfg }: { pedidos: PedidoOpci
                 key={f}
                 type="button"
                 onClick={() => setFuente(f)}
-                className={`px-3 py-1.5 ${fuente === f ? 'bg-blue-50 text-blue-800 font-medium' : 'bg-white text-gray-600 hover:bg-gray-50'}`}
+                className={`px-3 py-1.5 ${fuente === f ? 'bg-brand-50 text-brand-800 font-medium' : 'bg-white text-gray-600 hover:bg-gray-50'}`}
               >
                 {f === 'pedido' ? '📄 Un presupuesto' : '📋 Pegar una lista'}
               </button>
@@ -327,7 +327,7 @@ function BotonLista() {
     <button
       type="submit"
       disabled={pending}
-      className="bg-blue-600 text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50"
+      className="bg-brand-600 text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-brand-700 disabled:opacity-50"
     >
       {pending ? 'Buscando…' : 'Calcular'}
     </button>

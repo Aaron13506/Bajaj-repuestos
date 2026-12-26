@@ -122,7 +122,7 @@ export default function NumerosTramo({ tramo, titulo, sub, todos, couriers, guar
               </li>
             ))}
             {editando === 'nuevo' && (
-              <li className="rounded-lg border border-blue-200 bg-blue-50/40 px-4 py-3">
+              <li className="rounded-lg border border-brand-200 bg-brand-50/40 px-4 py-3">
                 <Edicion
                   tramo={tramo} todos={todos} reemplaza={null} couriers={couriers} guardar={guardarYCerrar}
                   inicial={null} placeholder={meta.ejemplo} transportista={meta.transportista} onCancelar={cerrar}
@@ -151,7 +151,7 @@ function Chip({ t }: { t: NumeroGuardado }) {
 }
 
 function Renglon({ t, onEditar, onQuitar }: { t: NumeroGuardado; onEditar: () => void; onQuitar: () => void }) {
-  const link = 'inline-flex min-h-6 items-center px-1 -mx-1 rounded hover:underline focus-visible:outline-2 focus-visible:outline-blue-600'
+  const link = 'inline-flex min-h-6 items-center px-1 -mx-1 rounded hover:underline focus-visible:outline-2 focus-visible:outline-brand-600'
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
@@ -164,7 +164,7 @@ function Renglon({ t, onEditar, onQuitar }: { t: NumeroGuardado; onEditar: () =>
             {t.transportista ?? 'Sin courier'}
             {t.courierCode && t.consultado && <> · consultado {t.consultado}</>}
           </span>
-          <button type="button" onClick={onEditar} className={`${link} text-blue-700`}>
+          <button type="button" onClick={onEditar} className={`${link} text-brand-700`}>
             {t.errorSeguimiento ? 'Corregir' : 'Editar'}<span className="sr-only"> el número {t.numero}</span>
           </button>
           <button type="button" onClick={onQuitar} className={`${link} text-red-700`}>
@@ -183,13 +183,13 @@ function Renglon({ t, onEditar, onQuitar }: { t: NumeroGuardado; onEditar: () =>
       )}
       {t.eventos.length > 0 && (
         <details className="mt-1.5 group">
-          <summary className="inline-flex min-h-6 items-center cursor-pointer text-xs font-medium text-blue-700 hover:underline">
+          <summary className="inline-flex min-h-6 items-center cursor-pointer text-xs font-medium text-brand-700 hover:underline">
             Ver {t.eventos.length === 1 ? 'el evento' : `los ${t.eventos.length} eventos`}
           </summary>
           <ol className="mt-2 ml-1.5 border-l-2 border-gray-200 space-y-3">
             {t.eventos.map((e, i) => (
               <li key={i} className="pl-4 relative">
-                <span aria-hidden="true" className={`absolute -left-[7px] top-1 w-3 h-3 rounded-full ring-2 ring-gray-50 ${i === 0 ? 'bg-blue-600' : 'bg-gray-300'}`} />
+                <span aria-hidden="true" className={`absolute -left-[7px] top-1 w-3 h-3 rounded-full ring-2 ring-gray-50 ${i === 0 ? 'bg-brand-600' : 'bg-gray-300'}`} />
                 <p className={`text-sm break-words ${i === 0 ? 'font-semibold text-gray-900' : 'text-gray-700'}`}>{e.detalle}</p>
                 {(e.fecha || e.lugar) && (
                   <p className="text-xs text-gray-600">
@@ -237,7 +237,7 @@ function Edicion({ tramo, todos, reemplaza, inicial, couriers, guardar, placehol
           // acción lo rechaza el número tipeado se perdía.
           id={idNumero} type="text" name={`numero_${tramo}`} value={numero} onChange={e => setNumero(e.target.value)}
           placeholder={placeholder} required autoFocus autoComplete="off" spellCheck={false}
-          className="w-56 max-w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-mono bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          className="w-56 max-w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-mono bg-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
         />
       </div>
       <div className="flex flex-col gap-1 min-w-0">

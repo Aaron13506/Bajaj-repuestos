@@ -73,7 +73,7 @@ export default async function ClienteDetailPage({
           )}
           <Link
             href={`/presupuestos/new?cliente=${cliente.id}`}
-            className="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-blue-700"
+            className="bg-brand-600 text-white px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-brand-700"
           >
             + Presupuesto
           </Link>
@@ -96,7 +96,7 @@ export default async function ClienteDetailPage({
                 name="nombre"
                 defaultValue={cliente.nombre}
                 required
-                className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
               />
             </label>
             <label className="block">
@@ -106,7 +106,7 @@ export default async function ClienteDetailPage({
                 name="telefono"
                 required
                 defaultValue={cliente.telefono ?? ''}
-                className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
               />
             </label>
             <label className="sm:col-span-2">
@@ -115,11 +115,11 @@ export default async function ClienteDetailPage({
                 name="notas"
                 defaultValue={cliente.notas ?? ''}
                 rows={2}
-                className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
               />
             </label>
             <div className="sm:col-span-2">
-              <PendingButton className="text-sm text-blue-600 hover:text-blue-800 font-medium">
+              <PendingButton className="text-sm text-brand-600 hover:text-brand-800 font-medium">
                 Guardar
               </PendingButton>
             </div>
@@ -162,7 +162,7 @@ export default async function ClienteDetailPage({
             {cliente.esperas.map(e => (
               <li key={e.id} className="px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm">
                 <span className="min-w-0">
-                  <Link href={`/products/${e.product.id}`} className="font-medium text-gray-900 hover:text-blue-600 break-words">
+                  <Link href={`/products/${e.product.id}`} className="font-medium text-gray-900 hover:text-brand-600 break-words">
                     {e.product.nameEs}
                   </Link>
                   {e.product.bajajCode && <span className="ml-2 text-xs text-gray-500">{e.product.bajajCode}</span>}
@@ -204,7 +204,7 @@ export default async function ClienteDetailPage({
               return (
                 <div key={p.id} className="px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 hover:bg-gray-50">
                   <div>
-                    <Link href={`/presupuestos/${p.id}`} className="text-sm font-medium text-gray-900 hover:text-blue-600">
+                    <Link href={`/presupuestos/${p.id}`} className="text-sm font-medium text-gray-900 hover:text-brand-600">
                       #{p.id}
                     </Link>
                     <span className="ml-2 text-xs text-gray-500">
@@ -250,7 +250,7 @@ export default async function ClienteDetailPage({
                   <td className="px-6 py-2 text-gray-500 whitespace-nowrap">{m.fecha.toISOString().slice(0, 10)}</td>
                   <td className="px-2 py-2">
                     {m.pedido && (
-                      <Link href={`/presupuestos/${m.pedido.id}`} className="text-blue-600 hover:underline">#{m.pedido.id}</Link>
+                      <Link href={`/presupuestos/${m.pedido.id}`} className="text-brand-600 hover:underline">#{m.pedido.id}</Link>
                     )}
                   </td>
                   <td className="px-2 py-2 text-gray-700">

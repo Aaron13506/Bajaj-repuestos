@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Fragment, useEffect, useRef } from 'react'
+import MotokiraLogo from './MotokiraLogo'
 
 type NavItem = { href: string; label: string; icon: React.ReactNode }
 
@@ -196,9 +197,15 @@ export default function Sidebar() {
     .sort((a, b) => b.href.length - a.href.length)[0]
 
   return (
-    <aside className="md:w-64 bg-gray-900 text-white flex flex-col shrink-0 print:hidden">
-      <div className="px-4 py-3 md:px-6 md:py-4 border-b border-gray-700">
-        <p className="text-lg md:text-xl font-bold text-white">Motokira</p>
+    <aside className="md:w-64 bg-gray-900 text-gray-50 border-t-2 border-brand-600 flex flex-col shrink-0 print:hidden">
+      <div className="px-4 py-3 md:px-5 md:py-4 border-b border-gray-800">
+        <Link
+          href="/"
+          aria-label="Motokira — Inicio"
+          className="inline-flex items-center rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-500"
+        >
+          <MotokiraLogo variant="horizontal" tone="light" className="h-5 md:h-6 w-auto" />
+        </Link>
       </div>
       <form action="/buscar" role="search" className="px-4 pt-3 md:pt-4">
         <input
@@ -207,13 +214,13 @@ export default function Sidebar() {
           name="q"
           aria-label="Buscar en todo el panel"
           placeholder="Buscar…  (Ctrl+K)"
-          className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          className="w-full bg-gray-800 border border-gray-700/80 rounded-lg px-3 py-2 text-sm text-gray-50 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
         />
       </form>
       <nav ref={nav} aria-label="Principal" className="flex md:flex-col gap-1 overflow-x-auto p-2 md:p-4 md:flex-1">
         {NAV_SECTIONS.map((section, idx) => (
           <Fragment key={section.titulo}>
-            <p className={`hidden md:block text-[11px] uppercase tracking-wider text-gray-500 px-3 pb-1 ${idx === 0 ? 'pt-1' : 'pt-3'}`}>
+            <p className={`hidden md:block text-[11px] font-medium uppercase tracking-wider text-gray-400/75 px-3 pb-1 ${idx === 0 ? 'pt-1' : 'pt-3'}`}>
               {section.titulo}
             </p>
             {section.items.map(item => {
@@ -225,8 +232,8 @@ export default function Sidebar() {
                   aria-current={isActive ? 'page' : undefined}
                   className={`flex shrink-0 items-center gap-3 whitespace-nowrap px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
                     isActive
-                      ? 'bg-blue-600 text-white'
-                      : 'text-gray-300 hover:bg-gray-800 hover:text-white'
+                      ? 'bg-brand-600 text-white shadow-sm'
+                      : 'text-gray-300 hover:bg-gray-800 hover:text-gray-50'
                   }`}
                 >
                   <span aria-hidden="true">{item.icon}</span>

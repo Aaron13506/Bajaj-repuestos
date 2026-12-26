@@ -36,7 +36,7 @@ export default function ConversionForm({ action, valor }: Props) {
   const u = parseFloat(recibido)
   const c = b > 0 && u > 0 ? convertir(b, u, daBs ? (valor ?? u / b) : 1, recibeBs) : null
 
-  const CAMPO = 'h-10 w-full border border-gray-300 rounded-lg px-3 text-base sm:text-sm text-gray-900 bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+  const CAMPO = 'h-10 w-full border border-gray-300 rounded-lg px-3 text-base sm:text-sm text-gray-900 bg-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500'
   const ETIQUETA = 'flex flex-col gap-1 text-xs font-medium text-gray-600 min-w-0'
 
   return (
@@ -103,7 +103,7 @@ export default function ConversionForm({ action, valor }: Props) {
       <div className="sm:col-span-2 flex flex-wrap items-center gap-3 pt-1">
         <button
           type="submit" disabled={isPending}
-          className="inline-flex items-center min-h-10 bg-blue-600 text-white px-5 rounded-lg text-sm font-semibold hover:bg-blue-700 disabled:opacity-40 disabled:cursor-wait transition-colors"
+          className="inline-flex items-center min-h-10 bg-brand-600 text-white px-5 rounded-lg text-sm font-semibold hover:bg-brand-700 disabled:opacity-40 disabled:cursor-wait transition-colors"
         >
           {isPending ? 'Guardando…' : 'Anotar conversión'}
         </button>

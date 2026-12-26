@@ -75,13 +75,13 @@ export default function PestanasCaja({ pestanas, inicial, etiqueta = 'Secciones 
               tabIndex={sel ? 0 : -1}
               onClick={() => abrir(p.id)}
               onKeyDown={teclas}
-              className={`shrink-0 inline-flex items-center gap-2 px-4 py-2.5 -mb-px border-b-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-blue-600 ${
-                sel ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-600 hover:text-gray-900 hover:border-gray-300'
+              className={`shrink-0 inline-flex items-center gap-2 px-4 py-2.5 -mb-px border-b-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-600 ${
+                sel ? 'border-brand-600 text-brand-700' : 'border-transparent text-gray-600 hover:text-gray-900 hover:border-gray-300'
               }`}
             >
               {p.label}
               {p.badge && (
-                <span className={`text-[11px] font-semibold px-1.5 py-0.5 rounded-full ${sel ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-600'}`}>
+                <span className={`text-[11px] font-semibold px-1.5 py-0.5 rounded-full ${sel ? 'bg-brand-100 text-brand-700' : 'bg-gray-100 text-gray-600'}`}>
                   {p.badge}
                 </span>
               )}
@@ -97,7 +97,7 @@ export default function PestanasCaja({ pestanas, inicial, etiqueta = 'Secciones 
           aria-labelledby={`tab-${p.id}`}
           hidden={p.id !== activa}
           tabIndex={0}
-          className="rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+          className="rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
         >
           {p.contenido}
         </div>

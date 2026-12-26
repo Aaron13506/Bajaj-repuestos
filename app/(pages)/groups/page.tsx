@@ -99,7 +99,7 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <h1 className="text-2xl font-bold text-gray-900">Ensambles</h1>
-        <Link href="/ensambles/new" className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors">
+        <Link href="/ensambles/new" className="bg-brand-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-brand-700 transition-colors">
           + Nuevo ensamble
         </Link>
       </div>
@@ -124,8 +124,8 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
           <p className="text-lg">{hasFilters ? 'Ningún ensamble coincide con los filtros' : 'Sin ensambles'}</p>
           <p className="text-sm mt-1">
             {hasFilters
-              ? <>Probá con otros filtros o <Link href="/groups" className="text-blue-600 hover:underline">limpiá los filtros</Link>.</>
-              : <Link href="/ensambles/new" className="text-blue-600 hover:underline">Crear el primero</Link>}
+              ? <>Probá con otros filtros o <Link href="/groups" className="text-brand-600 hover:underline">limpiá los filtros</Link>.</>
+              : <Link href="/ensambles/new" className="text-brand-600 hover:underline">Crear el primero</Link>}
           </p>
         </div>
       ) : (
@@ -155,11 +155,11 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
                       />
                     )}
                     <div className="min-w-0">
-                      <Link href={href} className="font-semibold text-gray-900 hover:text-blue-600">
+                      <Link href={href} className="font-semibold text-gray-900 hover:text-brand-600">
                         {nombreEnsambleInterno(group)}
                       </Link>
                       {modelos.length > 0 && (
-                        <span className="ml-2 text-xs font-medium text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">{formatModels(modelos)}</span>
+                        <span className="ml-2 text-xs font-medium text-brand-600 bg-brand-50 px-2 py-0.5 rounded-full">{formatModels(modelos)}</span>
                       )}
                       {tieneTraduccionEnsamble(group) && (
                         <p className="text-xs text-gray-500 truncate">{group.nameEs}</p>
@@ -171,7 +171,7 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
                       {group.componentes.length} {group.componentes.length === 1 ? 'pieza' : 'piezas'}
                       {subGroups.size > 0 && ` · ${subGroups.size} ${subGroups.size === 1 ? 'sub-grupo' : 'sub-grupos'}`}
                     </span>
-                    <Link href={href} className="text-sm text-blue-600 hover:text-blue-800 font-medium">
+                    <Link href={href} className="text-sm text-brand-600 hover:text-brand-800 font-medium">
                       Editar
                     </Link>
                   </div>
@@ -188,7 +188,7 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
                             <div key={comp.id} className="flex items-center justify-between text-sm">
                               <div className="flex items-center gap-2 min-w-0">
                                 <span className="text-gray-500 text-xs w-5 text-right shrink-0">{comp.quantity}×</span>
-                                <Link href={`/products/${comp.product.id}`} title={nombreInterno(comp.product)} className="text-gray-800 hover:text-blue-600 truncate">
+                                <Link href={`/products/${comp.product.id}`} title={nombreInterno(comp.product)} className="text-gray-800 hover:text-brand-600 truncate">
                                   {nombreInterno(comp.product)}
                                 </Link>
                                 {tieneTraduccionPieza(comp.product) && (

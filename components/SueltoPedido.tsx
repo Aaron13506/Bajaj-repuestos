@@ -92,14 +92,14 @@ export default function SueltoPedido({
     <div className="px-6 py-3 hover:bg-gray-50">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="min-w-0">
-          <Link href={`/presupuestos/${pedidoId}`} className="text-sm font-medium text-gray-900 hover:text-blue-700">
+          <Link href={`/presupuestos/${pedidoId}`} className="text-sm font-medium text-gray-900 hover:text-brand-700">
             {clientName}
           </Link>
           <span className="ml-2 text-xs text-gray-500">
             #{pedidoId} · {lineas.length} {lineas.length === 1 ? 'ítem suelto' : 'ítems sueltos'} · {usd(total)}
           </span>
           {tipo === 'propio' && (
-            <span className="ml-2 text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">
+            <span className="ml-2 text-xs font-semibold px-2 py-0.5 rounded-full bg-brand-100 text-brand-700">
               Stock propio
             </span>
           )}
@@ -124,7 +124,7 @@ export default function SueltoPedido({
               {otrasCajas.map((c, i) => (
                 <span key={c.envioId}>
                   {i > 0 && ', '}
-                  <Link href={`/envios/${c.envioId}`} className="text-blue-600 hover:underline">
+                  <Link href={`/envios/${c.envioId}`} className="text-brand-600 hover:underline">
                     {c.lineas} {c.lineas === 1 ? 'línea' : 'líneas'} en {c.nombre}
                   </Link>
                 </span>
@@ -143,7 +143,7 @@ export default function SueltoPedido({
             {abierto ? 'Ocultar' : 'Elegir líneas'}
           </button>
           <FormConResultado action={agregarTodo.bind(null, envioId, pedidoId)}>
-            <PendingButton pendingLabel="Agregando…" className="text-sm text-blue-600 hover:text-blue-800 font-medium">
+            <PendingButton pendingLabel="Agregando…" className="text-sm text-brand-600 hover:text-brand-800 font-medium">
               + Agregar
             </PendingButton>
           </FormConResultado>
@@ -156,7 +156,7 @@ export default function SueltoPedido({
             <button
               type="button"
               onClick={() => setElegidas(todas ? new Set() : new Set(lineas.map(l => l.id)))}
-              className="text-blue-600 hover:underline"
+              className="text-brand-600 hover:underline"
             >
               {todas ? 'Ninguna' : 'Todas'}
             </button>
@@ -209,7 +209,7 @@ export default function SueltoPedido({
               type="button"
               onClick={mandarElegidas}
               disabled={elegidas.size === 0 || enviando}
-              className="px-3 py-1.5 text-xs font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
+              className="px-3 py-1.5 text-xs font-medium bg-brand-600 text-white rounded-lg hover:bg-brand-700 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
             >
               {enviando ? 'Agregando…' : `Agregar ${elegidas.size || ''} ${elegidas.size === 1 ? 'línea' : 'líneas'}`.trim()}
             </button>

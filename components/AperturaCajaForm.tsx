@@ -24,7 +24,7 @@ export default function AperturaCajaForm({ action, actual }: Props) {
       <button
         type="button"
         onClick={() => { limpiarError(); setOpen(true) }}
-        className="inline-flex items-center min-h-8 text-sm text-blue-700 hover:underline"
+        className="inline-flex items-center min-h-8 text-sm text-brand-700 hover:underline"
       >
         {actual ? 'Editar apertura' : '+ Declarar saldo de apertura'}
       </button>
@@ -41,7 +41,7 @@ export default function AperturaCajaForm({ action, actual }: Props) {
               <span className="block text-xs font-medium text-gray-600 mb-1">Desde</span>
               <CampoFecha
                 name="desde" defaultValue={actual?.desde} required
-                className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
               />
             </label>
 
@@ -51,7 +51,7 @@ export default function AperturaCajaForm({ action, actual }: Props) {
                 <span className="text-sm text-gray-500 mr-1">$</span>
                 <input
                   type="number" name="saldoInicial" step="0.01" defaultValue={actual?.saldoInicial ?? ''} required data-autofocus
-                  className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-mono focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-mono focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
                 />
               </div>
             </label>
@@ -60,7 +60,7 @@ export default function AperturaCajaForm({ action, actual }: Props) {
               <span className="block text-xs font-medium text-gray-600 mb-1">En qué cuenta estaba</span>
               <select
                 name="cuenta" defaultValue={actual?.cuenta ?? ''}
-                className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
               >
                 <option value="">Sin decir (línea aparte)</option>
                 {CUENTAS.map(c => <option key={c} value={c}>{CUENTA_LABELS[c]}</option>)}
@@ -72,7 +72,7 @@ export default function AperturaCajaForm({ action, actual }: Props) {
             )}
 
             <div className="flex items-center gap-2 pt-1">
-              <button type="submit" disabled={isPending} className="flex-1 bg-blue-600 text-white px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-40 transition-colors">
+              <button type="submit" disabled={isPending} className="flex-1 bg-brand-600 text-white px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-brand-700 disabled:opacity-40 transition-colors">
                 {isPending ? 'Guardando…' : 'Guardar'}
               </button>
               <button type="button" onClick={() => setOpen(false)} className="px-3 py-1.5 rounded-lg text-sm text-gray-500 hover:bg-gray-50">

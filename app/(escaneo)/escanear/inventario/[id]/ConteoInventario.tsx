@@ -173,7 +173,7 @@ export default function ConteoInventario({ vista }: { vista: VistaConteo }) {
           placeholder="Código (o parte) o nombre + Enter"
           className="min-h-11 min-w-0 flex-1 rounded-lg border border-gray-300 px-3 font-mono text-base"
         />
-        <button type="submit" className={`${boton} rounded-lg bg-blue-600 font-semibold text-white`}>Sumar</button>
+        <button type="submit" className={`${boton} rounded-lg bg-brand-600 font-semibold text-white`}>Sumar</button>
         {!camara && <button type="button" onClick={() => setCamara(true)} className={`${boton} rounded-lg bg-gray-900 font-semibold text-white`}>Cámara</button>}
       </form>
       <p className="text-sm text-gray-600">{contadas} de {filas.length} piezas contadas · conteo ciego: lo que dice el sistema aparece al cerrar</p>

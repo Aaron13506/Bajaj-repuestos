@@ -99,9 +99,9 @@ export default function Consultar() {
           autoComplete="off"
           aria-label="Código, parte del código o nombre"
           placeholder="Código, parte del código o nombre"
-          className="min-h-11 min-w-0 flex-1 rounded-lg border border-gray-300 px-3 text-base focus:border-blue-500 focus:ring-2 focus:ring-blue-500"
+          className="min-h-11 min-w-0 flex-1 rounded-lg border border-gray-300 px-3 text-base focus:border-brand-500 focus:ring-2 focus:ring-brand-500"
         />
-        <button type="submit" className="min-h-11 rounded-lg bg-blue-600 px-4 font-semibold text-white">Buscar</button>
+        <button type="submit" className="min-h-11 rounded-lg bg-brand-600 px-4 font-semibold text-white">Buscar</button>
       </form>
       <div role="status" aria-live="polite">
         {ubicada && <p className="mb-2 rounded-lg bg-green-50 px-3 py-2 text-lg font-semibold text-green-900">{ubicada}</p>}
@@ -113,7 +113,7 @@ export default function Consultar() {
   return (
     <div className="mx-auto max-w-md space-y-4 p-4">
       <div className="flex items-center justify-between gap-2">
-        <Link href="/escanear" className="flex min-h-11 items-center rounded-lg pr-3 text-sm font-semibold text-blue-700">
+        <Link href="/escanear" className="flex min-h-11 items-center rounded-lg pr-3 text-sm font-semibold text-brand-700">
           ← Modos
         </Link>
         <h1 className="text-lg font-bold text-gray-900">Consultar</h1>
@@ -142,7 +142,7 @@ function Vista({ res, elegir, ubicar, escanearEstante }: { res: Resultado; elegi
     return (
       <div className="rounded-lg bg-red-50 px-3 py-2 text-red-800">
         <p className="font-medium"><span className="font-mono">{res.codigo}</span> no está en el catálogo.</p>
-        <Link target="_blank" href={`/products/new?sku=${encodeURIComponent(res.codigo)}`} className="mt-2 inline-flex min-h-11 items-center font-semibold text-blue-700 underline">
+        <Link target="_blank" href={`/products/new?sku=${encodeURIComponent(res.codigo)}`} className="mt-2 inline-flex min-h-11 items-center font-semibold text-brand-700 underline">
           Crear pieza
         </Link>
       </div>
@@ -201,7 +201,7 @@ function FichaCorta({ f, leidoComo, ubicar, escanearEstante }: { f: Ficha; leido
           {asignando ? (
             <form onSubmit={e => { e.preventDefault(); ubicar(f, String(new FormData(e.currentTarget).get('ubicacion') ?? '')); setAsignando(false) }} className="mt-2 flex gap-2">
               <input name="ubicacion" defaultValue={f.ubicacion ?? ''} autoFocus autoComplete="off" autoCapitalize="characters" placeholder="A-3 (vacío = sin ubicación)" aria-label="Ubicación" className="min-h-11 min-w-0 flex-1 rounded-lg border border-gray-300 px-3 font-mono text-base" />
-              <button className="min-h-11 rounded-lg bg-blue-600 px-4 font-semibold text-white">Guardar</button>
+              <button className="min-h-11 rounded-lg bg-brand-600 px-4 font-semibold text-white">Guardar</button>
             </form>
           ) : (
             <div className="mt-1 flex flex-wrap gap-2">
@@ -224,7 +224,7 @@ function FichaCorta({ f, leidoComo, ubicar, escanearEstante }: { f: Ficha; leido
           <ul className="text-sm">
             {f.enCamino.map(c => (
               <li key={c.envioId}>
-                <Link target="_blank" href={`/envios/${c.envioId}`} className="inline-flex min-h-11 items-center text-blue-700 underline">
+                <Link target="_blank" href={`/envios/${c.envioId}`} className="inline-flex min-h-11 items-center text-brand-700 underline">
                   {c.modo === 'maritimo_cbm' ? '🚢' : c.modo === 'express' ? '⚡' : '✈️'} {c.nombre} · {c.unidades} u.
                 </Link>
               </li>
@@ -238,7 +238,7 @@ function FichaCorta({ f, leidoComo, ubicar, escanearEstante }: { f: Ficha; leido
           <ul className="text-sm">
             {f.pedidos.map(p => (
               <li key={p.pedidoId}>
-                <Link target="_blank" href={`/presupuestos/${p.pedidoId}`} className="inline-flex min-h-11 items-center text-blue-700 underline">
+                <Link target="_blank" href={`/presupuestos/${p.pedidoId}`} className="inline-flex min-h-11 items-center text-brand-700 underline">
                   #{p.pedidoId} {p.cliente} · {p.cantidad} u. · {shippingStatusMeta(p.etapa).short}
                   {p.envioId != null && ` · caja #${p.envioId}`}
                 </Link>
@@ -248,10 +248,10 @@ function FichaCorta({ f, leidoComo, ubicar, escanearEstante }: { f: Ficha; leido
         </div>
       )}
       <div className="flex flex-wrap gap-4">
-        <Link href={`/escanear/medir?id=${f.id}`} className="inline-flex min-h-11 items-center font-semibold text-blue-700 underline">
+        <Link href={`/escanear/medir?id=${f.id}`} className="inline-flex min-h-11 items-center font-semibold text-brand-700 underline">
           Medir
         </Link>
-        <Link target="_blank" href={`/products/${f.id}`} className="inline-flex min-h-11 items-center font-semibold text-blue-700 underline">
+        <Link target="_blank" href={`/products/${f.id}`} className="inline-flex min-h-11 items-center font-semibold text-brand-700 underline">
           Ficha completa
         </Link>
       </div>

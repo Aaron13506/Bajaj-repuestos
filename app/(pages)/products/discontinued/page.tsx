@@ -75,7 +75,7 @@ export default async function DescontinuadosPage() {
               {marcadas.map(p => (
                 <tr key={p.id} className="hover:bg-gray-50">
                   <td className="px-4 py-2.5">
-                    <Link href={`/products/${p.id}`} className="text-gray-900 hover:text-blue-600 break-words">{p.nameEs}</Link>
+                    <Link href={`/products/${p.id}`} className="text-gray-900 hover:text-brand-600 break-words">{p.nameEs}</Link>
                     {p.bajajCode && <span className="ml-2 font-mono text-xs text-gray-500">{p.bajajCode}</span>}
                   </td>
                   <td className="px-3 py-2.5 text-xs text-gray-500 max-w-xs truncate" title={p.compatibleModels ?? ''}>

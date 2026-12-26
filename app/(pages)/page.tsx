@@ -130,7 +130,7 @@ export default async function DashboardPage() {
           <Link href="/presupuestos/new" className="inline-flex items-center justify-center min-h-10 px-4 rounded-lg text-sm font-medium text-gray-700 border border-gray-300 bg-white hover:bg-gray-50">
             Nuevo presupuesto
           </Link>
-          <Link href="/ventas/new" className="inline-flex items-center justify-center min-h-10 bg-blue-600 text-white px-4 rounded-lg text-sm font-semibold hover:bg-blue-700">
+          <Link href="/ventas/new" className="inline-flex items-center justify-center min-h-10 bg-brand-600 text-white px-4 rounded-lg text-sm font-semibold hover:bg-brand-700 transition-colors">
             Nueva venta
           </Link>
         </div>
@@ -174,7 +174,7 @@ function Novedades({ novedades, sinSeguir, consultadoEn }: {
           <h2 id="novedades-h" className="text-base font-semibold text-gray-900 text-balance">
             Desde tu última visita
             {novedades.length > 0 && (
-              <span className="ml-2 align-middle text-xs font-medium px-1.5 py-0.5 rounded-full bg-blue-600 text-white tabular-nums">
+              <span className="ml-2 align-middle text-xs font-medium px-1.5 py-0.5 rounded-full bg-brand-600 text-white tabular-nums">
                 {pl(novedades.length, 'novedad', 'novedades')}
               </span>
             )}
@@ -198,7 +198,7 @@ function Novedades({ novedades, sinSeguir, consultadoEn }: {
             return (
               <li key={n.id} className="py-3">
                 <p className="text-sm">
-                  <Link href={`/envios/${n.envioId}#tramo-${n.tramo}`} className="font-medium text-blue-700 hover:underline">{n.caja}</Link>
+                  <Link href={`/envios/${n.envioId}#tramo-${n.tramo}`} className="font-medium text-brand-700 hover:underline">{n.caja}</Link>
                   <span className="text-gray-500"> · {tramoDe(n.tramo, n.express)}</span>
                 </p>
                 {(antes || ahora) && (
@@ -289,7 +289,7 @@ function ParaHoy({ d }: { d: Awaited<ReturnType<typeof getDatos>> }) {
         <ul className="divide-y divide-gray-100">
           {filas.map(f => (
             <li key={f.key}>
-              <Link href={f.href} className="px-4 sm:px-5 py-3 flex items-center gap-3 hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-600">
+              <Link href={f.href} className="px-4 sm:px-5 py-3 flex items-center gap-3 hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600">
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm">
                     <span className={`mr-1.5 text-xs font-medium px-1.5 py-0.5 rounded-full whitespace-nowrap ${f.cls}`}>{f.tipo}</span>

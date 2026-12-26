@@ -82,7 +82,7 @@ function SubmitButton() {
     <button
       type="submit"
       disabled={pending}
-      className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50"
+      className="px-4 py-2 text-sm bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition-colors font-medium disabled:opacity-50"
     >
       {pending ? 'Importando...' : 'Importar productos'}
     </button>
@@ -121,7 +121,7 @@ export default function ImportProductsForm() {
             <button
               type="button"
               onClick={() => copy(PROMPT_TEMPLATE, 'prompt')}
-              className="-my-1 px-2 py-1 rounded text-xs text-blue-600 hover:underline hover:bg-blue-50"
+              className="-my-1 px-2 py-1 rounded text-xs text-brand-600 hover:underline hover:bg-brand-50"
             >
               {copied === 'prompt' ? '¡Copiado!' : 'Copiar'}
             </button>
@@ -134,7 +134,7 @@ export default function ImportProductsForm() {
             <button
               type="button"
               onClick={() => copy(SCHEMA_EXAMPLE, 'schema')}
-              className="-my-1 px-2 py-1 rounded text-xs text-blue-600 hover:underline hover:bg-blue-50"
+              className="-my-1 px-2 py-1 rounded text-xs text-brand-600 hover:underline hover:bg-brand-50"
             >
               {copied === 'schema' ? '¡Copiado!' : 'Copiar'}
             </button>
@@ -156,7 +156,7 @@ export default function ImportProductsForm() {
             name="json"
             rows={14}
             placeholder={SCHEMA_EXAMPLE}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-y"
+            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-brand-500 focus:border-brand-500 resize-y"
           />
           <p className="text-xs text-gray-500 mt-1">
             Soporta un ensamble con subgrupos, varios (<span className="font-mono">groups</span>) o piezas sueltas (array).
@@ -190,7 +190,7 @@ export default function ImportProductsForm() {
             </ul>
           )}
           {state.created > 0 && (
-            <Link href="/products" className="inline-block mt-3 text-sm text-blue-600 hover:underline">
+            <Link href="/products" className="inline-block mt-3 text-sm text-brand-600 hover:underline">
               Ver productos →
             </Link>
           )}

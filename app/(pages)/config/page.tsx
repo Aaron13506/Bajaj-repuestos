@@ -106,7 +106,7 @@ export default async function ConfigPage({
               {...control}
               value="true"
               defaultChecked={flag(cfg, key, meta.booleanDefault ?? false)}
-              className="accent-blue-600 h-4 w-4"
+              className="accent-brand-600 h-4 w-4"
             />
             {/* Texto fijo: esto es un Server Component, así que no puede seguir
                 al check. Lo que vale es el estado del cuadrito. */}
@@ -117,13 +117,13 @@ export default async function ConfigPage({
             {...control}
             rows={8}
             defaultValue={stored?.value || TERMINOS_DEFAULTS[key] || PIE_PUBLICACION_DEFAULTS[key] || ''}
-            className={`w-full border ${borde} rounded-lg px-3 py-2 text-sm leading-relaxed focus:ring-2 focus:ring-blue-500 focus:border-blue-500`}
+            className={`w-full border ${borde} rounded-lg px-3 py-2 text-sm leading-relaxed focus:ring-2 focus:ring-brand-500 focus:border-brand-500`}
           />
         ) : options ? (
           <select
             {...control}
             defaultValue={stored?.value || options[0]}
-            className={`w-full border ${borde} rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500`}
+            className={`w-full border ${borde} rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500`}
           >
             {options.map(o => <option key={o} value={o}>{o}</option>)}
           </select>
@@ -133,7 +133,7 @@ export default async function ConfigPage({
             inputMode={meta.rango ? 'decimal' : undefined}
             {...control}
             defaultValue={stored?.value}
-            className={`w-full border ${borde} rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500`}
+            className={`w-full border ${borde} rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500`}
           />
         )}
       </div>
@@ -262,7 +262,7 @@ export default async function ConfigPage({
         </div>
 
         <div className="mt-6 flex justify-end">
-          <PendingButton className="bg-blue-600 text-white px-6 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors">
+          <PendingButton className="bg-brand-600 text-white px-6 py-2 rounded-lg text-sm font-medium hover:bg-brand-700 transition-colors">
             Guardar cambios
           </PendingButton>
         </div>

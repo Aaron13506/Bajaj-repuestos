@@ -260,7 +260,7 @@ export default function ConteoCaja({ vista, volver, volverLista, telefono = fals
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           {volverLista && (
-            <Link href={volverLista} className="flex min-h-9 shrink-0 items-center pr-1 text-sm font-semibold text-blue-700">
+            <Link href={volverLista} className="flex min-h-9 shrink-0 items-center pr-1 text-sm font-semibold text-brand-700">
               ← Recibir
             </Link>
           )}
@@ -701,14 +701,14 @@ function FilaConteo({ f, ciego, telefono, corregir, crearHref, identificar }: {
       {f.productId == null && (
         <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
           <span className="font-semibold text-red-700">{f.codigo == null ? 'Frena el cierre hasta asignarla o descartarla.' : 'No está en el catálogo: frena el cierre.'}</span>
-          {f.codigo != null && <Link href={crearHref(f.codigo)} className="font-semibold text-blue-700 underline">Crear pieza</Link>}
+          {f.codigo != null && <Link href={crearHref(f.codigo)} className="font-semibold text-brand-700 underline">Crear pieza</Link>}
           {asignando ? (
             <form onSubmit={e => { e.preventDefault(); identificar(String(new FormData(e.currentTarget).get('codigo'))); setAsignando(false) }} className="flex items-center gap-1">
               <input name="codigo" required autoFocus placeholder="Código de la pieza" aria-label="Código de la pieza a la que corresponde" className="min-h-9 w-36 rounded-md border border-gray-300 px-2 font-mono" />
               <button className="min-h-9 rounded-md bg-gray-900 px-3 font-semibold text-white">Asignar</button>
             </form>
           ) : (
-            <button type="button" onClick={() => setAsignando(true)} className="font-semibold text-blue-700 underline">Es otra pieza…</button>
+            <button type="button" onClick={() => setAsignando(true)} className="font-semibold text-brand-700 underline">Es otra pieza…</button>
           )}
           {n !== 0 && <button type="button" onClick={() => corregir(f, 0)} className="text-gray-700 underline">Descartar</button>}
         </div>

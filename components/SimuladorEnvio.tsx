@@ -313,7 +313,7 @@ export default function SimuladorEnvio({ products, pedidos, cfg, modoInicial = '
             <div className="px-5 pb-3 divide-y divide-gray-50 border-y border-gray-100">
               {selectedPedidos.map(ped => (
                 <div key={`p-${ped.id}`} className="flex items-center gap-2 py-2">
-                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 shrink-0">
+                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-brand-100 text-brand-700 shrink-0">
                     📄 #{ped.id}
                   </span>
                   <div className="flex-1 min-w-0">
@@ -377,7 +377,7 @@ export default function SimuladorEnvio({ products, pedidos, cfg, modoInicial = '
                 value=""
                 onChange={e => e.target.value !== '' && addPedido(parseInt(e.target.value))}
                 disabled={availablePedidos.length === 0}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white disabled:bg-gray-50 disabled:text-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white disabled:bg-gray-50 disabled:text-gray-400 focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
               >
                 <option value="">
                   {pedidos.length === 0
@@ -403,7 +403,7 @@ export default function SimuladorEnvio({ products, pedidos, cfg, modoInicial = '
                 placeholder="Buscar por nombre o código…"
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
               />
               {filtered.length > 0 && (
                 <div className="absolute z-10 top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg divide-y divide-gray-50 overflow-hidden">
@@ -525,7 +525,7 @@ export default function SimuladorEnvio({ products, pedidos, cfg, modoInicial = '
                 <button
                   type="button"
                   onClick={() => setVerLegacy(true)}
-                  className="mt-2 text-xs text-gray-500 hover:text-blue-600"
+                  className="mt-2 text-xs text-gray-500 hover:text-brand-600"
                 >
                   Ver también el escenario viejo por ft³ ({usd(calcMaritimo.landedUsd)})
                 </button>
@@ -581,7 +581,7 @@ export default function SimuladorEnvio({ products, pedidos, cfg, modoInicial = '
                   </div>
                   <div>
                     <p className="text-xs text-gray-500 mb-1">Flete marítimo</p>
-                    <p className="text-lg font-bold font-mono text-blue-700">{usd(calc.maritimeUsd)}</p>
+                    <p className="text-lg font-bold font-mono text-brand-700">{usd(calc.maritimeUsd)}</p>
                   </div>
                 </div>
 
@@ -657,7 +657,7 @@ export default function SimuladorEnvio({ products, pedidos, cfg, modoInicial = '
                 </div>
                 <div>
                   <p className="text-xs text-gray-500 mb-1">Cobrable max(W,V)</p>
-                  <p className="text-lg font-bold font-mono text-blue-700">{kg(calc.chargeableKg)}</p>
+                  <p className="text-lg font-bold font-mono text-brand-700">{kg(calc.chargeableKg)}</p>
                 </div>
                 <div>
                   <p className="text-xs text-gray-500 mb-1">Aéreo / kg</p>
@@ -696,7 +696,7 @@ export default function SimuladorEnvio({ products, pedidos, cfg, modoInicial = '
               )}
 
               {tierHint && (
-                <p className={`text-xs mt-3 px-3 py-2 rounded-lg ${tierHint.tone === 'good' ? 'bg-green-50 text-green-700' : tierHint.tone === 'warn' ? 'bg-amber-50 text-amber-800' : 'bg-blue-50 text-blue-700'}`}>
+                <p className={`text-xs mt-3 px-3 py-2 rounded-lg ${tierHint.tone === 'good' ? 'bg-green-50 text-green-700' : tierHint.tone === 'warn' ? 'bg-amber-50 text-amber-800' : 'bg-brand-50 text-brand-700'}`}>
                   {tierHint.text}
                 </p>
               )}
@@ -748,7 +748,7 @@ export default function SimuladorEnvio({ products, pedidos, cfg, modoInicial = '
                 )}
                 <div className="flex justify-between pt-3 mt-2 border-t-2 border-gray-200">
                   <dt className="font-bold text-gray-900">Costo total landed</dt>
-                  <dd className="font-bold text-xl font-mono text-blue-700">{usd(calc.landedUsd)}</dd>
+                  <dd className="font-bold text-xl font-mono text-brand-700">{usd(calc.landedUsd)}</dd>
                 </div>
                 <div className="flex justify-between text-xs text-gray-500">
                   <dt>{esCbm ? 'Solo flete (marítimo + FOB)' : esMaritimo ? 'Solo flete (marítimo)' : 'Solo flete (aéreo + marítimo)'}</dt>
@@ -841,20 +841,20 @@ function ModoButton({
       onClick={onClick}
       className={`text-left px-4 py-3 rounded-lg border-2 transition-colors ${
         active
-          ? 'border-blue-500 bg-blue-50'
+          ? 'border-brand-500 bg-brand-50'
           : 'border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50'
       }`}
     >
       <div className="flex items-center gap-2">
-        <span className={`text-sm font-semibold ${active ? 'text-blue-900' : 'text-gray-700'}`}>{title}</span>
+        <span className={`text-sm font-semibold ${active ? 'text-brand-900' : 'text-gray-700'}`}>{title}</span>
         <span className={`text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded ${
-          active ? 'bg-blue-200 text-blue-800' : 'bg-gray-100 text-gray-500'
+          active ? 'bg-brand-200 text-brand-800' : 'bg-gray-100 text-gray-500'
         }`}>
           {tag}
         </span>
       </div>
       <p className="text-xs text-gray-500 mt-0.5 leading-snug">{sub}</p>
-      <p className={`mt-2 font-mono font-bold ${active ? 'text-blue-700' : 'text-gray-500'}`}>{total}</p>
+      <p className={`mt-2 font-mono font-bold ${active ? 'text-brand-700' : 'text-gray-500'}`}>{total}</p>
     </button>
   )
 }

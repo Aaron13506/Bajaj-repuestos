@@ -22,7 +22,7 @@ export default async function NuevaEsperaPage() {
   return (
     <div className="max-w-6xl">
       <div className="mb-6">
-        <Link href="/esperas" className="inline-flex items-center min-h-8 text-sm text-blue-700 hover:underline">← Lista de espera</Link>
+        <Link href="/esperas" className="inline-flex items-center min-h-8 text-sm text-brand-700 hover:underline">← Lista de espera</Link>
         <h1 className="text-2xl font-bold text-gray-900 text-balance">Anotar espera</h1>
         <p className="text-sm text-gray-500 mt-1 text-pretty">
           Un cliente preguntó por una pieza y no la pidió. Cuando llegue, aparece en Inicio para avisarle.

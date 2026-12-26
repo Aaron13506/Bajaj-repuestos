@@ -59,7 +59,7 @@ interface Props {
   resolver: (incidenciaId: number, formData: FormData) => Promise<ActionResult>
 }
 
-const cls = 'w-full border border-gray-300 rounded-lg px-2.5 py-1 text-xs focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+const cls = 'w-full border border-gray-300 rounded-lg px-2.5 py-1 text-xs focus:ring-2 focus:ring-brand-500 focus:border-brand-500'
 const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-VE', { day: '2-digit', month: 'short' })
 
 function FormReportar({
@@ -218,7 +218,7 @@ function FormResolver({
       <input type="text" name="nota" placeholder="Nota (opcional)" className={cls} />
       {error && <p role="alert" className="text-[11px] text-red-600">{error}</p>}
       <div className="flex gap-2">
-        <button type="submit" disabled={isPending} className="px-2.5 py-1 rounded-lg text-xs font-medium bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-40">
+        <button type="submit" disabled={isPending} className="px-2.5 py-1 rounded-lg text-xs font-medium bg-brand-600 text-white hover:bg-brand-700 disabled:opacity-40">
           {isPending ? 'Guardando…' : 'Resolver'}
         </button>
         <button type="button" onClick={cerrar} className="px-2 py-1 text-xs text-gray-500 hover:bg-white rounded-lg">Cancelar</button>
@@ -255,7 +255,7 @@ export default function IncidenciasLinea({ itemId, tipos, piezas = [], editarHre
           >
             ✓ {TIPO_LABELS[i.tipo]}{i.pieza ? ` · ${i.tipo === 'sin_enviar' || i.tipo === 'faltante' ? `${i.cantidad}× ` : ''}${i.pieza}` : ` · ${i.cantidad}×`} → {i.resolucion ? RESOLUCION_LABELS[i.resolucion] : ''} ({fecha(i.creadaAt)})
             {i.reposicionId != null && (
-              <> · <Link href={`/presupuestos/${i.reposicionId}`} className="text-blue-600 hover:underline">pedido #{i.reposicionId}</Link></>
+              <> · <Link href={`/presupuestos/${i.reposicionId}`} className="text-brand-600 hover:underline">pedido #{i.reposicionId}</Link></>
             )}
           </span>
         ))}
@@ -267,7 +267,7 @@ export default function IncidenciasLinea({ itemId, tipos, piezas = [], editarHre
       </div>
       {editarHref && abiertas.some(i => i.tipo === 'no_disponible' && i.pieza) && (
         <p className="mt-1 text-[11px] text-amber-800">
-          Para seguir sin esa pieza, <Link href={editarHref} className="text-blue-600 hover:underline">editá el pedido</Link> y quitala del conjunto:
+          Para seguir sin esa pieza, <Link href={editarHref} className="text-brand-600 hover:underline">editá el pedido</Link> y quitala del conjunto:
           el problema se cierra solo y las demás piezas se compran igual.
         </p>
       )}

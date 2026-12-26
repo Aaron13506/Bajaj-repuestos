@@ -33,9 +33,9 @@ interface Props {
 
 const CHIP = (activo: boolean) =>
   `inline-flex items-center gap-1.5 min-h-8 px-3 rounded-full border text-sm font-medium transition-colors ${
-    activo ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'
+    activo ? 'bg-brand-600 border-brand-600 text-white' : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'
   }`
-const LINK = 'text-blue-700 hover:underline'
+const LINK = 'text-brand-700 hover:underline'
 
 type Fila = FilaInventario & {
   familias: Set<MotoFamily>
@@ -211,7 +211,7 @@ export default async function InventarioPage({ searchParams }: Props) {
                   name="q"
                   defaultValue={e.q}
                   placeholder="Pieza, ensamble, moto o SKU"
-                  className="h-10 w-full border border-gray-300 rounded-lg px-3 text-base sm:text-sm text-gray-900 bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="h-10 w-full border border-gray-300 rounded-lg px-3 text-base sm:text-sm text-gray-900 bg-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
                 />
               </label>
               <button type="submit" className="h-10 px-4 text-sm font-medium text-gray-700 border border-gray-300 rounded-lg bg-white hover:bg-gray-50">
@@ -383,7 +383,7 @@ function PorPieza({ filas }: { filas: Fila[] }) {
                     <div className="flex gap-3 min-w-0">
                       <Miniatura src={f.ensambles[0]?.imageUrl ?? null} />
                       <div className="min-w-0">
-                        <Link href={`/products/${f.productId}`} className="font-medium text-gray-900 hover:text-blue-700 hover:underline break-words">
+                        <Link href={`/products/${f.productId}`} className="font-medium text-gray-900 hover:text-brand-700 hover:underline break-words">
                           {nombreInterno(f)}
                         </Link>
                         {tieneTraduccionPieza(f) && (
@@ -403,7 +403,7 @@ function PorPieza({ filas }: { filas: Fila[] }) {
                     {f.aqui}
                   </td>
                   <td className="px-3 py-3 text-right">
-                    <span className={`tabular-nums ${camino > 0 ? 'font-semibold text-blue-700' : 'text-gray-500'}`}>{camino}</span>
+                    <span className={`tabular-nums ${camino > 0 ? 'font-semibold text-brand-700' : 'text-gray-500'}`}>{camino}</span>
                     <span className="flex justify-end"><CajasDe f={f} /></span>
                   </td>
                   <td className="px-3 py-3 text-right"><Costo f={f} /></td>
@@ -496,7 +496,7 @@ function PorEnsamble({ filas, abiertos, termino, moto }: { filas: Fila[]; abiert
           return (
             <li key={nombre}>
               <details open={abiertos} className="group">
-                <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center gap-3 px-4 sm:px-5 py-3 hover:bg-gray-50 group-open:bg-blue-50/60">
+                <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center gap-3 px-4 sm:px-5 py-3 hover:bg-gray-50 group-open:bg-brand-50/60">
                   <Miniatura src={g.imageUrl} />
                   <span className="flex-1 min-w-0">
                     <span className="block text-sm font-semibold text-gray-900 break-words">{nombre}</span>
@@ -518,7 +518,7 @@ function PorEnsamble({ filas, abiertos, termino, moto }: { filas: Fila[]; abiert
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </summary>
-                <div className="border-t border-blue-100 px-4 sm:px-5 py-3 space-y-3">
+                <div className="border-t border-brand-100 px-4 sm:px-5 py-3 space-y-3">
                   {[...subgrupos.entries()].map(([sub, fs]) => (
                     <div key={sub || '—'}>
                       {sub && sub !== nombre && <h3 className="text-xs font-semibold text-gray-600 mb-1 break-words">{sub}</h3>}

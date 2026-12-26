@@ -23,7 +23,7 @@ export default function QrEnlace({ ruta, base, texto }: { ruta: string; base?: s
         : <div aria-hidden="true" className="size-28 shrink-0 rounded bg-gray-100" />}
       <figcaption className="text-sm text-gray-600">
         {texto}
-        <a href={ruta} className="mt-1 block font-mono text-xs text-blue-700 underline break-all">{ruta}</a>
+        <a href={ruta} className="mt-1 block font-mono text-xs text-brand-700 underline break-all">{ruta}</a>
       </figcaption>
     </figure>
   )

@@ -55,7 +55,7 @@ export default function ElegirEstante() {
           placeholder="Estante, por ejemplo A-3"
           className="min-h-11 min-w-0 flex-1 rounded-lg border border-gray-300 px-3 font-mono text-base"
         />
-        <button className="min-h-11 rounded-lg bg-blue-600 px-4 font-semibold text-white">Contar</button>
+        <button className="min-h-11 rounded-lg bg-brand-600 px-4 font-semibold text-white">Contar</button>
         {!camara && <button type="button" onClick={() => setCamara(true)} className="min-h-11 rounded-lg bg-gray-900 px-4 font-semibold text-white">Cámara</button>}
       </form>
       {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 font-medium text-red-800">{error}</p>}

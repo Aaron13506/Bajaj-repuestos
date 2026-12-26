@@ -39,7 +39,7 @@ function SubmitButton() {
     <button
       type="submit"
       disabled={pending}
-      className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium disabled:opacity-50"
+      className="px-4 py-2 text-sm bg-brand-600 text-white rounded-lg hover:bg-brand-700 transition-colors font-medium disabled:opacity-50"
     >
       {pending ? 'Importando...' : 'Importar precios'}
     </button>
@@ -77,7 +77,7 @@ export default function ImportSupplierPricesForm({ supplierId }: { supplierId: n
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
           <div className="flex items-center justify-between mb-2">
             <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide">Prompt para la IA</h2>
-            <button type="button" onClick={() => copy(PROMPT_TEMPLATE, 'prompt')} className="-my-1 px-2 py-1 rounded text-xs text-blue-600 hover:underline hover:bg-blue-50">
+            <button type="button" onClick={() => copy(PROMPT_TEMPLATE, 'prompt')} className="-my-1 px-2 py-1 rounded text-xs text-brand-600 hover:underline hover:bg-brand-50">
               {copied === 'prompt' ? '¡Copiado!' : 'Copiar'}
             </button>
           </div>
@@ -86,7 +86,7 @@ export default function ImportSupplierPricesForm({ supplierId }: { supplierId: n
         <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
           <div className="flex items-center justify-between mb-2">
             <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide">Ejemplo: array</h2>
-            <button type="button" onClick={() => copy(ARRAY_EXAMPLE, 'array')} className="-my-1 px-2 py-1 rounded text-xs text-blue-600 hover:underline hover:bg-blue-50">
+            <button type="button" onClick={() => copy(ARRAY_EXAMPLE, 'array')} className="-my-1 px-2 py-1 rounded text-xs text-brand-600 hover:underline hover:bg-brand-50">
               {copied === 'array' ? '¡Copiado!' : 'Copiar'}
             </button>
           </div>
@@ -107,7 +107,7 @@ export default function ImportSupplierPricesForm({ supplierId }: { supplierId: n
             name="json"
             rows={12}
             placeholder={ARRAY_EXAMPLE}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-y"
+            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-brand-500 focus:border-brand-500 resize-y"
           />
           <p className="text-xs text-gray-500 mt-1">
             El SKU se matchea contra el código Bajaj del catálogo. Los que no coincidan quedan listados abajo.
@@ -120,7 +120,7 @@ export default function ImportSupplierPricesForm({ supplierId }: { supplierId: n
             value="true"
             checked={isLanded}
             onChange={(e) => setIsLanded(e.target.checked)}
-            className="w-4 h-4 mt-0.5 rounded border-gray-300 text-blue-600 accent-blue-600"
+            className="w-4 h-4 mt-0.5 rounded border-gray-300 text-brand-600 accent-brand-600"
           />
           <span className="text-xs text-gray-600">
             Estos precios ya son costo <strong>landed</strong> (puesto en Venezuela, todo incluido) — no sumarles
@@ -152,7 +152,7 @@ export default function ImportSupplierPricesForm({ supplierId }: { supplierId: n
             </ul>
           )}
           {state.updated > 0 && (
-            <Link href="/products" className="inline-block mt-3 text-sm text-blue-600 hover:underline">
+            <Link href="/products" className="inline-block mt-3 text-sm text-brand-600 hover:underline">
               Ver productos →
             </Link>
           )}

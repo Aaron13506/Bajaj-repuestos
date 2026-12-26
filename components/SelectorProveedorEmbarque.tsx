@@ -44,7 +44,7 @@ export default function SelectorProveedorEmbarque({
           const v = e.target.value
           ejecutar(() => cambiarProveedor(envioId, v === '' ? null : parseInt(v)))
         }}
-        className="bg-white border border-gray-300 rounded-full px-2 py-0.5 text-xs font-medium focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:opacity-50"
+        className="bg-white border border-gray-300 rounded-full px-2 py-0.5 text-xs font-medium focus:ring-2 focus:ring-brand-500 focus:border-brand-500 disabled:opacity-50"
         title="Define el precio de cada pieza y el FOB de este embarque"
       >
         <option value="">99rpm (base ₹)</option>

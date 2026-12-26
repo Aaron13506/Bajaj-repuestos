@@ -9,7 +9,7 @@ export default async function PagesLayout({ children }: { children: React.ReactN
     <div className="flex flex-col md:flex-row h-dvh bg-gray-50">
       <a
         href="#contenido"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 bg-white text-blue-700 font-medium px-3 py-2 rounded-lg shadow"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 bg-white text-brand-700 font-medium px-3 py-2 rounded-lg shadow"
       >
         Saltar al contenido
       </a>

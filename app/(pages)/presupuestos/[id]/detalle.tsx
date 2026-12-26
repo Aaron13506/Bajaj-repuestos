@@ -657,7 +657,7 @@ export default async function DetallePedido({ params, ruta }: { params: Promise<
                 : <> · <span className={vigencia.diasRestantes <= 2 ? 'text-amber-800 font-medium' : ''}>vale hasta el {validez} ({vigencia.diasRestantes === 0 ? 'hoy' : vigencia.diasRestantes === 1 ? 'mañana' : `${vigencia.diasRestantes} días`})</span></>
             )}
             {motos && <> · <span title={motos.full}>{motos.label}</span></>}
-            {presupuesto.clienteId && <> · <Link href={`/clientes/${presupuesto.clienteId}`} className="text-blue-700 hover:underline">ver cliente</Link></>}
+            {presupuesto.clienteId && <> · <Link href={`/clientes/${presupuesto.clienteId}`} className="text-brand-700 hover:underline">ver cliente</Link></>}
           </p>
           {presupuesto.notas && <p className="text-sm text-gray-700 mt-1 break-words text-pretty"><span className="text-gray-500">Notas:</span> {presupuesto.notas}</p>}
         </div>
@@ -812,7 +812,7 @@ export default async function DetallePedido({ params, ruta }: { params: Promise<
         </div>
       )}
       {presupuesto.origen && (
-        <div className="bg-blue-50 border border-blue-200 rounded-xl px-5 py-3 mb-4 text-sm text-blue-900">
+        <div className="bg-brand-50 border border-brand-200 rounded-xl px-5 py-3 mb-4 text-sm text-brand-900">
           {presupuesto.origenMotivo === 'reposicion' ? 'Reposición del pedido' : 'Sobrante del pedido'}{' '}
           <Link href={`/presupuestos/${presupuesto.origen.id}`} className="font-semibold underline">
             #{presupuesto.origen.id} · {presupuesto.origen.clientName}
@@ -826,7 +826,7 @@ export default async function DetallePedido({ params, ruta }: { params: Promise<
         <p className="text-xs text-gray-500 mb-4">
           Pedidos que nacieron de éste:{' '}
           {presupuesto.derivados.map(d => (
-            <Link key={d.id} href={`/presupuestos/${d.id}`} className="text-blue-700 hover:underline mr-2">
+            <Link key={d.id} href={`/presupuestos/${d.id}`} className="text-brand-700 hover:underline mr-2">
               #{d.id} ({d.origenMotivo === 'reposicion' ? 'reposición' : 'sobrante'})
             </Link>
           ))}
@@ -1005,7 +1005,7 @@ export default async function DetallePedido({ params, ruta }: { params: Promise<
                           </span>
                         )}
                         {item.envio && (
-                          <Link href={`/envios/${item.envio.id}`} className="text-blue-700 hover:underline">
+                          <Link href={`/envios/${item.envio.id}`} className="text-brand-700 hover:underline">
                             caja #{item.envio.id}{item.envio.nombre ? ` ${item.envio.nombre}` : ''}
                           </Link>
                         )}
@@ -1235,7 +1235,7 @@ export default async function DetallePedido({ params, ruta }: { params: Promise<
                 </div>
                 <div>
                   <dt className="text-xs text-gray-500 mb-1">Cobrable max(W,V)</dt>
-                  <dd className="text-xl font-bold font-mono tabular-nums text-blue-700">{logistica.chargeableKg.toFixed(2)} kg</dd>
+                  <dd className="text-xl font-bold font-mono tabular-nums text-brand-700">{logistica.chargeableKg.toFixed(2)} kg</dd>
                 </div>
                 <div>
                   <dt className="text-xs text-gray-500 mb-1">Volumen</dt>

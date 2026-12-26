@@ -75,7 +75,7 @@ export default function CrearEnvioModal({ action, suppliers, reenvioDefault }: P
       <button
         type="button"
         onClick={abrir}
-        className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors shrink-0"
+        className="bg-brand-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-brand-700 transition-colors shrink-0"
       >
         + Nuevo envío
       </button>
@@ -95,7 +95,7 @@ export default function CrearEnvioModal({ action, suppliers, reenvioDefault }: P
                       key={op.value}
                       className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-sm font-medium cursor-pointer transition-colors ${
                         activo
-                          ? 'border-blue-600 bg-blue-50 text-blue-800 ring-1 ring-blue-600'
+                          ? 'border-brand-600 bg-brand-50 text-brand-800 ring-1 ring-brand-600'
                           : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
                       }`}
                     >
@@ -122,7 +122,7 @@ export default function CrearEnvioModal({ action, suppliers, reenvioDefault }: P
                 name="nombre"
                 data-autofocus
                 placeholder={modoActual.placeholder}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
               />
             </label>
 
@@ -132,7 +132,7 @@ export default function CrearEnvioModal({ action, suppliers, reenvioDefault }: P
                 name="supplierId"
                 value={supplierId}
                 onChange={e => setSupplierId(e.target.value)}
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
               >
                 <option value="">99rpm (precio base ₹)</option>
                 {proveedoresVisibles.map(sp => {
@@ -156,7 +156,7 @@ export default function CrearEnvioModal({ action, suppliers, reenvioDefault }: P
                   name="reenvio"
                   value={reenvioAereo}
                   onChange={e => setReenvioAereo(e.target.value as Reenvio)}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
                 >
                   {REENVIOS.map(rv => (
                     <option key={rv.value} value={rv.value}>{rv.label}</option>
@@ -172,7 +172,7 @@ export default function CrearEnvioModal({ action, suppliers, reenvioDefault }: P
                   name="reenvio"
                   value={reenvioExpress}
                   onChange={e => setReenvioExpress(e.target.value as Reenvio)}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
                 >
                   <option value="shoppre">Directo a Venezuela (tope $100)</option>
                   <option value="por_kilo">Por USA · DDP + One Way (sin tope)</option>
@@ -195,7 +195,7 @@ export default function CrearEnvioModal({ action, suppliers, reenvioDefault }: P
               <PendingButton
                 disabled={isPending}
                 pendingLabel="Creando…"
-                className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
+                className="bg-brand-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-brand-700 transition-colors"
               >
                 {isPending ? 'Creando…' : 'Crear envío'}
               </PendingButton>

@@ -49,11 +49,11 @@ export default function SimularTabs({ compra, ruta, express }: { compra: ReactNo
             aria-pressed={tab === t.id}
             className={`text-left px-4 py-2.5 rounded-lg border-2 transition-colors ${
               tab === t.id
-                ? 'border-blue-500 bg-blue-50'
+                ? 'border-brand-500 bg-brand-50'
                 : 'border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50'
             }`}
           >
-            <span className={`block text-sm font-semibold ${tab === t.id ? 'text-blue-900' : 'text-gray-700'}`}>
+            <span className={`block text-sm font-semibold ${tab === t.id ? 'text-brand-900' : 'text-gray-700'}`}>
               {t.titulo}
             </span>
             <span className="block text-xs text-gray-500 mt-0.5">{t.sub}</span>

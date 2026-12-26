@@ -134,7 +134,7 @@ export default function AprobarPedidoForm({
                   step="0.01"
                   value={monto ?? money(propuesto)}
                   onChange={e => setMonto(e.target.value)}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-mono focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-mono focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
                 />
               </div>
             </>
@@ -160,7 +160,7 @@ export default function AprobarPedidoForm({
             value={metodo}
             onChange={e => setMetodo(e.target.value)}
             required
-            className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
           >
             {methods.map(m => (
               <option key={m} value={m}>{m}</option>
@@ -173,7 +173,7 @@ export default function AprobarPedidoForm({
           <CampoFecha
             name="depositAt"
             defaultValue={initialDate ?? undefined}
-            className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
           />
         </label>
 

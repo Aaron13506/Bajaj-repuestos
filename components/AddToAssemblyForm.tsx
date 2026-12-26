@@ -57,13 +57,13 @@ export default function AddToAssemblyForm({ productId, action }: Props) {
           value={search}
           onChange={e => setSearch(e.target.value)}
           placeholder="Buscar ensamble por nombre o moto (2+ letras)..."
-          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 mb-1"
+          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 mb-1"
         />
         <select
           name="ensambleId"
           aria-label="Ensamble"
           required
-          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
         >
           <option value="">Seleccionar ensamble...</option>
           {filtered.map(p => (
@@ -85,7 +85,7 @@ export default function AddToAssemblyForm({ productId, action }: Props) {
           <input
             name="groupName"
             placeholder="Ej: Fasteners, Spring..."
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
           />
         </label>
         <label className="block">
@@ -95,7 +95,7 @@ export default function AddToAssemblyForm({ productId, action }: Props) {
             type="number"
             min="1"
             defaultValue="1"
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
           />
         </label>
       </div>

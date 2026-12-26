@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import BotonInstalar from '@/components/BotonInstalar'
+import MotokiraLogo from '@/components/MotokiraLogo'
 
 export const metadata = { title: 'Escanear' }
 
@@ -7,9 +8,12 @@ export const metadata = { title: 'Escanear' }
 export default function EscanearPage() {
   return (
     <div className="mx-auto flex max-w-md flex-col gap-4 p-4">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold text-gray-900">Escanear</h1>
-        <Link href="/" className="flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-blue-700">
+      <div className="flex items-center justify-between gap-2 pb-1 border-b border-gray-200">
+        <div className="flex flex-col gap-1">
+          <MotokiraLogo variant="horizontal" tone="dark" className="h-5 w-auto" />
+          <h1 className="text-xl font-bold text-gray-900">Escanear</h1>
+        </div>
+        <Link href="/" className="flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-brand-700 hover:bg-brand-50">
           Ir al panel
         </Link>
       </div>

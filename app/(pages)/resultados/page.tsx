@@ -107,7 +107,7 @@ export default async function ResultadosPage({ searchParams }: Props) {
               {meses.map(m => (
                 <tr key={m.mes}>
                   <td className="px-4 py-2">
-                    <Link href={href({ mes: m.mes })} className="text-blue-600 hover:underline capitalize">{nombreMes(m.mes)}</Link>
+                    <Link href={href({ mes: m.mes })} className="text-brand-600 hover:underline capitalize">{nombreMes(m.mes)}</Link>
                   </td>
                   <td className="px-4 py-2 text-right font-mono">
                     {m.pedidos}
@@ -118,7 +118,7 @@ export default async function ResultadosPage({ searchParams }: Props) {
                   <td className="px-4 py-2 text-right font-mono font-semibold">
                     {usd(m.margenUsd)}
                     {m.margenEstimadoUsd !== 0 && (
-                      <span className="block text-[10px] font-normal text-blue-600">{usd(m.margenEstimadoUsd)} estimado</span>
+                      <span className="block text-[10px] font-normal text-brand-600">{usd(m.margenEstimadoUsd)} estimado</span>
                     )}
                   </td>
                   <td className="px-4 py-2 text-right font-mono">{pct(m.margenPct)}</td>
@@ -147,7 +147,7 @@ export default async function ResultadosPage({ searchParams }: Props) {
                 {ESTADOS[e].label}
               </Link>
             ))}
-            {mesFiltro && <Link href={href({ estado: estadoFiltro })} className="text-blue-600 hover:underline px-1">Quitar {mesFiltro}</Link>}
+            {mesFiltro && <Link href={href({ estado: estadoFiltro })} className="text-brand-600 hover:underline px-1">Quitar {mesFiltro}</Link>}
           </div>
         </div>
         {visibles.length === 0 ? (
@@ -172,7 +172,7 @@ export default async function ResultadosPage({ searchParams }: Props) {
                 return (
                   <tr key={f.pedidoId}>
                     <td className="px-4 py-2">
-                      <Link href={`/presupuestos/${f.pedidoId}`} className="text-blue-600 hover:underline">#{f.pedidoId} {f.clientName}</Link>
+                      <Link href={`/presupuestos/${f.pedidoId}`} className="text-brand-600 hover:underline">#{f.pedidoId} {f.clientName}</Link>
                       {f.tipo === 'venta' && <span className="ml-2 text-[10px] text-gray-500">depósito</span>}
                     </td>
                     <td className="px-4 py-2">
@@ -207,7 +207,7 @@ export default async function ResultadosPage({ searchParams }: Props) {
               {conPlata.map(c => (
                 <tr key={c.pedidoId}>
                   <td className="px-4 py-2">
-                    <Link href={`/presupuestos/${c.pedidoId}`} className="text-blue-600 hover:underline">#{c.pedidoId} {c.clientName}</Link>
+                    <Link href={`/presupuestos/${c.pedidoId}`} className="text-brand-600 hover:underline">#{c.pedidoId} {c.clientName}</Link>
                   </td>
                   <td className="px-4 py-2 text-gray-500">{fecha(c.fecha)}</td>
                   <td className="px-4 py-2 text-gray-500 max-w-md truncate" title={c.motivo ?? undefined}>{c.motivo ?? ''}</td>

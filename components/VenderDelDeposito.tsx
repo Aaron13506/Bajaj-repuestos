@@ -37,7 +37,7 @@ export default function VenderDelDeposito({ piezas, unidades }: { piezas: number
 
   const corto = termino.length < 2
   const lista = !corto && hecha?.q === termino ? hecha : null
-  const cotizar = <Link href="/presupuestos/new" className="text-blue-700 hover:underline">cotizalo como presupuesto</Link>
+  const cotizar = <Link href="/presupuestos/new" className="text-brand-700 hover:underline">cotizalo como presupuesto</Link>
 
   return (
     <section aria-labelledby="vender-h" className="bg-white rounded-xl border border-gray-200 p-4 sm:p-5">
@@ -55,7 +55,7 @@ export default function VenderDelDeposito({ piezas, unidades }: { piezas: number
         value={q}
         onChange={e => setQ(e.target.value)}
         placeholder="Nombre o código de la pieza"
-        className="h-11 w-full border border-gray-300 rounded-lg px-3 text-base sm:text-sm text-gray-900 bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+        className="h-11 w-full border border-gray-300 rounded-lg px-3 text-base sm:text-sm text-gray-900 bg-white focus:ring-2 focus:ring-brand-500 focus:border-brand-500"
       />
 
       {lista && lista.piezas.length > 0 && (

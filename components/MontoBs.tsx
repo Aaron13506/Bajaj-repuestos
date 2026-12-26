@@ -77,7 +77,7 @@ export default function MontoBs({
   useEffect(() => onDolares?.(dolares), [dolares, onDolares])
 
   const completo = requerido || bs !== ''
-  const cls = 'w-full border border-gray-300 rounded-lg px-3 py-1.5 text-base sm:text-sm tabular-nums focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+  const cls = 'w-full border border-gray-300 rounded-lg px-3 py-1.5 text-base sm:text-sm tabular-nums focus:ring-2 focus:ring-brand-500 focus:border-brand-500'
   const idAyuda = `montoBs${sufijo}-ayuda`
   const falta = lado > 0
   const opciones: { valor: Opcion; titulo: string; detalle: string }[] = [
@@ -145,7 +145,7 @@ export default function MontoBs({
       )}
       {hayDiferencia && (
         <fieldset className="space-y-2 border-t border-gray-100 pt-2">
-          <legend className={`text-sm font-semibold ${falta ? 'text-amber-900' : 'text-blue-900'}`}>
+          <legend className={`text-sm font-semibold ${falta ? 'text-amber-900' : 'text-brand-900'}`}>
             {falta ? 'Faltan' : 'Sobran'} Bs {bsFmt(diferenciaBs)} ({usd(Math.abs(diferencia!))}). ¿Qué hacemos?
           </legend>
           {opciones.map(o => {
@@ -156,13 +156,13 @@ export default function MontoBs({
               <div key={o.valor} className="space-y-2">
               <label
                 className={`flex items-start gap-2.5 rounded-lg px-3 py-2 text-sm cursor-pointer ${
-                  elegida ? 'border-2 border-blue-600 bg-blue-50 text-blue-950' : 'border border-gray-300 text-gray-700 hover:bg-gray-50'
+                  elegida ? 'border-2 border-brand-600 bg-brand-50 text-brand-950' : 'border border-gray-300 text-gray-700 hover:bg-gray-50'
                 }`}
               >
                 <input
                   type="radio" name={`cierreBs${sufijo}`} checked={elegida}
                   onChange={() => setEleccion({ lado, opcion: o.valor })}
-                  className="mt-0.5 size-4 shrink-0 text-blue-600"
+                  className="mt-0.5 size-4 shrink-0 text-brand-600"
                 />
                 <span>
                   <span className="block font-semibold">{o.titulo}</span>
@@ -181,7 +181,7 @@ export default function MontoBs({
       {sugerido != null && sugerido > 0 && t > 0 && (
         <button
           type="button" onClick={() => setBs((Math.round(sugerido * t * 100) / 100).toFixed(2))}
-          className="min-h-8 text-sm text-blue-700 hover:underline"
+          className="min-h-8 text-sm text-brand-700 hover:underline"
         >
           {cierra ? 'Cobrar todo' : 'Poner'} {usd(sugerido)} = Bs {bsFmt(sugerido * t)}
         </button>

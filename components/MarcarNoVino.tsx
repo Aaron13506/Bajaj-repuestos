@@ -3,7 +3,7 @@
 // Los campos de "no vino" SKU por SKU que usa el pedido (IncidenciasLinea). En la caja se marca
 // desde el buscador por SKU de la pestaña Comprar (CompraEsperas).
 
-const cls = 'border border-gray-300 rounded-lg px-2 py-1 text-xs focus:ring-2 focus:ring-blue-500 focus:border-blue-500'
+const cls = 'border border-gray-300 rounded-lg px-2 py-1 text-xs focus:ring-2 focus:ring-brand-500 focus:border-brand-500'
 
 export interface SkuNoVino {
   /** etiquetaPieza: «Nombre (CÓDIGO)». */

@@ -2,11 +2,15 @@ import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import { type BundlePiece, groupBundlePieces } from '@/lib/bundle'
 import {
+  ACCENT,
   BRAND,
-  DARK,
   GRAY,
+  INK,
   MARGIN,
+  PAPER,
+  type Rgb,
   drawBrand,
+  drawBrandRule,
   drawLabeledValue,
   drawRule,
   ensureSpace,
@@ -67,11 +71,10 @@ const FRANJA_GAP = 2 // entre franjas
 const PAD_X = 2.5 // padding horizontal de las celdas
 const SANGRIA_PIEZA = 4 // piezas de un conjunto, debajo de su línea
 
-type Rgb = [number, number, number]
 type Celda = { content: string; colSpan?: number; styles?: Record<string, unknown> }
 
 const VERDE = { fondo: [220, 252, 231] as Rgb, texto: [22, 101, 52] as Rgb }
-const NEUTRO = { fondo: [245, 245, 245] as Rgb, texto: [DARK, DARK, DARK] as Rgb }
+const NEUTRO = { fondo: PAPER, texto: INK }
 
 // Una franja del resumen: etiqueta a la izquierda, valor a la derecha. Todas miden lo
 // mismo y dejan el mismo hueco, así varias seguidas forman una sola columna pareja.
@@ -153,7 +156,7 @@ export function buildPresupuestoPdf(data: PresupuestoPdfData): jsPDF {
   drawBrand(doc, y, true)
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(10)
-  doc.setTextColor(DARK)
+  doc.setTextColor(...INK)
   doc.text(`${data.docLabel} ${data.numero}`, pageWidth - MARGIN, y, { align: 'right' })
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(8.5)
@@ -163,7 +166,7 @@ export function buildPresupuestoPdf(data: PresupuestoPdfData): jsPDF {
     doc.text(`Válido hasta: ${data.validez}`, pageWidth - MARGIN, y + 9, { align: 'right' })
   }
   y += 14
-  drawRule(doc, y)
+  drawBrandRule(doc, y)
   y += SECCION
 
   // ── Cliente y notas
@@ -201,8 +204,8 @@ export function buildPresupuestoPdf(data: PresupuestoPdfData): jsPDF {
     body: data.items.flatMap(filasDeItem),
     theme: 'plain',
     margin: { left: MARGIN, right: MARGIN },
-    styles: { fontSize: 9, textColor: DARK, lineColor: 225, cellPadding: { top: 3, bottom: 3, left: PAD_X, right: PAD_X } },
-    headStyles: { fillColor: [245, 245, 245], textColor: 110, fontStyle: 'bold', fontSize: 7.5, lineWidth: { bottom: 0.3 }, lineColor: 200 },
+    styles: { fontSize: 9, textColor: INK, lineColor: [220, 220, 212], cellPadding: { top: 3, bottom: 3, left: PAD_X, right: PAD_X } },
+    headStyles: { fillColor: PAPER, textColor: [79, 82, 85], fontStyle: 'bold', fontSize: 7.5, lineWidth: { bottom: 0.3 }, lineColor: [199, 199, 190] },
     columnStyles: {
       1: { cellWidth: 16 },
       2: { cellWidth: 30 },
@@ -214,10 +217,10 @@ export function buildPresupuestoPdf(data: PresupuestoPdfData): jsPDF {
   y = ensureSpace(doc, tableEndY(doc) + SECCION + 2, 24)
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(11)
-  doc.setTextColor(DARK)
+  doc.setTextColor(...INK)
   doc.text(data.modoBcv ? 'Total USD (BCV)' : 'Total USD', MARGIN, y)
   doc.setFontSize(15)
-  doc.setTextColor(29, 78, 216)
+  doc.setTextColor(...ACCENT)
   doc.text(`$${data.total.toFixed(2)}`, pageWidth - MARGIN, y, { align: 'right' })
 
   const aclaraciones: [string, string | null][] = []
@@ -259,7 +262,7 @@ export function buildPresupuestoPdf(data: PresupuestoPdfData): jsPDF {
     y += 6
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(9.5)
-    doc.setTextColor(DARK)
+    doc.setTextColor(...INK)
     doc.text('Para confirmar el pedido se requiere un abono del 50%.', MARGIN, y)
   }
   y += SECCION - 2

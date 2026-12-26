@@ -1,7 +1,7 @@
 import type { Viewport } from 'next'
 import { CAPTURA } from '@/components/BotonInstalar'
 
-export const viewport: Viewport = { themeColor: '#111827' }
+export const viewport: Viewport = { themeColor: '#111315' }
 
 // La pantalla del teléfono (/escanear): sin el Sidebar de (pages), a pantalla completa y
 // pensada para una mano.

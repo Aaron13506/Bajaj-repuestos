@@ -36,7 +36,7 @@ export default async function RecibirPage() {
   return (
     <div className="mx-auto max-w-md space-y-4 p-4">
       <div className="flex items-center justify-between gap-2">
-        <Link href="/escanear" className="flex min-h-11 items-center rounded-lg pr-3 text-sm font-semibold text-blue-700">← Modos</Link>
+        <Link href="/escanear" className="flex min-h-11 items-center rounded-lg pr-3 text-sm font-semibold text-brand-700">← Modos</Link>
         <h1 className="text-lg font-bold text-gray-900">Recibir</h1>
         <span className="w-16" />
       </div>
@@ -57,11 +57,11 @@ export default async function RecibirPage() {
           <FormConResultado key={e.id} action={llegoYContar.bind(null, e.id)} className="space-y-2 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
             <div className="flex items-center gap-3">
               <span className="flex-1 font-semibold text-gray-900">{nombre(e)}</span>
-              <PendingButton pendingLabel="Abriendo…" className="min-h-11 rounded-lg bg-blue-600 px-4 font-semibold text-white disabled:opacity-50">Llegó: contar</PendingButton>
+              <PendingButton pendingLabel="Abriendo…" className="min-h-11 rounded-lg bg-brand-600 px-4 font-semibold text-white disabled:opacity-50">Llegó: contar</PendingButton>
             </div>
             {/* Opcional: para comparar contra lo que cobró el transportista. */}
             <details>
-              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-blue-700">Pesar el bulto (opcional)</summary>
+              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-brand-700">Pesar el bulto (opcional)</summary>
               <CamposBulto grande />
             </details>
           </FormConResultado>
